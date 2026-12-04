@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cruz Sublime · Mis pedidos</title>
+<meta name="description" content="Tus pedidos, entregas y ganancias de sublimación y DTF, en tu celular.">
+<meta name="theme-color" content="#0b0a10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cruz Sublime">
+<style>
+:root{--bg:#0b0a10;--card:#15120d;--card2:#1c1810;--ln:#3a3022;--ln2:#5a4a2e;--g:#e2b04a;--g2:#f6d993;--g3:#fff0c4;--tx:#f6efdd;--mu:#b9ab8c;--mu2:#8c8068;--ok:#4fd39a;--bad:#ff7a6a;--warn:#f5b84a;
+ --gold:linear-gradient(110deg,#b8862f,#f6d993 40%,#e2b04a 60%,#fff0c4);--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100%}
+body{background:radial-gradient(120% 50% at 50% -10%,#3a2a0e66,transparent 60%),var(--bg);background-attachment:fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.gold-text{background:linear-gradient(90deg,#f8e3a3,#e2b04a 30%,#fff6d6 50%,#e2b04a 70%,#f8e3a3);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Carga */
+.boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50}
+.boot img{width:96px;height:96px;border-radius:24px;box-shadow:0 0 50px #e2b04a55;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.94);box-shadow:0 0 70px #e2b04a88}}
+
+/* Inicio de sesión */
+.login{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:calc(28px + var(--st)) 22px calc(28px + var(--sb));max-width:460px;margin:0 auto}
+.login .crest{width:92px;height:92px;margin:0 auto 14px;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1.5px #e2bd6a,0 0 40px #e2b04a55}
+.login .crest img{width:100%;height:100%;display:block}
+.eyebrow{display:block;text-align:center;font-size:10.5px;letter-spacing:.3em;color:var(--g);font-weight:800}
+.login h1{text-align:center;margin:8px 0 6px;font:700 34px/1.1 var(--serif)}
+.login p.lead{text-align:center;color:var(--mu);font-size:14px;line-height:1.5;margin:0 auto 22px;max-width:330px}
+.field{display:block;margin:0 0 14px}
+.field>span{display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#d9c393;margin:0 0 7px 2px}
+.inp{display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:14px;background:#0a0908;border:1px solid #4a3d26;transition:.2s}
+.inp:focus-within{border-color:var(--g);box-shadow:0 0 0 4px #e2bd6a26}
+.inp svg{width:20px;height:20px;flex:none;fill:none;stroke:#c9a24e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.inp input{flex:1;min-width:0;border:0;background:transparent;outline:none;padding:15px 0;font-size:16px;color:#fff}
+#lCode{letter-spacing:.18em;font-weight:800;text-transform:uppercase}
+.btn-gold{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:15px 18px;font-weight:800;font-size:16px;color:#1b1407;background:var(--gold);background-size:200% 100%;box-shadow:0 10px 26px #d6ae6240,inset 0 1px 0 #fff8;transition:background-position .5s,transform .15s;text-decoration:none}
+.btn-gold:active{transform:scale(.98)}
+.btn-gold[disabled]{opacity:.7}
+.btn-ghost{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid var(--ln2);border-radius:14px;padding:13px;background:transparent;color:var(--g2);font-weight:700;font-size:14.5px;text-decoration:none}
+.msg{min-height:20px;margin:12px 0 0;text-align:center;font-size:13.5px;color:#ffb4a8;line-height:1.45}
+.msg.info{color:var(--g2)}
+.help{display:flex;flex-direction:column;gap:9px;margin-top:14px;text-align:center;font-size:13.5px}
+.help a{color:var(--mu);text-decoration:none}.help b{color:var(--g2)}
+
+/* Barra superior */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--st)) 16px 10px;background:linear-gradient(#0b0a10f2,#0b0a10d9);backdrop-filter:blur(14px);border-bottom:1px solid #2a2318}
+.brand{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.brand img{width:32px;height:32px;border-radius:9px}
+.brand b{font:700 19px/1 var(--serif);white-space:nowrap}
+.sync{font-size:11px;color:var(--mu);white-space:nowrap;border:1px solid #2f2719;border-radius:20px;padding:5px 9px;background:#14110c}
+.sync.ok{color:var(--ok)}.sync.err{color:var(--warn)}
+.chip{display:flex;align-items:center;gap:7px;border:1.5px solid var(--g);border-radius:999px;padding:3px 10px 3px 3px;background:linear-gradient(135deg,#2c1f08,#120e09 55%,#2f220b);box-shadow:0 0 18px #e2b04a40}
+.chip .ring{width:34px;height:34px}
+.chip b{font-size:12.5px;color:#fff;white-space:nowrap}
+.warn .chip{border-color:var(--bad);box-shadow:0 0 18px #ff5a4a66}
+.ring{position:relative;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring circle{fill:none}
+.ring .bg{stroke:#ffffff1c}
+.ring .fg{stroke:url(#gGold);stroke-linecap:round;transition:stroke-dashoffset 1s}
+.warn .ring .fg{stroke:var(--bad)}
+.ring .in{position:absolute;inset:0;display:grid;place-items:center;font-size:14px}
+
+/* Contenido */
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(110px + var(--sb))}
+.hello{margin:4px 2px 14px}
+.hello h2{margin:0;font:700 28px/1.15 var(--serif)}
+.hello p{margin:4px 0 0;color:var(--mu);font-size:13.5px}#today{text-transform:capitalize}
+.banner{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;margin:0 0 14px;font-size:13.5px;line-height:1.4}
+.banner p{margin:0;flex:1}
+.banner.renew{background:linear-gradient(135deg,#3a1414,#1d0d0d);border:1px solid #ff8a7a99;color:#ffe1db}
+.banner.install{background:linear-gradient(135deg,#2a1f0b,#15110b);border:1px solid var(--ln2);color:#efe2c0}
+.banner .bsm{flex:none;border:0;border-radius:11px;padding:10px 13px;font-weight:800;font-size:13px;color:#1b1407;background:var(--gold);text-decoration:none;white-space:nowrap}
+.banner .x{flex:none;background:none;border:0;color:var(--mu);font-size:18px;padding:2px 4px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#14110c;border:1px solid #2a2318;margin:0 0 14px}
+.seg button{flex:1;border:0;border-radius:10px;padding:9px 6px;background:transparent;color:var(--mu);font-weight:700;font-size:13.5px}
+.seg button.on{background:var(--gold);color:#1b1407;box-shadow:0 4px 14px #d6ae6240}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:20px;border:1px solid #c9a24e;background:radial-gradient(120% 130% at 0% 0%,#4a3510,#1a130a 55%,#100d09);box-shadow:0 18px 44px #000a,0 0 40px #d6ae6222}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffe9b01c 50%,transparent 65%);background-size:250% 100%;animation:sheen 6s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+.hero small{font-size:11px;letter-spacing:.2em;color:var(--g);font-weight:800;text-transform:uppercase}
+.hero .big{display:block;font:700 44px/1.05 var(--serif);margin:6px 0 14px;color:var(--g3)}
+.hero .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
+.hero .row div{background:#0b0a1066;border:1px solid #c9a24e40;border-radius:14px;padding:10px 12px}
+.hero .row span{display:block;font-size:11.5px;color:var(--mu)}
+.hero .row b{font-size:17px}
+.hero .row .ok{color:var(--ok)}.hero .row .pend{color:var(--warn)}
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:13px 14px}
+.stat span{display:block;font-size:12px;color:var(--mu)}
+.stat b{display:block;font:700 28px/1.1 var(--serif);margin-top:4px;color:var(--g3)}
+.stat.alert b{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:15px 16px;margin:0 0 12px}
+.card h3{margin:0 0 12px;font:700 19px/1.2 var(--serif);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card h3 a,.card h3 button{font:600 12.5px system-ui,sans-serif;color:var(--g2);text-decoration:none;background:none;border:0;padding:0}
+.chart{display:flex;align-items:flex-end;gap:8px;height:120px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.chart .bar{width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:linear-gradient(#f6d993,#a8782d);min-height:4px;transition:height .8s}
+.chart .col.today .bar{box-shadow:0 0 14px #e2b04a99;background:linear-gradient(#fff0c4,#e2b04a)}
+.chart .col span{font-size:11px;color:var(--mu2)}
+.chart .col.today span{color:var(--g2);font-weight:800}
+.chart .col em{font-style:normal;font-size:10px;color:var(--mu);white-space:nowrap}
+.top-p{display:grid;gap:10px}
+.top-p div{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13.5px}
+.top-p i{grid-column:1/-1;height:6px;border-radius:6px;background:#ffffff12;overflow:hidden}
+.top-p i::before{content:"";display:block;height:100%;width:var(--w);background:var(--gold);border-radius:inherit}
+.top-p b{color:var(--g2)}
+.empty{color:var(--mu);text-align:center;padding:22px 10px;font-size:14px;line-height:1.5}
+.oc{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;text-align:left;background:var(--card2);border:1px solid var(--ln);border-radius:15px;padding:12px 13px;margin:0 0 9px;color:var(--tx)}
+.oc b{font-size:15px}
+.oc small{color:var(--mu);font-size:12.5px;grid-column:1}
+.oc .r{grid-row:1/3;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px}
+.due{font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:20px;background:#2a2318;color:var(--g2);white-space:nowrap}
+.due.late{background:#4a1a16;color:#ffb4a8}.due.today{background:#4a3510;color:var(--g3)}
+.bal{font-size:12px;color:var(--mu)}
+.bal b{font-size:13px;color:var(--warn)}
+.st{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:20px;margin-top:3px;width:max-content}
+.st-0{background:#2f2a20;color:#e8d9b4}.st-1{background:#13324a;color:#8fd3ff}.st-2{background:#163a2c;color:#7ff0bf}.st-3{background:#25303a;color:#a9b6c4}.st-4{background:#3a1a1a;color:#ff9eae}
+.search{display:flex;gap:8px;margin:0 0 10px}
+.search input{flex:1;min-width:0;border:1px solid var(--ln);background:#0e0c09;border-radius:13px;padding:12px 14px;font-size:15px;outline:none}
+.search input:focus{border-color:var(--g)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--ln);background:#14110c;border-radius:20px;padding:8px 13px;font-size:13px;font-weight:700;color:var(--mu)}
+.chips button.on{background:var(--gold);border-color:transparent;color:#1b1407}
+
+/* Cuenta */
+.acct{position:relative;overflow:hidden;border-radius:24px;border:1px solid #c9a24e;background:radial-gradient(120% 120% at 0% 0%,#4a3510,#1a130a 55%,#0e0c0a);padding:22px 20px;display:flex;gap:18px;align-items:center;box-shadow:0 18px 44px #000a,0 0 40px #d6ae6226;margin-bottom:12px}
+.acct::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffe9b01f 50%,transparent 65%);background-size:250% 100%;animation:sheen 5s ease-in-out infinite;pointer-events:none}
+.acct .ring{width:112px;height:112px}
+.acct .ring .in{display:flex;flex-direction:column;line-height:1}
+.acct .ring .in strong{font:700 40px/1 var(--serif);color:var(--g3)}
+.acct .ring .in span{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#d9c393;font-weight:700;margin-top:3px}
+.acct h2{margin:5px 0 8px;font:700 25px/1.15 var(--serif);word-break:break-word}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;color:#1b1407;background:linear-gradient(110deg,#c99a3d,#f6d993 50%,#d9a640)}
+.rows{display:grid;gap:11px}
+.rows .r{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mu)}
+.rows .r b{color:#fff;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}
+.pbar{height:8px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b8862f,#f6d993,#e2b04a)}
+.warn .pbar i{background:linear-gradient(90deg,#c0392b,#ff8a7a)}
+.stack{display:grid;gap:10px;margin-top:4px}
+
+/* Barra de pestañas */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:end;padding:8px 10px calc(8px + var(--sb));background:linear-gradient(#0b0a10d9,#0b0a10);backdrop-filter:blur(14px);border-top:1px solid #2a2318}
+.tabbar button{border:0;background:none;color:var(--mu2);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:6px 0}
+.tabbar button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--g2)}
+.tabbar .fab{width:62px;height:62px;margin:-26px auto 0;border-radius:50%;background:var(--gold);color:#1b1407;font-size:32px;font-weight:400;line-height:1;display:grid;place-items:center;box-shadow:0 10px 26px #d6ae6266,0 0 0 5px var(--bg);padding:0}
+
+/* Hojas (formularios y detalle) */
+.sheet-wrap{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow:auto;background:#120f0b;border:1px solid var(--ln2);border-bottom:0;border-radius:24px 24px 0 0;padding:8px 18px calc(20px + var(--sb));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.6}}
+@media(min-width:700px){.sheet-wrap{align-items:center}.sheet{border-radius:24px;border-bottom:1px solid var(--ln2)}}
+.grab{width:42px;height:5px;border-radius:5px;background:#3a3022;margin:4px auto 12px}
+.sheet h3{margin:0 0 4px;font:700 24px/1.15 var(--serif)}
+.sheet .sub{color:var(--mu);font-size:13px;margin:0 0 14px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fl{display:block;margin:0 0 12px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#d9c393}
+.fl input,.fl select,.fl textarea{display:block;width:100%;margin-top:6px;border:1px solid #4a3d26;background:#0a0908;border-radius:12px;padding:12px;font-size:16px;font-weight:400;text-transform:none;letter-spacing:0;color:#fff;outline:none}
+.fl input:focus,.fl select:focus,.fl textarea:focus{border-color:var(--g)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.quick button{border:1px solid var(--ln);background:#14110c;border-radius:20px;padding:7px 11px;font-size:12.5px;color:var(--g2)}
+.sum{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;background:#162c22;color:#c9eadd;margin:0 0 14px}
+.sum b{font-size:20px;color:var(--ok)}
+.err{color:#ffb4a8;font-size:13px;min-height:18px;margin:0 0 8px}
+.det{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 0 14px}
+.det div{background:#1a160f;border:1px solid var(--ln);border-radius:13px;padding:10px;text-align:center}
+.det span{display:block;font-size:11px;color:var(--mu)}.det b{font-size:15px}
+.stseg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 14px}
+.stseg button{border:1px solid var(--ln);background:#14110c;border-radius:11px;padding:10px 4px;font-size:12px;font-weight:700;color:var(--mu)}
+.stseg button.on{background:var(--gold);color:#1b1407;border-color:transparent}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts .full{grid-column:1/-1}
+.act{border:1px solid var(--ln2);background:#17130d;border-radius:13px;padding:12px;font-weight:700;font-size:14px;color:var(--g2);text-decoration:none;text-align:center}
+.act.wa{background:#1f8f4e;border-color:#25d366;color:#fff}
+.act.del{color:#ff9eae;border-color:#7a3b48}
+.abono{display:flex;gap:8px;margin:0 0 10px}
+.abono input{flex:1;min-width:0;border:1px solid #4a3d26;background:#0a0908;border-radius:12px;padding:12px;font-size:16px;color:#fff;outline:none}
+.abono button{border:0;border-radius:12px;padding:0 16px;font-weight:800;color:#1b1407;background:var(--gold)}
+.toast{position:fixed;left:50%;bottom:calc(100px + var(--sb));transform:translateX(-50%);z-index:60;background:#1c1810;border:1px solid var(--g);color:#fff;padding:11px 16px;border-radius:30px;font-size:14px;font-weight:700;box-shadow:0 10px 30px #000a;animation:fade .2s;white-space:nowrap}
+.cspk-o.pop{margin-top:10px}
+.cspk{display:grid;gap:8px;margin-top:4px}
+.cspk-t{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#d9c393;text-align:center;margin-bottom:2px}
+.cspk-o{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid #4a3d26;background:#15110b;color:#f4ecd9;text-decoration:none;transition:border-color .2s,transform .15s}
+.cspk-o:hover{border-color:#e2bd6a;transform:translateY(-1px)}
+.cspk-o.pop{border:1.5px solid #e2bd6a;background:radial-gradient(120% 140% at 0% 0%,#3a2a0e,#15110b 60%);box-shadow:0 0 22px #e2b04a33;margin-top:8px}
+.cspk-b{position:absolute;top:-9px;left:14px;font-size:9.5px;font-weight:900;letter-spacing:.12em;padding:3px 8px;border-radius:20px;color:#1b1407;background:linear-gradient(110deg,#c99a3d,#f6d993 50%,#d9a640)}
+.cspk-l{display:flex;flex-direction:column;min-width:0}
+.cspk-l b{font-size:15px;color:#fff}
+.cspk-l small{font-size:11.5px;color:#7ff0bf;margin-top:2px}
+.cspk-o:not(.pop) .cspk-l small{color:#b9ab8c}
+.cspk-r{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.cspk-r s{font-size:12px;color:#8c8068}
+.cspk-r b{font:700 24px/1 "Cormorant Garamond",Georgia,serif;color:#fff3cc}
+.cspk-f{font-size:11.5px;color:#8c8068;text-align:center;line-height:1.4}
+.steps{margin:6px 0 0;padding-left:20px;color:var(--mu);font-size:14px;line-height:1.7}
+.steps b{color:var(--g2)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset=".5" stop-color="#e2b04a"/><stop offset="1" stop-color="#a8782d"/></linearGradient></defs></svg>
+
+<div class="boot" id="boot"><img src="../icon-192.png" alt=""></div>
+
+<!-- Inicio de sesión -->
+<section class="login" id="login" hidden>
+  <div class="crest"><img src="../icon-192.png" alt="Cruz Sublime"></div>
+  <span class="eyebrow">✦ MIS PEDIDOS ✦</span>
+  <h1 class="gold-text">Cruz Sublime</h1>
+  <p class="lead">Entra con el correo que diste al pagar y tu código de acceso. Es el mismo que usas en la página.</p>
+  <label class="field" for="lEmail"><span>Correo electrónico</span>
+    <span class="inp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+    <input type="email" id="lEmail" placeholder="tucorreo@gmail.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></span></label>
+  <label class="field" for="lCode"><span>Código de acceso</span>
+    <span class="inp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>
+    <input type="text" id="lCode" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></span></label>
+  <button type="button" class="btn-gold" id="lGo">Entrar <span aria-hidden="true">→</span></button>
+  <p class="msg" id="lMsg" role="status"></p>
+  <div class="help">
+    <a href="https://wa.me/525669717042?text=Hola%20Cruz%20Sublime%2C%20no%20encuentro%20mi%20c%C3%B3digo%20de%20acceso" target="_blank" rel="noopener">¿No encuentras tu código? <b>Escríbenos</b></a>
+    <a href="../" target="_blank" rel="noopener">¿Aún no eres miembro? <b>Ver planes</b></a>
+  </div>
+  <div class="banner install" id="installL" hidden style="margin-top:18px"></div>
+</section>
+
+<!-- App -->
+<section id="app" hidden>
+  <header class="top" id="top">
+    <div class="brand"><img src="../icon-192.png" alt=""><b class="gold-text">Cruz Sublime</b></div>
+    <span class="sync" id="sync">…</span>
+    <button type="button" class="chip" id="chip" aria-label="Mi cuenta"></button>
+  </header>
+  <main>
+    <div class="banner install" id="install" hidden></div>
+    <div class="banner renew" id="renewBar" hidden></div>
+
+    <div data-view="home">
+      <div class="hello"><h2 id="hello"></h2><p id="today"></p></div>
+      <div class="seg" id="period"><button type="button" data-p="day">Hoy</button><button type="button" data-p="week">Semana</button><button type="button" data-p="month" class="on">Mes</button></div>
+      <div class="hero"><small id="heroLbl">Vendido este mes</small><span class="big" id="heroVal">$0</span>
+        <div class="row"><div><span>Cobrado</span><b class="ok" id="heroPaid">$0</b></div><div><span>Por cobrar (todo)</span><b class="pend" id="heroDue">$0</b></div></div></div>
+      <div class="grid4">
+        <div class="stat"><span id="sOrdLbl">Pedidos del mes</span><b id="sOrd">0</b></div>
+        <div class="stat"><span id="sPcsLbl">Piezas del mes</span><b id="sPcs">0</b></div>
+        <div class="stat"><span>Por hacer</span><b id="sTodo">0</b></div>
+        <div class="stat" id="sLateBox"><span>Atrasados</span><b id="sLate">0</b></div>
+      </div>
+      <div class="card"><h3>Últimos 7 días</h3><div class="chart" id="chart"></div></div>
+      <div class="card"><h3>Lo que más vendes <span style="font:600 12px system-ui;color:var(--mu)" id="topLbl">este mes</span></h3><div class="top-p" id="topP"></div></div>
+      <div class="card"><h3>Por hacer <button type="button" id="seeAll">Ver todos →</button></h3><div id="todoList"></div></div>
+    </div>
+
+    <div data-view="orders" hidden>
+      <div class="search"><input type="search" id="q" placeholder="Buscar cliente, producto o folio…" aria-label="Buscar pedido"></div>
+      <div class="chips" id="filters"><button type="button" data-f="todo" class="on">Por hacer</button><button type="button" data-f="Listo">Listos</button><button type="button" data-f="Entregado">Entregados</button><button type="button" data-f="debe">Con saldo</button><button type="button" data-f="all">Todos</button></div>
+      <div id="orderList"></div>
+    </div>
+
+    <div data-view="earn" hidden>
+      <div class="hello"><h2>Mis <span class="gold-text">ganancias</span></h2><p>Lo vendido y cobrado de cada mes</p></div>
+      <div id="earnMonths"></div>
+      <div class="card"><h3>Te deben <span style="font:600 12px system-ui;color:var(--mu)" id="oweTotal"></span></h3><div id="oweList"></div></div>
+    </div>
+
+    <div data-view="account" hidden>
+      <div id="acctBox"></div>
+      <div class="card rows" id="acctRows"></div>
+      <div class="stack" id="acctBtns"></div>
+    </div>
+  </main>
+  <nav class="tabbar" aria-label="Secciones">
+    <button type="button" data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+    <button type="button" data-tab="orders"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Pedidos</button>
+    <button type="button" class="fab" id="fab" aria-label="Nuevo pedido">+</button>
+    <button type="button" data-tab="earn"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg>Ganancias</button>
+    <button type="button" data-tab="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Cuenta</button>
+  </nav>
+</section>
+
+<div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+/* CRUZ SUBLIME | Pedidos en la nube: sincroniza los pedidos guardados en este dispositivo con tu cuenta. */
+(function(){
+ "use strict";
+ if(window.CSCloud)return;
+ var API="https://cruz-sublime-api.onrender.com",
+     KEY="cs_orders_studio_pro_v1",DEL="cs_orders_deleted_v1",SINCE="cs_orders_since_v1",PUSHED="cs_orders_pushed_v1",OWNER="cs_orders_owner_v1";
+ var listeners=[],busy=null,again=false,timer=null,state="idle";
+ function J(k,d){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}}
+ function S(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+ function ms(o){return +o.updated_ms||Date.parse(o.updated||o.created||"")||0;}
+ function token(){try{return sessionStorage.getItem("cruz_member_token")||"";}catch(e){return "";}}
+ function email(){try{return (localStorage.getItem("cruz_sublime_user")||"").trim().toLowerCase();}catch(e){return "";}}
+ function emit(st,info){state=st;listeners.forEach(function(f){try{f(st,info||{});}catch(e){}});}
+ function list(){var a=J(KEY,[]);return Array.isArray(a)?a.filter(function(o){return o&&typeof o.id==="string";}):[];}
+ function resetLocal(){[KEY,DEL,SINCE,PUSHED,OWNER].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
+ function merge(rows){
+  var map={},changed=false;list().forEach(function(o){map[o.id]=o;});
+  rows.forEach(function(r){var cur=map[r.id];
+   if(r.deleted){if(cur&&ms(cur)<=r.updated_ms){delete map[r.id];changed=true;}}
+   else if(!cur||ms(cur)<r.updated_ms){map[r.id]=r;changed=true;}});
+  if(changed){S(KEY,Object.keys(map).map(function(k){return map[k];}));emit("changed");}
+ }
+ async function run(){
+  var t=token(),me=email();
+  if(!t||!me){emit("local");return;}
+  // Los pedidos guardados aquí pertenecen a otra cuenta: no se mezclan, se baja lo de esta cuenta.
+  var owner=J(OWNER,"");
+  if(owner&&owner!==me){resetLocal();emit("changed");}
+  S(OWNER,me);
+  emit("syncing");
+  var start=Date.now(),pushed=J(PUSHED,0),dels=J(DEL,[]);
+  var changes=list().filter(function(o){return ms(o)>pushed;}).map(function(o){var c=Object.assign({},o);c.updated_ms=ms(o)||start;return c;});
+  dels.forEach(function(d){changes.push({id:d.id,updated_ms:d.t,deleted:true});});
+  var since=J(SINCE,0),last=null,rejected=0;
+  try{
+   var i=0;
+   do{
+    var chunk=changes.slice(i,i+800);i+=800;
+    var r=await fetch(API+"/api/orders/sync",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t},body:JSON.stringify({since:since,orders:chunk})});
+    if(r.status===401){emit("auth");return;}
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    last=await r.json();rejected+=last.rejected||0;
+    merge(last.orders||[]);
+   }while(i<changes.length);
+   S(SINCE,last.server_ms||0);S(PUSHED,start-1);
+   var sent={};dels.forEach(function(d){sent[d.id]=1;});
+   S(DEL,J(DEL,[]).filter(function(d){return !sent[d.id];}));
+   emit("ok",{rejected:rejected,at:Date.now()});
+  }catch(e){emit("error");}
+ }
+ function sync(){
+  if(busy){again=true;return busy;}
+  busy=run().finally(function(){busy=null;if(again){again=false;setTimeout(sync,400);}});
+  return busy;
+ }
+ window.CSCloud={
+  key:KEY,
+  list:list,
+  sync:sync,
+  soon:function(){clearTimeout(timer);timer=setTimeout(sync,1200);},
+  touch:function(o){o.updated_ms=Date.now();o.updated=new Date().toISOString();return o;},
+  markDeleted:function(id){var d=J(DEL,[]).filter(function(x){return x.id!==id;});d.push({id:id,t:Date.now()});S(DEL,d);},
+  clear:resetLocal,
+  on:function(f){listeners.push(f);},
+  state:function(){return state;},
+  enabled:function(){return !!token();}
+ };
+ document.addEventListener("cs:verify",function(e){var d=e.detail||{};if(d.valid&&d.token)setTimeout(sync,200);});
+ window.addEventListener("online",function(){sync();});
+ document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")sync();});
+ setInterval(function(){if(document.visibilityState==="visible")sync();},90000);
+})();
+
+</script>
+<script>
+(function(){
+"use strict";
+var API="https://cruz-sublime-api.onrender.com",WA="525669717042",CK="cruz_sublime_member";
+var PLAN={basico:"Básico",medio:"Medio",anual:"Anual",premium_vip:"Premium VIP"};
+var STATUS=["Pendiente","En producción","Listo","Entregado","Cancelado"];
+var $=function(s){return document.querySelector(s);};
+var view="home",period="month",filter="todo",query="",deferredInstall=null;
+function ls(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
+function lset(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function ldel(k){try{localStorage.removeItem(k);}catch(e){}}
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function money(v){return new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN",minimumFractionDigits:0,maximumFractionDigits:2}).format(+v||0);}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function today(){return ymd(new Date());}
+function cday(o){var t=Date.parse(o.created||"");return isNaN(t)?"":ymd(new Date(t));}
+function shortDate(s){var p=String(s||"").split("-");if(p.length<3)return s||"";return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("es-MX",{day:"numeric",month:"short"});}
+function toast(t){var d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove();},1800);}
+function balance(o){return Math.max(0,(+o.total||0)-(+o.paid||0));}
+function active(o){return o.status!=="Entregado"&&o.status!=="Cancelado";}
+function orders(){return window.CSCloud.list();}
+function saveAll(list){try{localStorage.setItem(window.CSCloud.key,JSON.stringify(list));}catch(e){toast("No se pudo guardar en el celular");return false;}window.CSCloud.soon();return true;}
+
+/* ---------- Sesión ---------- */
+function member(){var m=null;try{m=JSON.parse(ls(CK)||"null");}catch(e){}
+ var code=ls("cruz_sublime_code").toUpperCase();
+ if(ls("cruz_sublime_unlocked")!=="1"||!code)return null;
+ if(code.indexOf("TRIAL-")===0)return {trial:true,name:"Prueba gratuita",plan:"Prueba 24 h",email:ls("cruz_sublime_user"),ms:(m&&m.exp||0)-Date.now(),left:0,total:1,exp:m&&m.exp||0,warn:false};
+ if(!m||m.code!==code)return {pending:true,name:ls("cruz_sublime_user").split("@")[0],plan:PLAN[ls("cruz_sublime_plan")]||"Miembro",email:ls("cruz_sublime_user"),ms:0,left:0,total:30,exp:0,warn:false};
+ var ms=m.exp-Date.now(),left=Math.max(0,Math.ceil(ms/86400000));
+ return {key:m.plan,name:m.name||ls("cruz_sublime_user").split("@")[0],plan:PLAN[m.plan]||m.plan||"Miembro",email:ls("cruz_sublime_user"),ms:ms,left:left,total:Math.max(+m.days||30,left,1),exp:m.exp,warn:ms<=2*86400000};}
+async function verify(code,user,quiet){
+ var ctrl=typeof AbortController==="function"?new AbortController():null,cut=ctrl?setTimeout(function(){ctrl.abort();},75000):null;
+ var wake=quiet?null:setTimeout(function(){$("#lMsg").className="msg info";$("#lMsg").textContent="Despertando el servidor, puede tardar hasta 1 minuto… no cierres la app.";},4000);
+ try{var r=await fetch(API+"/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,user:user}),signal:ctrl?ctrl.signal:undefined});
+  return await r.json();}
+ catch(e){return {valid:false,network:true,message:(e&&e.name==="AbortError")?"El servidor tardó demasiado. Intenta de nuevo.":"Sin conexión. Revisa tu internet e intenta de nuevo."};}
+ finally{clearTimeout(wake);if(cut)clearTimeout(cut);}}
+function store(code,user,d){
+ lset("cruz_sublime_unlocked","1");lset("cruz_sublime_code",code);lset("cruz_sublime_user",user);lset("cruz_sublime_plan",d.plan||"basico");
+ try{if(d.token)sessionStorage.setItem("cruz_member_token",d.token);else sessionStorage.removeItem("cruz_member_token");}catch(e){}
+ var exp=typeof d.seconds_left==="number"?Date.now()+d.seconds_left*1000:(Date.parse(d.expires||"")||0);
+ lset(CK,JSON.stringify({code:code.toUpperCase(),name:d.username||"",plan:d.plan||"",days:d.days||0,exp:exp}));}
+function logout(keepData){["cruz_sublime_unlocked","cruz_sublime_code","cruz_sublime_user","cruz_sublime_plan",CK].forEach(ldel);
+ try{sessionStorage.removeItem("cruz_member_token");}catch(e){}
+ if(!keepData)window.CSCloud.clear();showLogin();}
+async function login(){
+ var user=$("#lEmail").value.trim().toLowerCase(),code=$("#lCode").value.trim().toUpperCase(),msg=$("#lMsg");msg.className="msg";
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(user)){msg.textContent="Escribe tu correo completo, el mismo que diste al pagar.";return;}
+ if(!code){msg.textContent="Escribe tu código de acceso.";return;}
+ var b=$("#lGo");if(b.disabled)return;b.disabled=true;msg.className="msg info";msg.textContent="Verificando…";
+ var d=await verify(code,user,false);b.disabled=false;
+ if(d&&d.valid){store(code,user,d);msg.textContent="";showApp();window.CSCloud.sync();}
+ else{msg.className="msg";msg.textContent=(d&&d.message)||"Código inválido";}}
+async function refresh(){ // al abrir la app: renueva la sesión sin pedir datos otra vez
+ var code=ls("cruz_sublime_code"),user=ls("cruz_sublime_user");if(!code||!user)return;
+ var d=await verify(code,user,true);
+ if(d.valid){store(code.toUpperCase(),user,d);renderTop();if(view==="account")renderAccount();window.CSCloud.sync();}
+ else if(!d.network){logout(true);$("#lMsg").textContent=d.message||"Tu acceso ya no es válido.";}}
+
+/* ---------- Vistas ---------- */
+function showLogin(){$("#boot").hidden=true;$("#app").hidden=true;$("#login").hidden=false;renderInstall();}
+function showApp(){$("#boot").hidden=true;$("#login").hidden=true;$("#app").hidden=false;go(view);renderTop();renderInstall();}
+function go(v){
+ view=v;document.querySelectorAll("[data-view]").forEach(function(el){el.hidden=el.getAttribute("data-view")!==v;});
+ document.querySelectorAll(".tabbar [data-tab]").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===v);});
+ render();window.scrollTo(0,0);}
+function ringSvg(r,stroke,frac){var c=2*Math.PI*r,s=r*2+stroke*2;
+ return '<svg viewBox="0 0 '+s+' '+s+'"><circle class="bg" cx="'+s/2+'" cy="'+s/2+'" r="'+r+'" stroke-width="'+stroke+'"/><circle class="fg" cx="'+s/2+'" cy="'+s/2+'" r="'+r+'" stroke-width="'+stroke+'" stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+(c*(1-Math.max(0,Math.min(1,frac)))).toFixed(2)+'"/></svg>';}
+function daysTxt(m){return m.trial?"Prueba":m.pending?"…":m.ms<=0?"Vence hoy":m.left+(m.left===1?" día":" días");}
+ // Paquetes de renovación por plan (precios en MXN). Premium VIP y Anual se renuevan de uno en uno.
+var PACKS={basico:[{m:1,p:55},{m:3,p:149,pop:true},{m:6,p:279}],medio:[{m:1,p:99},{m:3,p:269,pop:true,note:"Canva Pro se renueva cada mes"}]};
+function packsHtml(m,key,wa){var list=PACKS[key];if(!list)return "";var base=list[0].p;
+ return '<div class="cspk"><div class="cspk-t">Elige cuánto tiempo renovar</div>'+list.map(function(k){var full=base*k.m,save=full-k.p;
+  var txt="Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi plan "+m.plan+" por "+k.m+(k.m===1?" mes":" meses")+" ($"+k.p+").";
+  return '<a class="cspk-o'+(k.pop?" pop":"")+'" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+wa+'?text='+encodeURIComponent(txt)+'">'+(k.pop?'<span class="cspk-b">MÁS POPULAR</span>':'')+
+   '<span class="cspk-l"><b>'+k.m+(k.m===1?" mes":" meses")+'</b><small>'+(save>0?"Ahorras $"+save:"Pago mensual")+(k.note?" · "+k.note:"")+'</small></span>'+
+   '<span class="cspk-r">'+(save>0?'<s>$'+full+'</s>':'')+'<b>$'+k.p+'</b></span></a>';}).join("")+'<div class="cspk-f">Te llevamos a WhatsApp para confirmar tu pago. Conservas tu mismo código y correo.</div></div>';}
+function waRenew(m){return "https://wa.me/"+WA+"?text="+encodeURIComponent("Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi membresía "+m.plan+".");}
+function renderTop(){var m=member();if(!m)return;var frac=m.trial||m.pending?1:m.ms/(m.total*86400000);
+ document.body.classList.toggle("warn",!!m.warn);
+ $("#chip").innerHTML='<span class="ring">'+ringSvg(15,3,frac)+'<span class="in">👑</span></span><b>'+esc(daysTxt(m))+'</b>';
+ var rb=$("#renewBar");
+ if(m.warn&&!m.trial){rb.innerHTML='<p>⏰ Tu membresía <b>'+esc(m.plan)+'</b> '+(m.ms>0?"vence en "+esc(daysTxt(m).toLowerCase()):"vence hoy")+'. Renuévala para no perder tus herramientas.</p>'+(PACKS[m.key]?'<button type="button" class="bsm" id="rbGo">Renovar</button>':'<a class="bsm" target="_blank" rel="noopener" href="'+esc(waRenew(m))+'">Renovar</a>')+'';rb.hidden=false;var rg=document.getElementById("rbGo");if(rg)rg.onclick=function(){go("account");};}else rb.hidden=true;
+ $("#hello").innerHTML='Hola, <span class="gold-text">'+esc(m.name)+'</span> 👋';
+ $("#today").textContent=new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"});}
+function render(){if(view==="home")renderHome();else if(view==="orders")renderOrders();else if(view==="earn")renderEarn();else if(view==="account")renderAccount();}
+function renderEarn(){var valid=orders().filter(function(o){return o.status!=="Cancelado";}),g={};
+ valid.forEach(function(o){var k=cday(o).slice(0,7);if(!k)return;g[k]=g[k]||{k:k,v:0,p:0,n:0,q:0};g[k].v+=+o.total||0;g[k].p+=+o.paid||0;g[k].n++;g[k].q+=+o.qty||0;});
+ var months=Object.keys(g).sort().reverse().slice(0,12).map(function(k){return g[k];}),max=Math.max.apply(null,months.map(function(m){return m.v;}).concat([1])),cur=today().slice(0,7);
+ $("#earnMonths").innerHTML=months.length?months.map(function(m){var p=m.k.split("-"),name=new Date(+p[0],+p[1]-1,1).toLocaleDateString("es-MX",{month:"long",year:"numeric"});
+  return '<div class="'+(m.k===cur?"hero":"card")+'" style="margin-bottom:12px"><small style="font-size:11px;letter-spacing:.2em;color:var(--g);font-weight:800;text-transform:uppercase">'+esc(name)+(m.k===cur?" · en curso":"")+'</small>'+
+   '<span class="big" style="display:block;font:700 '+(m.k===cur?"40px":"30px")+'/1.1 var(--serif);margin:6px 0 10px;color:var(--g3);position:relative;z-index:1">'+money(m.v)+'</span>'+
+   '<div class="pbar" style="margin-bottom:12px;position:relative;z-index:1"><i style="width:'+(m.v/max*100).toFixed(1)+'%"></i></div>'+
+   '<div class="row" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;color:var(--mu);position:relative;z-index:1"><div>Cobrado<br><b style="font-size:15px;color:var(--ok)">'+money(m.p)+'</b></div><div>Pedidos<br><b style="font-size:15px;color:#fff">'+m.n+'</b></div><div>Piezas<br><b style="font-size:15px;color:#fff">'+m.q+'</b></div></div></div>';}).join(""):'<p class="empty card">Cuando registres pedidos, aquí verás cuánto vendes y cobras cada mes.</p>';
+ var owe={};valid.forEach(function(o){var b=balance(o);if(b<=0)return;var k=String(o.client||"Sin nombre").trim();owe[k]=owe[k]||{n:k,b:0,c:0};owe[k].b+=b;owe[k].c++;});
+ var ol=Object.keys(owe).map(function(k){return owe[k];}).sort(function(a,b){return b.b-a.b;}),tot=ol.reduce(function(a,x){return a+x.b;},0);
+ $("#oweTotal").textContent=tot?money(tot):"";
+ $("#oweList").innerHTML=ol.length?'<div class="rows">'+ol.slice(0,15).map(function(x){return '<div class="r"><span>'+esc(x.n)+' <small style="color:var(--mu2)">· '+x.c+' pedido'+(x.c>1?"s":"")+'</small></span><b style="color:var(--warn)">'+money(x.b)+'</b></div>';}).join("")+'</div>':'<p class="empty" style="padding:6px">Nadie te debe. 🙌</p>';}
+function inPeriod(o){var d=cday(o);if(!d)return false;var now=new Date(),t=today();
+ if(period==="day")return d===t;
+ if(period==="week"){var w=new Date(now);w.setDate(now.getDate()-((now.getDay()+6)%7));return d>=ymd(w)&&d<=t;}
+ return d.slice(0,7)===t.slice(0,7);}
+function renderHome(){var all=orders(),valid=all.filter(function(o){return o.status!=="Cancelado";}),per=valid.filter(inPeriod),t=today();
+ var lbl={day:"hoy",week:"esta semana",month:"este mes"}[period];
+ $("#heroLbl").textContent="Vendido "+lbl;
+ $("#heroVal").textContent=money(per.reduce(function(a,o){return a+(+o.total||0);},0));
+ $("#heroPaid").textContent=money(per.reduce(function(a,o){return a+(+o.paid||0);},0));
+ $("#heroDue").textContent=money(valid.reduce(function(a,o){return a+balance(o);},0));
+ $("#sOrdLbl").textContent="Pedidos "+lbl;$("#sPcsLbl").textContent="Piezas "+lbl;$("#topLbl").textContent=lbl;
+ $("#sOrd").textContent=per.length;$("#sPcs").textContent=per.reduce(function(a,o){return a+(+o.qty||0);},0);
+ var todo=all.filter(active);$("#sTodo").textContent=todo.length;
+ var late=todo.filter(function(o){return o.due&&o.due<t;}).length;$("#sLate").textContent=late;$("#sLateBox").classList.toggle("alert",late>0);
+ // gráfica
+ var days=[],max=0;for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var k=ymd(d),v=valid.filter(function(o){return cday(o)===k;}).reduce(function(a,o){return a+(+o.total||0);},0);max=Math.max(max,v);days.push({k:k,v:v,l:d.toLocaleDateString("es-MX",{weekday:"short"}).replace(".","").slice(0,3)});}
+ $("#chart").innerHTML=days.map(function(x){return '<div class="col'+(x.k===t?" today":"")+'"><em>'+(x.v?money(x.v).replace(/\.00$/,""):"")+'</em><div class="bar" style="height:'+(max?Math.max(4,x.v/max*100):4)+'%"></div><span>'+esc(x.l)+'</span></div>';}).join("");
+ // productos
+ var g={};per.forEach(function(o){var n=String(o.product||"Otro").trim(),k=n.toLowerCase();g[k]=g[k]||{n:n,q:0};g[k].q+=(+o.qty||0);});
+ var top=Object.keys(g).map(function(k){return g[k];}).sort(function(a,b){return b.q-a.q;}).slice(0,4),tq=top.length?top[0].q:1;
+ $("#topP").innerHTML=top.length?top.map(function(p){return '<div><span>'+esc(p.n)+'</span><b>'+p.q+' pzs</b><i style="--w:'+(p.q/tq*100)+'%"></i></div>';}).join(""):'<p class="empty" style="padding:6px">Aún no hay ventas '+lbl+'.</p>';
+ var list=todo.sort(function(a,b){return String(a.due||"9").localeCompare(String(b.due||"9"));}).slice(0,6);
+ $("#todoList").innerHTML=list.length?list.map(card).join(""):'<p class="empty">🎉 No tienes pedidos pendientes.<br>Toca <b style="color:var(--g2)">+</b> para registrar uno nuevo.</p>';}
+function card(o){var t=today(),d=o.due,cls=d&&d<t?"late":d===t?"today":"",tm=new Date();tm.setDate(tm.getDate()+1);
+ var dl=!d?"Sin fecha":d<t?"Atrasado · "+shortDate(d):d===t?"Hoy":d===ymd(tm)?"Mañana":shortDate(d);
+ if(!active(o))dl=o.status;
+ var si=Math.max(0,STATUS.indexOf(o.status)),bal=balance(o);
+ return '<button type="button" class="oc" data-id="'+esc(o.id)+'"><b>'+esc(o.client||"Sin nombre")+'</b><small>'+esc(o.product)+' × '+(+o.qty||1)+'</small><small><span class="st st-'+si+'">'+esc(o.status||"Pendiente")+'</span></small>'+
+  '<span class="r"><span class="due '+(active(o)?cls:"")+'">'+esc(dl)+'</span><span class="bal">'+(bal>0?'Saldo <b>'+money(bal)+'</b>':'<span style="color:var(--ok)">Pagado ✓</span>')+'</span></span></button>';}
+function renderOrders(){var q=query.toLowerCase(),t=today();
+ var list=orders().filter(function(o){
+  if(filter==="todo"&&!active(o))return false;if(filter==="debe"&&!(balance(o)>0&&o.status!=="Cancelado"))return false;
+  if(filter!=="todo"&&filter!=="debe"&&filter!=="all"&&o.status!==filter)return false;
+  return !q||[o.client,o.product,o.folio,o.phone].some(function(x){return String(x||"").toLowerCase().indexOf(q)>=0;});});
+ list.sort(filter==="todo"?function(a,b){return String(a.due||"9").localeCompare(String(b.due||"9"));}:function(a,b){return String(b.created||"").localeCompare(String(a.created||""));});
+ $("#orderList").innerHTML=list.length?list.map(card).join(""):'<p class="empty">No hay pedidos en esta vista.</p>';}
+function renderAccount(){var m=member();if(!m)return;var frac=m.trial||m.pending?1:m.ms/(m.total*86400000);
+ $("#acctBox").innerHTML='<div class="acct"><span class="ring">'+ringSvg(48,7,frac)+'<span class="in"><strong>'+(m.trial||m.pending?"👑":(m.ms>0?m.left:0))+'</strong><span>'+(m.trial||m.pending?"":(m.left===1?"día":"días"))+'</span></span></span><div style="min-width:0;position:relative;z-index:1"><span class="eyebrow" style="text-align:left">MI CUENTA</span><h2 class="gold-text">'+esc(m.name)+'</h2><span class="badge">👑 '+esc(m.plan)+'</span></div></div>';
+ var st=window.CSCloud.state(),sync={ok:"Guardados en la nube ✓",syncing:"Guardando…",error:"Sin conexión · guardados en este celular",local:"Solo en este celular",auth:"Vuelve a entrar para sincronizar"}[st]||"—";
+ $("#acctRows").innerHTML=(m.trial||m.pending?'':'<div class="r"><span>Días restantes</span><b>'+(m.ms>0?m.left:0)+' de '+m.total+'</b></div><div class="pbar"><i style="width:'+(Math.max(0,Math.min(1,frac))*100).toFixed(1)+'%"></i></div><div class="r"><span>Vence</span><b>'+esc(new Date(m.exp).toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"}))+'</b></div>')+
+  '<div class="r"><span>Correo</span><b>'+esc(m.email)+'</b></div><div class="r"><span>Pedidos</span><b>'+orders().length+'</b></div><div class="r"><span>Respaldo</span><b>'+esc(sync)+'</b></div>'+
+  (m.trial?'<p style="margin:0;color:var(--mu);font-size:13px;line-height:1.5">Durante la prueba gratis tus pedidos se guardan solo en este celular. Con una membresía se respaldan en la nube y los ves también en la computadora.</p>':'');
+ $("#acctBtns").innerHTML=(m.trial?'':(PACKS[m.key]?packsHtml(m,m.key,WA):'<a class="btn-gold" target="_blank" rel="noopener" href="'+esc(waRenew(m))+'">👑 Renovar membresía</a>'))+
+  '<a class="btn-ghost" href="../" target="_blank" rel="noopener">🧰 Abrir mis herramientas</a>'+
+  '<button type="button" class="btn-ghost" id="syncNow">☁️ Sincronizar ahora</button>'+
+  '<button type="button" class="btn-ghost" id="out" style="color:var(--mu)">Cerrar sesión</button>';
+ $("#syncNow").onclick=function(){window.CSCloud.sync();toast("Sincronizando…");};
+ $("#out").onclick=function(){if(confirm("¿Cerrar sesión en este dispositivo? Tus pedidos quedan respaldados en tu cuenta."))logout(false);};}
+
+/* ---------- Hojas ---------- */
+function openSheet(html){$("#sheet").innerHTML='<div class="grab"></div>'+html;$("#sheetWrap").hidden=false;document.body.style.overflow="hidden";}
+function closeSheet(){$("#sheetWrap").hidden=true;document.body.style.overflow="";}
+$("#sheetWrap").addEventListener("click",function(e){if(e.target.id==="sheetWrap")closeSheet();});
+function form(o){var e=o||{},isNew=!o,due=e.due||today();
+ openSheet('<h3>'+(isNew?"Nuevo pedido":"Editar pedido")+'</h3><p class="sub">'+(isNew?"Se guarda en tu celular y en tu cuenta.":esc(e.folio||""))+'</p>'+
+  '<label class="fl">Cliente *<input id="fClient" maxlength="100" value="'+esc(e.client||"")+'" placeholder="Nombre del cliente"></label>'+
+  '<label class="fl">WhatsApp del cliente<input id="fPhone" maxlength="30" inputmode="tel" value="'+esc(e.phone||"")+'" placeholder="10 dígitos"></label>'+
+  '<label class="fl">Producto *<input id="fProduct" maxlength="120" value="'+esc(e.product||"")+'" placeholder="Ej. Taza 11 oz"></label>'+
+  '<div class="quick" id="fQuick">'+["Taza","Playera","Gorra","Termo","Sudadera","Cojín","DTF"].map(function(p){return '<button type="button">'+p+'</button>';}).join("")+'</div>'+
+  '<div class="f2"><label class="fl">Cantidad<input id="fQty" type="number" min="1" step="1" inputmode="numeric" value="'+(e.qty||1)+'"></label>'+
+  '<label class="fl">Precio c/u<input id="fUnit" type="number" min="0" step="0.01" inputmode="decimal" value="'+(e.unitPrice!=null?e.unitPrice:(e.qty?Math.round((e.total||0)/e.qty*100)/100:""))+'" placeholder="$"></label></div>'+
+  '<div class="f2"><label class="fl">Total<input id="fTotal" type="number" min="0" step="0.01" inputmode="decimal" value="'+(e.total!=null?e.total:"")+'"></label>'+
+  '<label class="fl">Anticipo<input id="fPaid" type="number" min="0" step="0.01" inputmode="decimal" value="'+(e.paid||0)+'"></label></div>'+
+  '<div class="sum"><span>Saldo pendiente</span><b id="fBal">$0</b></div>'+
+  '<div class="f2"><label class="fl">Entrega *<input id="fDue" type="date" value="'+esc(due)+'"></label>'+
+  '<label class="fl">Estado<select id="fStatus">'+STATUS.map(function(s){return '<option'+(s===(e.status||"Pendiente")?" selected":"")+'>'+s+'</option>';}).join("")+'</select></label></div>'+
+  '<label class="fl">Notas<textarea id="fNotes" rows="2" maxlength="1500" placeholder="Diseño, colores, tallas…">'+esc(e.notes||"")+'</textarea></label>'+
+  '<p class="err" id="fErr"></p><button type="button" class="btn-gold" id="fSave">'+(isNew?"Guardar pedido":"Guardar cambios")+'</button>');
+ var n=function(id){return Math.max(0,Number($(id).value)||0);};
+ function bal(){$("#fBal").textContent=money(Math.max(0,n("#fTotal")-n("#fPaid")));}
+ function tot(){$("#fTotal").value=(Math.round(Math.max(1,Math.floor(n("#fQty")))*n("#fUnit")*100)/100).toFixed(2);bal();}
+ $("#fQty").oninput=tot;$("#fUnit").oninput=tot;$("#fTotal").oninput=bal;$("#fPaid").oninput=bal;bal();
+ $("#fQuick").onclick=function(ev){var b=ev.target.closest("button");if(b){$("#fProduct").value=b.textContent;$("#fQty").focus();}};
+ $("#fSave").onclick=function(){
+  var d={client:$("#fClient").value.trim(),phone:$("#fPhone").value.trim(),product:$("#fProduct").value.trim(),qty:Math.max(1,Math.floor(n("#fQty"))),unitPrice:Math.round(n("#fUnit")*100)/100,
+   total:Math.round(n("#fTotal")*100)/100,paid:Math.round(n("#fPaid")*100)/100,due:$("#fDue").value,status:$("#fStatus").value,notes:$("#fNotes").value.trim()};
+  if(!d.client||!d.product||!d.due){$("#fErr").textContent="Completa cliente, producto y fecha de entrega.";return;}
+  if(d.paid>d.total){$("#fErr").textContent="El anticipo no puede ser mayor que el total.";return;}
+  var list=orders();
+  if(isNew){var id=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2,10));
+   list.push(window.CSCloud.touch(Object.assign(d,{id:id,folio:"CS-"+new Date().getFullYear()+"-"+String(Date.now()).slice(-8),created:new Date().toISOString()})));}
+  else{var i=list.findIndex(function(x){return x.id===e.id;});if(i<0)return;list[i]=window.CSCloud.touch(Object.assign({},list[i],d));}
+  if(saveAll(list)){closeSheet();toast(isNew?"✓ Pedido guardado":"✓ Cambios guardados");render();}};
+ if(isNew)setTimeout(function(){$("#fClient").focus();},250);}
+function detail(id){var o=orders().find(function(x){return x.id===id;});if(!o)return;var bal=balance(o);
+ var phone=String(o.phone||"").replace(/\D/g,"");if(phone.length===10)phone="52"+phone;
+ var msg="Hola "+o.client+" 👋, te escribo de mi taller sobre tu pedido: "+o.product+" × "+o.qty+". Estado: "+o.status+"."+(bal>0?" Saldo pendiente: "+money(bal)+".":"");
+ openSheet('<h3>'+esc(o.client)+'</h3><p class="sub">'+esc(o.folio||"")+' · '+esc(o.product)+' × '+(+o.qty||1)+(o.due?' · Entrega '+esc(shortDate(o.due)):'')+'</p>'+
+  '<div class="det"><div><span>Total</span><b>'+money(o.total)+'</b></div><div><span>Pagado</span><b style="color:var(--ok)">'+money(o.paid)+'</b></div><div><span>Saldo</span><b style="color:'+(bal>0?"var(--warn)":"var(--ok)")+'">'+money(bal)+'</b></div></div>'+
+  '<div class="stseg" id="dSt">'+STATUS.slice(0,4).map(function(s){return '<button type="button" data-s="'+s+'" class="'+(o.status===s?"on":"")+'">'+(s==="En producción"?"Producción":s)+'</button>';}).join("")+'</div>'+
+  (bal>0?'<div class="abono"><input id="dAb" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Registrar abono $"><button type="button" id="dAbGo">Abonar</button></div>':'')+
+  (o.notes?'<p class="sub" style="white-space:pre-wrap;margin-bottom:14px">📝 '+esc(o.notes)+'</p>':'')+
+  '<div class="acts">'+(bal>0?'<button type="button" class="act full" id="dPayAll" style="background:var(--gold);color:#1b1407;border:0">💵 Cobrar saldo completo ('+money(bal)+')</button>':'')+
+  (phone?'<a class="act wa full" target="_blank" rel="noopener" href="https://wa.me/'+phone+'?text='+encodeURIComponent(msg)+'">💬 Escribir al cliente</a>':'')+
+  '<button type="button" class="act" id="dEdit">✏️ Editar</button><button type="button" class="act del" id="dDel">🗑️ Eliminar</button>'+
+  (o.status!=="Cancelado"?'<button type="button" class="act full" id="dCancel" style="color:var(--mu)">Marcar como cancelado</button>':'')+'</div>');
+ function upd(ch,t){var list=orders(),i=list.findIndex(function(x){return x.id===id;});if(i<0)return;list[i]=window.CSCloud.touch(Object.assign({},list[i],ch));if(saveAll(list)){toast(t);render();detail(id);}}
+ $("#dSt").onclick=function(e){var b=e.target.closest("button");if(b)upd({status:b.getAttribute("data-s")},"Estado: "+b.getAttribute("data-s"));};
+ if($("#dPayAll"))$("#dPayAll").onclick=function(){upd({paid:+o.total||0},"💵 Saldo cobrado");};
+ if($("#dAbGo"))$("#dAbGo").onclick=function(){var v=Math.max(0,Number($("#dAb").value)||0);if(!v)return;upd({paid:Math.min(+o.total||0,Math.round(((+o.paid||0)+v)*100)/100)},"Abono de "+money(v)+" registrado");};
+ $("#dEdit").onclick=function(){form(o);};
+ if($("#dCancel"))$("#dCancel").onclick=function(){upd({status:"Cancelado"},"Pedido cancelado");};
+ $("#dDel").onclick=function(){if(!confirm("¿Eliminar este pedido? Se borra también de tu cuenta."))return;window.CSCloud.markDeleted(id);saveAll(orders().filter(function(x){return x.id!==id;}));closeSheet();toast("Pedido eliminado");render();};}
+
+/* ---------- Instalar la app ---------- */
+function standalone(){return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;}
+function renderInstall(){var html="",ua=navigator.userAgent;
+ if(standalone()||sessionStorage.getItem("cs_inst_x")){$("#install").hidden=true;$("#installL").hidden=true;return;}
+ var ios=/iphone|ipad|ipod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),inapp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|TikTok/i.test(ua);
+ if(deferredInstall)html='<p>📲 <b>Instala la app</b> en tu pantalla de inicio para abrirla con un toque.</p><button type="button" class="bsm" id="instGo">Instalar</button>';
+ else if(inapp)html='<p>📲 Para instalar la app, abre este enlace en <b>'+(ios?"Safari":"Chrome")+'</b> (menú ⋯ → Abrir en el navegador).</p>';
+ else if(ios)html='<p>📲 <b>Instálala en tu iPhone:</b> toca <b>Compartir</b> <span aria-hidden="true">⬆️</span> y luego <b>“Agregar a inicio”</b>.</p>';
+ else{$("#install").hidden=true;$("#installL").hidden=true;return;}
+ html+='<button type="button" class="x" aria-label="Cerrar">✕</button>';
+ ["#install","#installL"].forEach(function(s){var el=$(s);el.innerHTML=html;el.hidden=false;
+  el.querySelector(".x").onclick=function(){sessionStorage.setItem("cs_inst_x","1");renderInstall();};
+  var g=el.querySelector("#instGo");if(g)g.onclick=async function(){deferredInstall.prompt();var c=await deferredInstall.userChoice;deferredInstall=null;renderInstall();if(c&&c.outcome==="accepted")toast("¡Listo! Búscala en tu pantalla de inicio 👑");};});}
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredInstall=e;renderInstall();});
+window.addEventListener("appinstalled",function(){deferredInstall=null;renderInstall();});
+
+/* ---------- Eventos ---------- */
+$("#lGo").onclick=login;
+["#lEmail","#lCode"].forEach(function(s){$(s).addEventListener("keydown",function(e){if(e.key==="Enter")login();});});
+document.querySelectorAll(".tabbar [data-tab]").forEach(function(b){b.onclick=function(){go(b.getAttribute("data-tab"));};});
+$("#fab").onclick=function(){form(null);};
+$("#chip").onclick=function(){go("account");};
+$("#seeAll").onclick=function(){filter="todo";document.querySelectorAll("#filters button").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-f")==="todo");});go("orders");};
+$("#period").onclick=function(e){var b=e.target.closest("button");if(!b)return;period=b.getAttribute("data-p");this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});renderHome();};
+$("#filters").onclick=function(e){var b=e.target.closest("button");if(!b)return;filter=b.getAttribute("data-f");this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});renderOrders();};
+$("#q").oninput=function(){query=this.value.trim();renderOrders();};
+document.addEventListener("click",function(e){var c=e.target.closest(".oc[data-id]");if(c)detail(c.getAttribute("data-id"));});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
+window.CSCloud.on(function(st){var el=$("#sync");
+ var t={syncing:["↻ Guardando…",""],ok:["☁️ En la nube","ok"],error:["⚠ Sin conexión","err"],local:["📱 En este celular",""],auth:["↻ Conectando…",""]}[st];
+ if(t){el.textContent=t[0];el.className="sync "+t[1];}
+ if(st==="changed")render();
+ if(st==="auth")refresh();
+ if(view==="account"&&st!=="changed")renderAccount();});
+setInterval(function(){if(!$("#app").hidden){renderTop();}},60000);
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
+
+/* ---------- Arranque ---------- */
+setTimeout(function(){
+ if(member()){showApp();refresh();}else showLogin();
+},350);
+})();
+</script>
+</body>
+</html>
