@@ -6600,7 +6600,8 @@ document.addEventListener("DOMContentLoaded", function(){
       else sessionStorage.removeItem("cruz_member_token");
       updateCanvaVisibility();
       if(window.csVipBalance) window.csVipBalance();
-      document.querySelector('[data-tab="calc"]').click();
+      // Miembros: entran directo al menú de herramientas. Prueba gratis: abre la Calculadora como antes.
+      if(!(window.csMemberEnter&&window.csMemberEnter()))document.querySelector('[data-tab="calc"]').click();
     } else {
       document.getElementById("gateMsg").textContent = (r && r.message) ? r.message : "Codigo invalido";
     }
@@ -14261,53 +14262,75 @@ html body #gate .box.cs-login{max-width:440px!important;flex-basis:440px!importa
 <!-- CRUZ SUBLIME | MODO MIEMBRO: con sesión iniciada se va directo a las herramientas; los precios solo con "Ver precios" -->
 <style>
 body.cs-member header>*:not(img):not(#csMemberHero){display:none!important}
-body.cs-member header{padding-bottom:6px!important;min-height:0!important}
+body.cs-member header{padding-bottom:4px!important;min-height:0!important}
 #csMemberHero{display:none}
-body.cs-member #csMemberHero{display:block;text-align:center;margin:6px auto 4px;max-width:760px;padding:0 12px}
+body.cs-member #csMemberHero{display:block;text-align:center;margin:4px auto 6px;max-width:760px;padding:0 12px}
 #csMemberHero .eb{display:block;font-size:11px;letter-spacing:.3em;color:#e2bd6a;font-weight:800}
 #csMemberHero h2{margin:8px 0 4px!important;font:700 clamp(28px,5vw,42px)/1.1 "Cormorant Garamond",Georgia,serif!important}
 #csMemberHero h2 span{background:linear-gradient(90deg,#f8e3a3,#e2b04a 30%,#fff6d6 50%,#e2b04a 70%,#f8e3a3);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:csmhShine 5s linear infinite}
 @keyframes csmhShine{to{background-position:-200% 0}}
-#csMemberHero p{margin:0 0 16px;color:#cdbf9f;font-size:15px}
-#csMemberHero .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-#csMemberHero .b{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:14px;border:1px solid #c9a24e!important;background:#120e09cc!important;color:#f2d58c!important;font-weight:800;font-size:14.5px;cursor:pointer;backdrop-filter:blur(8px)}
-#csMemberHero .b:hover{color:#fff!important;box-shadow:0 0 22px #e2b04a40}
-#csMemberHero .b.gold{border:0!important;color:#1b1407!important;background:linear-gradient(110deg,#b8862f,#f6d993 40%,#e2b04a 60%,#fff0c4)!important;box-shadow:0 8px 22px #d6ae6240}
+#csMemberHero p{margin:0;color:#cdbf9f;font-size:15px}
+/* Precios: ocultos para miembros salvo que toquen "Ver precios" */
+body.cs-member:not(.cs-prices):not(.cs-faq) #panel-plans{display:none!important}
+body.cs-member.cs-faq:not(.cs-prices) #panel-plans{display:block!important}
+body.cs-member.cs-faq:not(.cs-prices) #panel-plans>:not(#faq){display:none!important}
+body.cs-member #csNav .tab[data-tab="plans"]{opacity:.8}
+body.cs-member:not(.cs-prices) #csNav .tab[data-tab="plans"]::after{display:none!important}
 @media(prefers-reduced-motion:reduce){#csMemberHero h2 span{animation:none}}
 </style>
 <script>
 (function(){
  "use strict";
  var header=document.querySelector("header");if(!header)return;
- var hero=document.createElement("div");hero.id="csMemberHero";
- hero.innerHTML='<span class="eb">✦ TU ESTUDIO CRUZ SUBLIME ✦</span><h2>Hola, <span id="csmhName"></span> 👋</h2><p>¿Qué vamos a crear hoy?</p>'+
-  '<div class="btns"><button type="button" class="b gold" data-csmh="tools">🧰 Mis herramientas</button><button type="button" class="b" data-csmh="ventas">📊 Mis pedidos y ganancias</button><button type="button" class="b" data-csmh="prices">💲 Ver precios</button></div>';
+ var body=document.body,hero=document.createElement("div");hero.id="csMemberHero";
+ hero.innerHTML='<span class="eb">✦ TU ESTUDIO CRUZ SUBLIME ✦</span><h2>Hola, <span id="csmhName"></span> 👋</h2><p>¿Qué vamos a crear hoy? Elige una herramienta.</p>';
  var logo=header.querySelector(":scope > img");if(logo&&logo.nextSibling)header.insertBefore(hero,logo.nextSibling);else header.insertBefore(hero,header.firstChild);
- var plansTab=document.querySelector('#csNav .tab[data-tab="plans"]'),plansTxt=plansTab?plansTab.textContent:"",applied=false;
+ var plansTab=document.querySelector('#csNav .tab[data-tab="plans"]'),navBar=plansTab&&plansTab.parentElement,plansHome=plansTab&&plansTab.nextSibling,
+     plansTxt=plansTab?plansTab.textContent:"",pp=document.getElementById("panel-plans"),applied=false;
  function get(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
  function member(){var code=get("cruz_sublime_code").toUpperCase();
   if(get("cruz_sublime_unlocked")!=="1"||!code||code.indexOf("TRIAL-")===0)return null; // la prueba gratis sigue viendo los precios
   var m=null;try{m=JSON.parse(get("cruz_sublime_member")||"null");}catch(e){}
   return {name:(m&&m.code===code&&m.name)||get("cruz_sublime_user").split("@")[0]||"miembro"};}
- function openTools(scroll){var box=document.getElementById("csTools"),btn=document.getElementById("csToolsBtn");
-  if(box&&box.hidden){box.hidden=false;if(btn)btn.setAttribute("aria-expanded","true");}
-  if(scroll&&box)setTimeout(function(){box.scrollIntoView({behavior:"smooth",block:"start"});},40);}
- function hidePrices(){var pp=document.getElementById("panel-plans");
-  if(pp&&pp.classList.contains("active")){pp.classList.remove("active");if(plansTab)plansTab.classList.remove("active");}}
- function apply(){var m=member(),on=!!m;
-  document.body.classList.toggle("cs-member",on);
-  if(plansTab)plansTab.textContent=on?"Ver precios":plansTxt;
-  if(!on){applied=false;return;}
+ function on(){return body.classList.contains("cs-member");}
+ function openTools(){var box=document.getElementById("csTools"),btn=document.getElementById("csToolsBtn");
+  if(box&&box.hidden){box.hidden=false;if(btn)btn.setAttribute("aria-expanded","true");}}
+ function anyToolOpen(){return !!document.querySelector('.panel.active:not(#panel-plans)');}
+ // Si algo vuelve a abrir "Paquetes" sin que el miembro lo pida (al recargar, al iniciar sesión), se cierra y se muestran las herramientas.
+ function guard(){if(!on()||body.classList.contains("cs-prices"))return;
+  if(pp&&pp.classList.contains("active")){pp.classList.remove("active");if(plansTab)plansTab.classList.remove("active");}
+  if(!anyToolOpen()){openTools();setTimeout(function(){if(on()&&!body.classList.contains("cs-prices")&&!anyToolOpen())openTools();},120);}}
+ function apply(){var m=member(),isOn=!!m;
+  body.classList.toggle("cs-member",isOn);
+  if(plansTab){plansTab.textContent=isOn?"Ver precios":plansTxt;
+   // En modo miembro "Ver precios" va al final del menú; Herramientas queda primero.
+   if(isOn&&navBar&&navBar.lastElementChild!==plansTab)navBar.appendChild(plansTab);
+   else if(!isOn&&navBar&&plansHome&&plansTab.nextSibling!==plansHome)navBar.insertBefore(plansTab,plansHome);}
+  if(!isOn){applied=false;body.classList.remove("cs-prices","cs-faq");return;}
   document.getElementById("csmhName").textContent=m.name;
-  if(!applied){applied=true;hidePrices();openTools(false);}   // solo al entrar: después respeta lo que el cliente abra
+  if(!applied){applied=true;body.classList.remove("cs-prices","cs-faq");}
+  guard();
  }
- hero.addEventListener("click",function(e){var b=e.target.closest("[data-csmh]");if(!b)return;var w=b.getAttribute("data-csmh");
-  if(w==="tools")openTools(true);
-  else if(w==="ventas"){var t=document.getElementById("csVentasTool");if(t){t.click();setTimeout(function(){var p=document.getElementById("panel-ventas");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});},80);}}
-  else if(w==="prices"&&plansTab){plansTab.click();setTimeout(function(){var p=document.getElementById("panel-plans");if(p)p.scrollIntoView({behavior:"smooth",block:"start"});},80);}});
+ window.csMemberEnter=function(){apply();if(!on())return false;
+  document.querySelectorAll(".tab.active,.panel.active").forEach(function(x){x.classList.remove("active");});
+  openTools();setTimeout(function(){window.scrollTo({top:0,behavior:"smooth"});},50);return true;};
+ // Solo un toque real del cliente en "Ver precios" muestra los precios.
+ if(plansTab)plansTab.addEventListener("click",function(e){if(!on())return;
+  if(e.isTrusted){body.classList.remove("cs-faq");body.classList.add("cs-prices");setTimeout(function(){if(pp)pp.scrollIntoView({behavior:"smooth",block:"start"});},60);}
+  else setTimeout(guard,0);},true);
+ // Preguntas frecuentes: en modo miembro se muestran solas, sin los precios.
+ document.addEventListener("click",function(e){if(!on())return;var a=e.target.closest('a[href="#faq"]');if(!a)return;
+  e.preventDefault();body.classList.remove("cs-prices");body.classList.add("cs-faq");
+  setTimeout(function(){var f=document.getElementById("faq");if(f)f.scrollIntoView({behavior:"smooth",block:"start"});},60);},true);
+ // Al abrir cualquier herramienta o sección, los precios y las preguntas se vuelven a ocultar.
+ document.addEventListener("click",function(e){if(!on())return;
+  var t=e.target.closest(".tab,#csToolsBtn,[data-app],.cs-tool");if(!t||t===plansTab)return;
+  body.classList.remove("cs-prices","cs-faq");},true);
+ if(pp&&window.MutationObserver)new MutationObserver(function(){setTimeout(guard,0);}).observe(pp,{attributes:true,attributeFilter:["class"]});
  document.addEventListener("cs:verify",function(){setTimeout(apply,150);});
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply);else apply();
- setInterval(function(){if(!!member()!==document.body.classList.contains("cs-member"))apply();},30000);
+ window.addEventListener("load",function(){setTimeout(guard,0);setTimeout(guard,800);});
+ setInterval(function(){if(!!member()!==on())apply();},30000);
 })();
 </script>
 <!-- FIN MODO MIEMBRO -->
