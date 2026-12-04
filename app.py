@@ -2425,6 +2425,131 @@ else app.innerHTML='<div class="na"><div><b>Catálogo no encontrado</b></div></d
 """
 
 
+# ===================== Pedidos en la nube (app del celular + Gestor de Pedidos) =====================
+# Cada miembro con código vigente (cualquier plan) guarda sus pedidos ligados a su correo,
+# así los ve igual en la computadora y en el celular, y no los pierde al renovar.
+# Sincronización: el dispositivo manda solo lo que cambió y recibe lo que cambió en otros dispositivos.
+# Gana la versión con updated_ms más reciente; los borrados se guardan como "lápida" para propagarse.
+ORDERS_MAX = 5000
+ORDERS_PER_SYNC = 1000
+ORDER_STATUSES = ("Pendiente", "En producción", "Listo", "Entregado", "Cancelado")
+ORDER_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{6,64}$")
+
+def _init_orders():
+    def work(c):
+        c.execute("""CREATE TABLE IF NOT EXISTS member_orders (
+            owner TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}',
+            updated_ms BIGINT NOT NULL DEFAULT 0, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+            synced_ms BIGINT NOT NULL DEFAULT 0, PRIMARY KEY (owner, id))""")
+        c.execute("CREATE INDEX IF NOT EXISTS member_orders_sync ON member_orders(owner, synced_ms)")
+    try:
+        _cloud_db(work)
+    except Exception as e:
+        print("Orders init:", type(e).__name__)
+_init_orders()
+
+def _ord_num(value, top):
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    if v != v:  # NaN
+        return 0.0
+    return round(max(0.0, min(v, top)), 2)
+
+def _ord_clean(o):
+    """Solo se guardan los campos conocidos, con largo y valores acotados."""
+    s = lambda k, n: re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(o.get(k) or ""))[:n].strip()
+    due = s("due", 10)
+    status = s("status", 20)
+    try:
+        qty = int(float(o.get("qty") or 1))
+    except (TypeError, ValueError):
+        qty = 1
+    return {
+        "client": s("client", 100), "phone": s("phone", 30), "product": s("product", 120),
+        "qty": max(1, min(qty, 100000)), "unitPrice": _ord_num(o.get("unitPrice"), 10_000_000),
+        "total": _ord_num(o.get("total"), 10_000_000), "paid": _ord_num(o.get("paid"), 10_000_000),
+        "due": due if re.match(r"^\d{4}-\d{2}-\d{2}$", due) else "",
+        "status": status if status in ORDER_STATUSES else "Pendiente",
+        "notes": s("notes", 1500), "folio": s("folio", 40), "created": s("created", 40), "updated": s("updated", 40),
+    }
+
+@app.route("/api/orders/sync", methods=["POST"])
+@limiter.limit("60/minute;2000/day")
+def orders_sync():
+    member = _member()
+    if not member:
+        return jsonify(error="Tu sesión venció o tu membresía no está vigente. Vuelve a entrar con tu correo y código."), 401
+    owner = member["email"].lower()
+    body = request.get_json(silent=True) or {}
+    items = body.get("orders") if isinstance(body.get("orders"), list) else []
+    if len(items) > ORDERS_PER_SYNC:
+        return jsonify(error="Demasiados cambios en un solo envío"), 413
+    try:
+        since = max(0, int(body.get("since") or 0))
+    except (TypeError, ValueError):
+        since = 0
+    now_ms = int(time.time() * 1000)
+
+    def work(c):
+        c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("orders:" + owner,))
+        c.execute("SELECT COUNT(*) FROM member_orders WHERE owner=%s AND NOT deleted", (owner,))
+        active = c.fetchone()[0]
+        rejected = 0
+        for raw in items:
+            if not isinstance(raw, dict):
+                continue
+            oid = str(raw.get("id") or "")
+            if not ORDER_ID_RE.match(oid):
+                continue
+            try:
+                upd = int(raw.get("updated_ms") or 0)
+            except (TypeError, ValueError):
+                upd = 0
+            upd = max(0, min(upd, now_ms + 86_400_000))  # no se aceptan fechas del futuro lejano
+            deleted = bool(raw.get("deleted"))
+            data = "{}" if deleted else _cat_json.dumps(_ord_clean(raw), ensure_ascii=False)
+            if not deleted:
+                c.execute("SELECT deleted FROM member_orders WHERE owner=%s AND id=%s", (owner, oid))
+                row = c.fetchone()
+                if (row is None or row[0]) and active >= ORDERS_MAX:
+                    rejected += 1
+                    continue
+            c.execute("""INSERT INTO member_orders (owner, id, data, updated_ms, deleted, synced_ms)
+                         VALUES (%s, %s, %s, %s, %s, %s)
+                         ON CONFLICT (owner, id) DO UPDATE SET data=EXCLUDED.data, updated_ms=EXCLUDED.updated_ms,
+                             deleted=EXCLUDED.deleted, synced_ms=EXCLUDED.synced_ms
+                         WHERE member_orders.updated_ms < EXCLUDED.updated_ms
+                         RETURNING (xmax = 0)""", (owner, oid, data, upd, deleted, now_ms))
+            res = c.fetchone()
+            if res is not None and not deleted and res[0]:
+                active += 1
+        # Margen de 5 s para no perder cambios que llegan casi al mismo tiempo (la mezcla es idempotente).
+        c.execute("""SELECT id, data, updated_ms, deleted FROM member_orders
+                     WHERE owner=%s AND synced_ms >= %s ORDER BY updated_ms""", (owner, max(0, since - 5000)))
+        return c.fetchall(), rejected
+    try:
+        rows, rejected = _cloud_db(work)
+    except Exception:
+        app.logger.exception("Error al sincronizar pedidos")
+        return jsonify(error="No se pudieron guardar tus pedidos en la nube; siguen guardados en tu dispositivo"), 503
+    out = []
+    for oid, data, upd, deleted in rows:
+        if deleted:
+            out.append({"id": oid, "updated_ms": upd, "deleted": True})
+        else:
+            try:
+                d = _cat_json.loads(data)
+            except Exception:
+                continue
+            d.update({"id": oid, "updated_ms": upd})
+            out.append(d)
+    resp = jsonify(orders=out, server_ms=now_ms, rejected=rejected, limit=ORDERS_MAX)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 # ===================== Contador de Canva Pro (lugares reales por periodo) =====================
 # 15 lugares cada 3 días. Solo baja cuando el administrador genera un código de plan
 # Medio, Premium VIP o Anual (es decir, después de verificar el pago). Nunca baja solo.
