@@ -55,6 +55,12 @@ def normalizar_codigo(valor):
         return limpio[:4] + "-" + limpio[4:]
     return original
 
+def limpiar_nombre(valor):
+    """Nombre que el cliente ve en su insignia: sin caracteres de control, espacios simples, máximo 40."""
+    nombre = re.sub(r"[\x00-\x1f\x7f<>]", "", str(valor or ""))
+    nombre = re.sub(r"\s+", " ", nombre).strip()
+    return nombre[:40]
+
 # Sin O, 0, I, 1 ni L para que el cliente no confunda caracteres al escribir.
 ALFABETO_CODIGOS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
@@ -164,6 +170,7 @@ def init_db():
         )''')
         try:
             c.execute("ALTER TABLE codes ADD COLUMN IF NOT EXISTS email TEXT")
+            c.execute("ALTER TABLE codes ADD COLUMN IF NOT EXISTS username TEXT")
         except:
             pass
         c.execute('''CREATE TABLE IF NOT EXISTS usages (
@@ -545,11 +552,11 @@ def verify():
         return jsonify({"valid": False, "message": "Base de datos no disponible"})
     try:
         c = conn.cursor()
-        c.execute("SELECT plan, email, days, created_at FROM codes WHERE code = %s", (code,))
+        c.execute("SELECT plan, email, days, created_at, username FROM codes WHERE code = %s", (code,))
         row = c.fetchone()
         if not row:
             return jsonify({"valid": False, "message": "Código inválido"})
-        plan, email, days, created_at = row
+        plan, email, days, created_at, username = row
         if email and email.lower() != user.lower():
             return jsonify({"valid": False, "message": "Este código está asociado a otro correo"})
         # Check expiration
@@ -560,7 +567,10 @@ def verify():
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         c.execute('INSERT INTO usages (code, "user", plan, used_at) VALUES (%s, %s, %s, %s)', (code, user, plan, now))
         conn.commit()
-        return jsonify({"valid": True, "plan": plan, "expires": expires.strftime("%Y-%m-%d %H:%M:%S")})
+        # seconds_left lo calcula el servidor: la página no depende del reloj ni de la zona horaria del cliente.
+        return jsonify({"valid": True, "plan": plan, "expires": expires.strftime("%Y-%m-%d %H:%M:%S"),
+                        "username": username or "", "days": int(days),
+                        "seconds_left": max(0, int((expires - datetime.now()).total_seconds()))})
     except Exception as e:
         print("Verify error:", e)
         return jsonify({"valid": False, "message": "Error interno"})
@@ -631,6 +641,31 @@ def admin_delete():
     return f'<html><body style="font-family:Arial;background:#111;color:#eee;padding:40px;text-align:center"><h2>Código eliminado</h2><p>{escape(code)}</p><a href="/admin" style="color:#3b82f6">Volver al panel</a></body></html>'
 
 
+@app.route("/admin/set-username", methods=["POST"])
+def admin_set_username():
+    """Asigna o cambia el nombre de usuario de un código (sirve para los códigos que ya existían)."""
+    denied = _admin_post_guard()
+    if denied: return denied
+    code = request.form.get("code", "").strip().upper()
+    username = limpiar_nombre(request.form.get("username", ""))
+    if not code:
+        return "Falta código", 400
+    conn = get_conn()
+    if not conn:
+        return "Base de datos no disponible", 503
+    try:
+        with conn.cursor() as c:
+            c.execute("UPDATE codes SET username = %s WHERE code = %s", (username or None, code))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Error al guardar nombre de usuario")
+        return "No se pudo guardar el nombre", 500
+    finally:
+        conn.close()
+    return redirect(url_for("admin"))
+
+
 @app.route("/admin/delete-trial", methods=["POST"])
 def admin_delete_trial():
     denied = _admin_post_guard()
@@ -671,15 +706,15 @@ def admin():
                 c.execute("""
                     SELECT c.code, c.plan, c.days, c.created_at, c.email,
                            MIN(u.used_at) AS first_used,
-                           COUNT(u.id) AS access_count
+                           COUNT(u.id) AS access_count, c.username
                     FROM codes c
                     LEFT JOIN usages u ON u.code = c.code
-                    GROUP BY c.code, c.plan, c.days, c.created_at, c.email
+                    GROUP BY c.code, c.plan, c.days, c.created_at, c.email, c.username
                     ORDER BY c.created_at DESC
                 """)
                 rows = c.fetchall()
                 now = datetime.now()
-                for code, plan, days, created_at, email, first_used, count in rows:
+                for code, plan, days, created_at, email, first_used, count, username in rows:
                     created = datetime.strptime(str(created_at), "%Y-%m-%d %H:%M:%S")
                     expires = created + timedelta(days=int(days))
                     remaining = max(0, (expires.date() - now.date()).days)
@@ -698,7 +733,7 @@ def admin():
                         "¿Te gustaría renovarla para seguir usando nuestras herramientas?"
                     )
                     codes.append({
-                        "code": code, "plan": plan, "days": days,
+                        "code": code, "plan": plan, "days": days, "username": username or "",
                         "created": str(created_at), "expires": expires.strftime("%Y-%m-%d %H:%M:%S"),
                         "email": email or "—", "first_used": first_use,
                         "used": bool(first_use), "count": count,
@@ -767,6 +802,7 @@ def admin():
       .copy-actions button{white-space:nowrap}
       .summary{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
       .summary span{background:#161616;border:1px solid #333;border-radius:9px;padding:10px}
+      .name-form{flex-wrap:nowrap;gap:5px}.name-form input{width:150px;padding:7px 9px;font-size:13px}
     </style></head><body>
     <h2>👑 Panel Cruz Sublime</h2>
     <form action="/admin/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">Cerrar sesión</button></form>
@@ -782,6 +818,7 @@ def admin():
       </label>
       <label>Días: <input type="number" name="days" value="30" min="1" max="3650" required style="width:85px"></label>
       <label>Correo: <input type="email" name="email" placeholder="correo@ejemplo.com" required></label>
+      <label>Nombre de usuario: <input type="text" name="username" placeholder="Ej. Estampados Luna" maxlength="40" required></label>
       <button type="submit">Generar y activar código</button>
     </form>
     <p class="muted">La vigencia comienza al generar el código. El primer ingreso del cliente se registra por separado y no cambia el vencimiento.</p>
@@ -793,12 +830,17 @@ def admin():
     </div>
     <h3>Membresías y vencimientos</h3>
     <div class="table-wrap"><table>
-      <tr><th>Código</th><th>Plan</th><th>Correo</th><th>Inicio administrativo</th>
+      <tr><th>Código</th><th>Usuario</th><th>Plan</th><th>Correo</th><th>Inicio administrativo</th>
           <th>Primer ingreso</th><th>Uso</th><th>Vence</th><th>Días restantes</th>
           <th>Estado</th><th>Renovación</th><th>Copiar</th><th>Acción</th></tr>
       {% for c in codes %}
       <tr>
-        <td><b>{{ c.code }}</b></td><td>{{ c.plan }}</td><td>{{ c.email }}</td>
+        <td><b>{{ c.code }}</b></td>
+        <td><form class="name-form" action="/admin/set-username" method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="code" value="{{ c.code }}">
+          <input type="text" name="username" value="{{ c.username }}" placeholder="Sin nombre" maxlength="40">
+          <button type="submit" class="small">Guardar</button></form></td>
+        <td>{{ c.plan }}</td><td>{{ c.email }}</td>
         <td>{{ c.created }}</td>
         <td>{{ c.first_used or '—' }}</td>
         <td>{% if c.used %}<span class="used">✅ Usado</span>{% else %}<span class="unused">⚪ Sin usar</span>{% endif %}</td>
@@ -814,7 +856,7 @@ def admin():
           <button type="submit" class="danger small">Eliminar</button>
         </form></td>
       </tr>
-      {% else %}<tr><td colspan="12">Todavía no hay códigos.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="13">Todavía no hay códigos.</td></tr>{% endfor %}
     </table></div>
     <p class="muted">WhatsApp abre un mensaje preparado; tú eliges al destinatario y lo envías manualmente.</p>
     <h3>🎁 Pruebas gratuitas de 24 horas</h3>
@@ -910,6 +952,9 @@ def admin_generate():
     except (ValueError, TypeError):
         return "Los días deben estar entre 1 y 3650", 400
     email = request.form.get("email", "").strip()
+    username = limpiar_nombre(request.form.get("username", ""))
+    if len(username) < 2:
+        return "Escribe un nombre de usuario (mínimo 2 caracteres)", 400
     code = ''.join(secrets.choice(ALFABETO_CODIGOS) for _ in range(8))
     code = f"{code[:4]}-{code[4:]}"
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -918,8 +963,8 @@ def admin_generate():
     if conn:
         try:
             c = conn.cursor()
-            c.execute("INSERT INTO codes (code, plan, days, created_at, email) VALUES (%s, %s, %s, %s, %s)",
-                      (code, plan, days, now, email or None))
+            c.execute("INSERT INTO codes (code, plan, days, created_at, email, username) VALUES (%s, %s, %s, %s, %s, %s)",
+                      (code, plan, days, now, email or None, username))
             conn.commit()
         except Exception as e:
             error_msg = str(e)
@@ -944,7 +989,7 @@ def admin_generate():
     <html><body style="font-family:Arial;background:#111;color:#eee;padding:40px;text-align:center">
     <h2>{"No se pudo guardar el código" if error_msg else "Código generado"}</h2>
     {"<p style='font-size:28px;font-weight:bold;color:#ec4899'>" + code + "</p>" if not error_msg else ""}
-    <p>Plan: {plan} · Días: {days}</p>
+    <p>Usuario: <b>{escape(username)}</b> · Plan: {plan} · Días: {days}</p>
     {"<p style='color:#e63946'>No se pudo guardar el código. Revisa los logs.</p>" if error_msg else "<p style='color:#10b981'>Guardado correctamente</p>"}
     {canva_msg}
     <a href="/admin" style="color:#3b82f6">Volver al panel</a>

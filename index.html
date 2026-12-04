@@ -362,6 +362,7 @@ body>*{position:relative;z-index:1}
        const data=await response.clone().json();
        if(data.valid&&data.token)sessionStorage.setItem('cruz_member_token',data.token);
        else sessionStorage.removeItem('cruz_member_token');
+       document.dispatchEvent(new CustomEvent('cs:verify',{detail:data}));
      }catch(e){}
    }
    return response;
@@ -1558,34 +1559,29 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
 </head>
 <body>
 <div id="gate" style="display:none">
-  <div class="box">
-    
-<button
-  type="button"
-  class="cs-gate-close"
-  aria-label="Cerrar ventana de acceso"
-  onclick="document.getElementById('gate').style.display='none'">
-  ✕
-</button>
-
-<img src="https://cruzsublim.com/static/logo-neon.png"
-     alt="Logo neón Cruz Sublime"
-     style="display:block; width:150px; max-width:65%; height:auto; margin:0 auto 12px; object-fit:contain;">    <h2 style="margin-bottom:8px">Cruz Sublime</h2>
-    <p style="color:var(--muted);font-size:13px;margin-bottom:18px">Ingresa el correo que diste al pagar y tu código de acceso</p>
-    <div class="field">
-      <input type="email" id="userInput" placeholder="Tu correo (el mismo que diste al pagar)" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" style="margin-bottom:10px">
-      <input type="text" id="codeInput" placeholder="XXXX-XXXX" style="text-align:center;letter-spacing:2px;font-weight:800">
+  <div class="box cs-login" role="dialog" aria-modal="true" aria-labelledby="cslTitle">
+    <button type="button" class="cs-gate-close" aria-label="Cerrar ventana de acceso" onclick="document.getElementById('gate').style.display='none'">✕</button>
+    <div class="csl-top">
+      <div class="csl-crest"><img src="https://cruzsublim.com/static/logo-neon.png" alt="Cruz Sublime"></div>
+      <span class="csl-eyebrow">✦ ÁREA DE MIEMBROS ✦</span>
+      <h2 id="cslTitle">Iniciar sesión</h2>
+      <p>Entra con el correo que diste al pagar y el código que te enviamos.</p>
     </div>
-    <button class="btn btn-big" id="btnUnlock">Desbloquear</button>
-    
-<button
-  type="button"
-  class="cs-gate-back"
-  onclick="document.getElementById('gate').style.display='none'">
-  ← Volver al inicio
-</button>
-
-    <div class="status" id="gateMsg" style="margin-top:12px"></div>
+    <label class="csl-field" for="userInput"><span>Correo electrónico</span>
+      <span class="csl-input"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+      <input type="email" id="userInput" placeholder="tucorreo@gmail.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"></span>
+    </label>
+    <label class="csl-field" for="codeInput"><span>Código de acceso</span>
+      <span class="csl-input"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>
+      <input type="text" id="codeInput" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"></span>
+    </label>
+    <button class="btn btn-big csl-go" id="btnUnlock">Entrar a mis herramientas <span aria-hidden="true">→</span></button>
+    <div class="status" id="gateMsg" role="status"></div>
+    <div class="csl-help">
+      <a href="https://wa.me/525669717042?text=Hola%20Cruz%20Sublime%2C%20no%20encuentro%20mi%20c%C3%B3digo%20de%20acceso" target="_blank" rel="noopener noreferrer">¿No encuentras tu código? Escríbenos</a>
+      <button type="button" onclick="document.getElementById('gate').style.display='none';var t=document.querySelector('[data-tab=plans]');if(t)t.click();">¿Aún no eres miembro? <b>Ver planes</b></button>
+    </div>
+    <button type="button" class="cs-gate-back" onclick="document.getElementById('gate').style.display='none'">← Volver al inicio</button>
   </div>
 </div>
 
@@ -1609,11 +1605,12 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
 <button
   type="button"
   class="btn ghost cs-btn-codigo-dorado"
-  onclick="document.getElementById('gate').style.display='flex'">
-  <span class="cs-codigo-icono">🔑</span>
+  id="csHeroLogin"
+  onclick="if(window.csOpenAccount){window.csOpenAccount();}else{document.getElementById('gate').style.display='flex';}">
+  <span class="cs-codigo-icono">👤</span>
   <span class="cs-codigo-texto">
-    <strong>YA TENGO MI CÓDIGO</strong>
-    <small>Ingresar a mis herramientas</small>
+    <strong>INICIAR SESIÓN</strong>
+    <small>Entra con tu correo y tu código</small>
   </span>
   <span class="cs-codigo-flecha">❯</span>
 </button>
@@ -1727,7 +1724,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
       <button data-grp="p" style="--c:#2ee6a8;--c2:#3fe0ff" class="tab cs-tool" data-tab="medidas" title="Incluido en todos los paquetes"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-medidas.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><em class="cs-tool-new">NUEVO</em><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3 3 5.5l1.8 4.5L7 9v11.5h10V9l2.2 1 1.8-4.5L16 3c-.5 1.6-2 2.7-4 2.7S8.5 4.6 8 3z" class="f"/><path d="M8 3 3 5.5l1.8 4.5L7 9v11.5h10V9l2.2 1 1.8-4.5L16 3c-.5 1.6-2 2.7-4 2.7S8.5 4.6 8 3z"/><path d="M9.5 13.5h5M9.5 13.5l1 -1M9.5 13.5l1 1M14.5 13.5l-1-1M14.5 13.5l-1 1"/></svg></span><span class="cs-tool-tx"><b>Medidas DTF</b><small>El tamaño exacto del diseño para cada talla.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <button data-grp="p" style="--c:#ff6b4a;--c2:#ffd23d" class="tab cs-tool" data-tab="temp" title="Incluido en todos los paquetes"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-temperaturas.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><em class="cs-tool-new">NUEVO</em><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 4a2.5 2.5 0 0 1 5 0v9.3a4.5 4.5 0 1 1-5 0z" class="f"/><path d="M9.5 4a2.5 2.5 0 0 1 5 0v9.3a4.5 4.5 0 1 1-5 0z"/><path d="M12 9v7.5"/><path d="M18 5.5c.8.8.8 1.7 0 2.5M20 4c1.6 1.6 1.6 3.9 0 5.5"/></svg></span><span class="cs-tool-tx"><b>Temperaturas</b><small>Grados y segundos para cada material.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <button data-grp="e" style="--c:#c084fc;--c2:#3fe0ff" class="tab cs-tool" data-tab="img"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-mejorador.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5" class="f"/><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m5.5 17 4.5-5 3.5 3.5 2-2 3 3.5"/><path d="M16.5 6.5v3M15 8h3"/></svg></span><span class="cs-tool-tx"><b>Mejorador AI</b><small>Convierte imágenes borrosas en nítidas.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
-      <button data-grp="e" style="--c:#ff5fa2;--c2:#3fe0ff" class="tab cs-tool" data-tab="bg"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-remover-fondo.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="2.6 2.4"/><circle cx="12" cy="9.5" r="3" class="f"/><circle cx="12" cy="9.5" r="3"/><path d="M6.5 19c.8-3 3-4.7 5.5-4.7s4.7 1.7 5.5 4.7" class="f"/><path d="M6.5 19c.8-3 3-4.7 5.5-4.7s4.7 1.7 5.5 4.7"/></svg></span><span class="cs-tool-tx"><b>Remover Fondo</b><small>Fondo transparente en un clic.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
+      <button data-grp="e" style="--c:#ff5fa2;--c2:#3fe0ff" class="tab cs-tool" data-tab="bg"><span class="cs-tool-art" aria-hidden="true"><svg viewBox="0 0 200 120"><rect x="46" y="20" width="12" height="12" class="fill" opacity=".18"/><rect x="46" y="44" width="12" height="12" class="fill" opacity=".18"/><rect x="46" y="68" width="12" height="12" class="fill" opacity=".18"/><rect x="46" y="92" width="12" height="12" class="fill" opacity=".18"/><rect x="58" y="32" width="12" height="12" class="fill" opacity=".18"/><rect x="58" y="56" width="12" height="12" class="fill" opacity=".18"/><rect x="58" y="80" width="12" height="12" class="fill" opacity=".18"/><rect x="70" y="20" width="12" height="12" class="fill" opacity=".18"/><rect x="70" y="44" width="12" height="12" class="fill" opacity=".18"/><rect x="70" y="68" width="12" height="12" class="fill" opacity=".18"/><rect x="70" y="92" width="12" height="12" class="fill" opacity=".18"/><rect x="82" y="32" width="12" height="12" class="fill" opacity=".18"/><rect x="82" y="56" width="12" height="12" class="fill" opacity=".18"/><rect x="82" y="80" width="12" height="12" class="fill" opacity=".18"/><rect x="94" y="20" width="12" height="12" class="fill" opacity=".18"/><rect x="94" y="44" width="12" height="12" class="fill" opacity=".18"/><rect x="94" y="68" width="12" height="12" class="fill" opacity=".18"/><rect x="94" y="92" width="12" height="12" class="fill" opacity=".18"/><rect x="106" y="32" width="12" height="12" class="fill" opacity=".18"/><rect x="106" y="56" width="12" height="12" class="fill" opacity=".18"/><rect x="106" y="80" width="12" height="12" class="fill" opacity=".18"/><rect x="118" y="20" width="12" height="12" class="fill" opacity=".18"/><rect x="118" y="44" width="12" height="12" class="fill" opacity=".18"/><rect x="118" y="68" width="12" height="12" class="fill" opacity=".18"/><rect x="118" y="92" width="12" height="12" class="fill" opacity=".18"/><rect x="130" y="32" width="12" height="12" class="fill" opacity=".18"/><rect x="130" y="56" width="12" height="12" class="fill" opacity=".18"/><rect x="130" y="80" width="12" height="12" class="fill" opacity=".18"/><rect x="142" y="20" width="12" height="12" class="fill" opacity=".18"/><rect x="142" y="44" width="12" height="12" class="fill" opacity=".18"/><rect x="142" y="68" width="12" height="12" class="fill" opacity=".18"/><rect x="142" y="92" width="12" height="12" class="fill" opacity=".18"/><rect x="46" y="20" width="108" height="84" rx="4" stroke-dasharray="5 4" class="s2"/><circle cx="100" cy="50" r="13"/><path d="M74 100c3-17 13-27 26-27s23 10 26 27"/><circle cx="160" cy="88" r="7" class="s2"/><circle cx="174" cy="102" r="7" class="s2"/><path d="m165 83 18-24M168 96 186 72" class="s2"/></svg><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="2.6 2.4"/><circle cx="12" cy="9.5" r="3" class="f"/><circle cx="12" cy="9.5" r="3"/><path d="M6.5 19c.8-3 3-4.7 5.5-4.7s4.7 1.7 5.5 4.7" class="f"/><path d="M6.5 19c.8-3 3-4.7 5.5-4.7s4.7 1.7 5.5 4.7"/></svg></span><span class="cs-tool-tx"><b>Remover Fondo</b><small>Fondo transparente en un clic.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <button data-grp="e" style="--c:#f472b6;--c2:#a78bfa" class="tab cs-tool" data-tab="vector" title="Incluido en todos los paquetes"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-vectorizar.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><em class="cs-tool-new">NUEVO</em><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 7.5 13l4.5 4.5 4.5-4.5z" class="f"/><path d="M12 4 7.5 13l4.5 4.5 4.5-4.5z"/><path d="M12 4v7"/><circle cx="12" cy="12" r="1"/><path d="M12 17.5V21M3 9h3M18 9h3"/><rect x="2" y="7.5" width="3" height="3" rx=".6"/><rect x="19" y="7.5" width="3" height="3" rx=".6"/></svg></span><span class="cs-tool-tx"><b>Vectorizar</b><small>Tu logo en vector, listo para corte.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <button data-grp="p" style="--c:#fb923c;--c2:#f472b6" class="tab cs-tool" data-tab="semi"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-semitonos.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.3" class="d"/><circle cx="12" cy="6" r="1.7" class="d"/><circle cx="18" cy="6" r="1.1" class="d"/><circle cx="6" cy="12" r="1.7" class="d"/><circle cx="12" cy="12" r="1.1" class="d"/><circle cx="18" cy="12" r=".6" class="d"/><circle cx="6" cy="18" r="1.1" class="d"/><circle cx="12" cy="18" r=".6" class="d"/></svg></span><span class="cs-tool-tx"><b>Semitonos Master</b><small>Medios tonos perfectos para DTF.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <button data-grp="d" style="--c:#f59e0b;--c2:#f472b6" class="tab cs-tool" data-tab="marco" title="Incluido en los paquetes Básico, Medio y Anual"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-marco.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><em class="cs-tool-new">NUEVO</em><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5l2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1v14l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z" class="f"/><path d="M4 5l2 1 2-1 2 1 2-1 2 1 2-1 2 1 2-1v14l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><path d="M8 15l3-4 2 2 3-3"/></svg></span><span class="cs-tool-tx"><b>Marco Desgastado</b><small>Bordes grunge y vintage para DTF.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
@@ -1737,7 +1734,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
       <button data-grp="d" style="--c:#a5f3fc;--c2:#c084fc" class="tab cs-tool" data-tab="piedra" title="Incluido en todos los paquetes"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-piedreria.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><em class="cs-tool-new">NUEVO</em><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 4h11l4 5.5L12 21 2.5 9.5z" class="f"/><path d="M6.5 4h11l4 5.5L12 21 2.5 9.5z"/><path d="M2.5 9.5h19M9 4l3 17M15 4l-3 17M6.5 4 9 9.5 12 4l3 5.5L17.5 4"/></svg></span><span class="cs-tool-tx"><b>Piedrería</b><small>Plantillas de strass con tamaño real.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <button data-grp="d" style="--c:#60a5fa;--c2:#3fe0ff" class="tab cs-tool" data-tab="qr"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-qr.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" class="f"/><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v.01M14 21h3M20.5 17.5v3.5"/></svg></span><span class="cs-tool-tx"><b>Generador QR</b><small>Códigos QR con el estilo de tu marca.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <button data-grp="d" style="--c:#8b5cf6;--c2:#22d3ee" class="tab cs-tool" data-tab="canva" id="tabCanva"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-canva.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><em class="cs-tool-new cs-tool-ex">EXCLUSIVO</em><span class="cs-lock" aria-hidden="true">🔒</span></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 4.5 19.5 9.5 9 20H4v-5z" class="f"/><path d="M14.5 4.5 19.5 9.5 9 20H4v-5z"/><path d="m12.5 6.5 5 5"/></svg></span><span class="cs-tool-tx"><b>Canva Pro</b><small>Acceso premium para diseñar sin límites.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
-      <button data-grp="n" style="--c:#fbbf24;--c2:#f472b6" class="tab cs-tool" type="button" id="csPacksTool" aria-controls="panel-packs"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-packs.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><em class="cs-tool-new cs-tool-free">GRATIS</em></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2.5 8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z" class="f"/><path d="m12 2.5 8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="m3.5 7.3 8.5 4.8 8.5-4.8M12 12.1v9.4M7.8 4.9l8.4 4.8"/></svg></span><span class="cs-tool-tx"><b>Packs</b><small>Packs de diseños gratis por WhatsApp.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
+      <button data-grp="n" style="--c:#fbbf24;--c2:#f472b6" class="tab cs-tool" type="button" id="csPacksTool" aria-controls="panel-packs"><span class="cs-tool-art" aria-hidden="true"><svg viewBox="0 0 200 120"><rect x="44" y="22" width="60" height="44" rx="5" transform="rotate(-8 74 44)"/><rect x="62" y="30" width="60" height="44" rx="5" class="s2"/><rect x="80" y="38" width="60" height="44" rx="5"/><path d="M100 50 95 53l2 5 2-1v11h12V57l2 1 2-5-5-3c-1 2-2 3-4 3s-3-1-4-3z" class="s2" stroke-width="1.6"/><path d="M128 96l22-12 22 12-22 12z" class="s2"/><path d="M128 96v8l22 12 22-12v-8M150 108v8" class="s2" stroke-width="1.8"/></svg><em class="cs-tool-new cs-tool-free">GRATIS</em></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2.5 8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z" class="f"/><path d="m12 2.5 8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="m3.5 7.3 8.5 4.8 8.5-4.8M12 12.1v9.4M7.8 4.9l8.4 4.8"/></svg></span><span class="cs-tool-tx"><b>Packs</b><small>Packs de diseños gratis por WhatsApp.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <button type="button" data-grp="v" class="cs-tool cs-tool-vipcard" style="--c:#f2c66d;--c2:#f94ca8" onclick="var t=document.querySelector('#csNav .cs-premium-tab');if(t)t.click();"><span class="cs-tool-art" aria-hidden="true"><img class="cs-tool-photo" src="herramienta-premium-vip.webp" alt="" loading="lazy" decoding="async" width="880" height="528"><em class="cs-tool-new cs-tool-ex">VIP</em></span><span class="cs-tool-body"><span class="cs-tool-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18h18M4 8l4 4 4-7 4 7 4-4-2 10H6z"/></svg></span><span class="cs-tool-tx"><b>Estudios Premium VIP</b><small>Acceso directo a los 8 estudios exclusivos.</small></span><span class="cs-tool-go" aria-hidden="true">→</span></span></button>
       <p class="cs-tools-empty" id="csToolsEmpty" hidden>No encontramos herramientas con esa búsqueda.</p>
     </div>
@@ -9241,10 +9238,22 @@ function drawArt(c,w,h){
  if(pic){
   let dh,dw;
   if(lay==='wrap'){const s=Math.max(w/pic.width,availH/pic.height)*scale;dw=pic.width*s;dh=pic.height*s;}
-  else{dh=(availH-margin)*scale;dw=pic.width*dh/pic.height;}
+  else{
+   // Tamaño base: alto disponible, pero sin pasar del ancho visible de cada lado.
+   // Así una imagen ancha (p. ej. una plantilla completa) no se encima ni se recorta.
+   const slotW=lay==='pattern'?w:lay==='center'?w*.9:w*.42;
+   const baseH=Math.min(availH-margin,(slotW-margin*2)*pic.height/pic.width);
+   dh=baseH*scale;dw=pic.width*dh/pic.height;
+  }
+  st.drawFrac=dh/h;
   const cy=availTop+availH/2+oy*h/2;
   if(lay==='pattern'){const step=Math.max(dw*1.15,8),n=Math.ceil(w/step)+2;for(let i=-1;i<n;i++){x.save();x.translate(i*step+step/2+ox*step,cy);x.rotate(rot);x.drawImage(pic,-dw/2,-dh/2,dw,dh);x.restore();}}
-  else centers.forEach(u=>{let cx=u*w+ox*w/4;if(lay!=='wrap'&&scale<=1)cx=keepIn(cx,dw/2);x.save();x.translate(cx,cy);x.rotate(rot);x.drawImage(pic,-dw/2,-dh/2,dw,dh);x.restore();});
+  else centers.forEach(u=>{let cx=u*w+ox*w/4;
+   if(lay!=='wrap'&&scale<=1&&dw+margin*2<=w)cx=keepIn(cx,dw/2);
+   x.save();
+   // En "ambos lados" cada copia queda en su mitad: al hacer zoom no se enciman
+   if(lay==='both'){x.beginPath();x.rect(u<.5?0:w/2,0,w/2,h);x.clip();}
+   x.translate(cx,cy);x.rotate(rot);x.drawImage(pic,-dw/2,-dh/2,dw,dh);x.restore();});
  }
  if(txt){
   const ty=pos==='top'?margin+fs*.6:pos==='middle'?h/2:h-margin-fs*.6;
@@ -9277,7 +9286,7 @@ function quality(){
  const q=$('mugQuality');q.className='mg-note';
  if(!st.pic){q.textContent='Sube una imagen para revisar su resolución. La línea azul marca el margen de seguridad (3 mm).';return;}
  const [pw,ph]=printSize(),lay=$('mugLayout').value,scale=+$('mugScale').value/100;
- let hcm=ph*scale;if(lay==='wrap'){const s=Math.max(pw/st.pic.width,ph/st.pic.height)*scale;hcm=st.pic.height*s;}
+ let hcm=ph*(st.drawFrac||scale);if(lay==='wrap'){const s=Math.max(pw/st.pic.width,ph/st.pic.height)*scale;hcm=st.pic.height*s;}
  const dpi=Math.round(st.pic.height/(hcm/2.54));
  q.textContent=dpi>=250?'Resolución: '+dpi+' DPI · excelente para imprimir.':dpi>=150?'Resolución: '+dpi+' DPI · aceptable; revisa detalles finos.':'Resolución: '+dpi+' DPI · baja, puede verse pixeleada. Usa una imagen más grande o el Mejorador IA.';
  if(dpi>=250)q.classList.add('ok');else if(dpi<150)q.classList.add('warn');
@@ -9418,6 +9427,7 @@ let pend=0;function soon(){if(pend)return;pend=requestAnimationFrame(()=>{pend=0
 ['mugScale','mugX','mugY','mugRot','mugFont','mugText','mugTextColor','mugStroke','mugBg'].forEach(i=>$(i).addEventListener('input',()=>{syncLabels();soon();}));
 ['mugLayout','mugFontFam','mugTextPos','mugStrokeOn','mugBgNone'].forEach(i=>$(i).addEventListener('change',soon));
 $('mugBg').addEventListener('input',()=>{$('mugBgNone').checked=false;});
+$('mugLayout').addEventListener('change',()=>{st.autoWrap=false;});
 $('mugSize').addEventListener('change',()=>{syncModelUI();updateTexture();if(renderer){buildMug();resize();}});
 ['mugW','mugH'].forEach(i=>$(i).addEventListener('change',()=>{updateTexture();if(renderer)buildMug();}));
 $('mugHandle').addEventListener('input',()=>{if(renderer)buildMug();});
@@ -9428,7 +9438,14 @@ document.querySelectorAll('#panel-mug .mg-quick button').forEach(b=>b.addEventLi
 function loadPic(f){
  if(!f||!/^image\/(png|jpeg|webp)$/.test(f.type)){$('mugStatus').textContent='Usa una imagen PNG, JPG o WEBP.';return;}
  const url=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{st.pic=im;st.picName=f.name.replace(/\.[^.]+$/,'');$('mugFileName').textContent=f.name;$('mugFileInfo').textContent=im.naturalWidth+' × '+im.naturalHeight+' px';$('mugStatus').textContent='';updateTexture();};
+ im.onload=()=>{st.pic=im;st.picName=f.name.replace(/\.[^.]+$/,'');$('mugFileName').textContent=f.name;$('mugFileInfo').textContent=im.naturalWidth+' × '+im.naturalHeight+' px';$('mugStatus').textContent='';
+  // Plantilla completa detectada (imagen casi tan ancha como el área de impresión): se envuelve una sola vez, a escala real
+  const [pw,ph]=printSize(),r=im.naturalWidth/im.naturalHeight,ra=pw/ph;
+  if(r>=ra*.75){
+   $('mugLayout').value='wrap';$('mugScale').value=100;$('mugX').value=0;$('mugY').value=0;$('mugRot').value=0;st.autoWrap=true;syncLabels();
+   $('mugStatus').textContent='Detectamos una plantilla completa: se colocó en modo "Envolvente" para cubrir toda la taza.'+(Math.abs(r/ra-1)>.06?' Ojo: su proporción ('+r.toFixed(2)+':1) no es la del área de '+pw+' × '+ph+' cm ('+ra.toFixed(2)+':1), así que se recortan un poco las orillas.':'');
+  }else if(st.autoWrap&&$('mugLayout').value==='wrap'){$('mugLayout').value='both';$('mugScale').value=90;st.autoWrap=false;syncLabels();}
+  updateTexture();};
  im.onerror=()=>{$('mugStatus').textContent='No se pudo abrir la imagen.';URL.revokeObjectURL(url);};im.src=url;
 }
 $('mugFile').addEventListener('change',e=>loadPic(e.target.files[0]));
@@ -13856,5 +13873,202 @@ body.cs-member .cs-free-banner,body.cs-member header .cs-free-calc-link{display:
 })();
 </script>
 <!-- ===== FIN REDISEÑO FASE 2 (comportamiento) ===== -->
+
+
+<!-- CRUZ SUBLIME | MI CUENTA (arriba a la derecha), INICIO DE SESIÓN Y AVISO DE VENCIMIENTO -->
+<style>
+/* ---------- Formulario de inicio de sesión ---------- */
+html body #gate .box.cs-login{max-width:440px!important;flex-basis:440px!important;padding:30px 28px 22px!important;border-radius:24px!important;text-align:center;
+ background:radial-gradient(120% 70% at 50% 0%,#3a2a0e 0%,#16110c 42%,#0b0a10 100%)!important;border:1px solid #c9a24e!important;
+ box-shadow:0 0 0 1px #000,0 30px 80px #000c,0 0 60px #d6ae6233,inset 0 1px 0 #ffe9b04d!important}
+#gate .cs-login::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#ffe9b014 48%,transparent 62%);background-size:250% 100%;animation:cslSheen 6s ease-in-out infinite}
+@keyframes cslSheen{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+#gate .csl-top{position:relative}
+#gate .csl-crest{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#2b2112,#0b0907);border:1.5px solid #e2bd6a;box-shadow:0 0 0 5px #e2bd6a14,0 0 30px #e2bd6a40}
+#gate .csl-crest img{width:68px;height:68px;object-fit:contain}
+#gate .csl-eyebrow{display:block;font-size:10.5px;letter-spacing:.3em;color:#e2bd6a;font-weight:800}
+#gate .csl-top h2{margin:8px 0 6px!important;font:700 32px/1.1 "Cormorant Garamond",Georgia,serif!important;letter-spacing:.01em;background:linear-gradient(90deg,#fff3cc,#e2b04a 45%,#fff3cc 75%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
+#gate .csl-top p{margin:0 auto 20px;color:#cdbf9f;font-size:13.5px;line-height:1.5;max-width:330px}
+#gate .csl-field{display:block;text-align:left;margin:0 0 14px}
+#gate .csl-field>span:first-child{display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#d9c393;margin:0 0 7px 2px}
+#gate .csl-input{display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:14px;background:#0a0908;border:1px solid #4a3d26;transition:.2s}
+#gate .csl-input:focus-within{border-color:#e2bd6a;box-shadow:0 0 0 4px #e2bd6a26}
+#gate .csl-input svg{width:20px;height:20px;flex:none;fill:none;stroke:#c9a24e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#gate .csl-input input{flex:1;min-width:0;margin:0!important;padding:14px 0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important;font-size:15.5px!important;outline:none}
+#gate #codeInput{letter-spacing:.18em;font-weight:800;text-transform:uppercase}
+#gate #codeInput::placeholder{letter-spacing:.18em}
+#gate .csl-go{width:100%;margin-top:6px!important;padding:15px 18px!important;border:0!important;border-radius:14px!important;font-weight:800!important;font-size:15.5px!important;color:#1b1407!important;cursor:pointer;
+ background:linear-gradient(110deg,#b8862f,#f6d993 40%,#e2b04a 60%,#fff0c4)!important;background-size:200% 100%!important;box-shadow:0 10px 26px #d6ae6240,inset 0 1px 0 #fff8!important;transition:background-position .5s,transform .15s}
+#gate .csl-go:hover{background-position:100% 0!important;transform:translateY(-1px)}
+#gate .csl-go[disabled]{opacity:.75;cursor:progress}
+#gate #gateMsg{min-height:20px;margin-top:12px;font-size:13px;color:#ffb4a8}
+#gate .csl-help{display:flex;flex-direction:column;gap:8px;margin-top:6px;font-size:13px}
+#gate .csl-help a,#gate .csl-help button{color:#d9c393;background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:none}
+#gate .csl-help a:hover,#gate .csl-help button:hover{color:#fff}
+#gate .csl-help b{color:#f2d58c}
+
+/* ---------- Mi cuenta (arriba a la derecha) ---------- */
+#csAcct{position:fixed!important;top:12px;right:12px;z-index:99990;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#csAcct[hidden]{display:none!important}
+.csa-login{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid #c9a24e;background:#0d0b09e6;color:#f2d58c;font-weight:800;font-size:13.5px;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 8px 24px #0008,0 0 18px #d6ae6226}
+.csa-login:hover{background:#1c160d;color:#fff}
+.csa-chip{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:999px;cursor:pointer;color:#fff;text-align:left;
+ border:1.5px solid #e2bd6a;background:linear-gradient(135deg,#2c1f08f2,#120e09f2 55%,#2f220bf2);backdrop-filter:blur(12px);
+ box-shadow:0 10px 30px #000a,0 0 24px #e2b04a40,inset 0 1px 0 #fff3;animation:csaGlow 3.5s ease-in-out infinite}
+@keyframes csaGlow{50%{box-shadow:0 10px 30px #000a,0 0 34px #e2b04a70,inset 0 1px 0 #fff3}}
+.csa-ring{position:relative;width:46px;height:46px;flex:none}
+.csa-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.csa-ring circle{fill:none;stroke-width:3.5}
+.csa-ring .bg{stroke:#ffffff1f}
+.csa-ring .fg{stroke:url(#csaGold);stroke-linecap:round;transition:stroke-dashoffset .8s}
+.csa-crown{position:absolute;inset:6px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:radial-gradient(circle at 35% 30%,#fff1c1,#e2b04a 55%,#9a6b1c)}
+.csa-txt{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.csa-name{font-weight:800;font-size:15px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ background:linear-gradient(90deg,#f8e3a3,#e2b04a 30%,#fff6d6 50%,#e2b04a 70%,#f8e3a3);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:csaShine 4s linear infinite}
+@keyframes csaShine{to{background-position:-200% 0}}
+.csa-sub{font-size:11px;color:#d9c393;font-weight:700;letter-spacing:.05em;white-space:nowrap}
+.csa-sub em{font-style:normal;color:#fff}
+.csa-caret{color:#e2bd6a;font-size:12px;margin-left:2px;transition:transform .2s}
+.csa-chip[aria-expanded=true] .csa-caret{transform:rotate(180deg)}
+#csAcct.warn .csa-chip{border-color:#ff8a7a;animation:csaWarn 1.8s ease-in-out infinite}
+@keyframes csaWarn{50%{box-shadow:0 10px 30px #000a,0 0 30px #ff5a4a80}}
+#csAcct.warn .csa-ring .fg{stroke:#ff7a6a}
+#csAcct.warn .csa-sub em{color:#ffb4a8}
+
+.csa-card{position:absolute;top:calc(100% + 10px);right:0;width:340px;max-width:calc(100vw - 24px);border-radius:22px;overflow:hidden;color:#f4ecd9;
+ background:#0e0c0a;border:1px solid #c9a24e;box-shadow:0 30px 80px #000d,0 0 50px #d6ae6230;animation:csaIn .22s ease-out}
+.csa-card[hidden]{display:none!important}
+@keyframes csaIn{from{opacity:0;transform:translateY(-8px) scale(.98)}}
+.csa-head{position:relative;padding:22px 20px 18px;display:flex;gap:16px;align-items:center;
+ background:radial-gradient(120% 120% at 0% 0%,#4a3510,#1a130a 55%,#0e0c0a);border-bottom:1px solid #c9a24e55;overflow:hidden}
+.csa-head::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffe9b01f 50%,transparent 65%);background-size:250% 100%;animation:cslSheen 5s ease-in-out infinite;pointer-events:none}
+.csa-big{position:relative;width:104px;height:104px;flex:none}
+.csa-big svg{width:100%;height:100%;transform:rotate(-90deg)}
+.csa-big circle{fill:none;stroke-width:7}
+.csa-big .bg{stroke:#ffffff17}
+.csa-big .fg{stroke:url(#csaGold);stroke-linecap:round;transition:stroke-dashoffset 1s;filter:drop-shadow(0 0 6px #e2b04a90)}
+#csAcct.warn .csa-big .fg{stroke:#ff7a6a;filter:drop-shadow(0 0 6px #ff5a4a90)}
+.csa-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.csa-num strong{font:700 38px/1 "Cormorant Garamond",Georgia,serif;color:#fff3cc}
+.csa-num span{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#d9c393;margin-top:3px;font-weight:700}
+.csa-who{min-width:0;position:relative;z-index:1}
+.csa-eyebrow{font-size:10px;letter-spacing:.28em;color:#e2bd6a;font-weight:800}
+.csa-who h3{margin:5px 0 8px!important;font:700 23px/1.15 "Cormorant Garamond",Georgia,serif!important;color:#fff7e0!important;word-break:break-word;background:none!important;-webkit-text-fill-color:currentColor}
+.csa-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:800;color:#1b1407;background:linear-gradient(110deg,#c99a3d,#f6d993 50%,#d9a640);box-shadow:0 4px 12px #d6ae6240}
+.csa-body{padding:16px 20px 18px;display:grid;gap:11px}
+.csa-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#b9ab8c}
+.csa-row b{color:#fff;font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.csa-bar{height:8px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.csa-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#b8862f,#f6d993,#e2b04a);transition:width 1s}
+#csAcct.warn .csa-bar i{background:linear-gradient(90deg,#c0392b,#ff8a7a)}
+.csa-alert{display:none;font-size:12.5px;line-height:1.45;padding:10px 12px;border-radius:12px;background:#3a1414;border:1px solid #ff8a7a88;color:#ffe1db}
+#csAcct.warn .csa-alert{display:block}
+.csa-renew{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;padding:14px;border-radius:14px;text-decoration:none;font-weight:800;font-size:15px;color:#1b1407;
+ background:linear-gradient(110deg,#b8862f,#f6d993 40%,#e2b04a 60%,#fff0c4);background-size:200% 100%;box-shadow:0 10px 26px #d6ae6240,inset 0 1px 0 #fff8;transition:background-position .5s}
+.csa-renew:hover{background-position:100% 0}
+.csa-out{background:transparent;border:1px solid #4a3d26;color:#b9ab8c;border-radius:12px;padding:10px;font-size:13px;cursor:pointer}
+.csa-out:hover{border-color:#c9a24e;color:#fff}
+
+/* Aviso inferior 2 días antes de vencer */
+#csRenew.cs-renew{position:fixed!important;left:50%!important;bottom:88px!important;top:auto!important;right:auto!important;transform:translateX(-50%)!important;z-index:9000!important;margin:0!important;
+ display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;width:min(620px,calc(100% - 24px));padding:12px 14px 12px 16px;border-radius:16px;background:linear-gradient(135deg,#3a1414,#1d0d0d);border:1px solid #ff8a7a;color:#ffe9e4;box-shadow:0 14px 40px #000a;font-size:14px}
+#csRenew[hidden]{display:none!important}
+#csRenew p{margin:0;flex:1 1 220px;line-height:1.4}
+#csRenew a{background:linear-gradient(110deg,#c99a3d,#f6d993 50%,#d9a640);color:#1b1407;font-weight:800;text-decoration:none;border-radius:10px;padding:10px 14px;white-space:nowrap}
+#csRenew button{background:transparent;border:0;color:#ffb4a8;font-size:18px;cursor:pointer;padding:4px 6px}
+
+@media(max-width:600px){
+ #csAcct{top:8px;right:8px}
+ .csa-chip{padding:4px 10px 4px 4px;gap:8px}.csa-ring{width:40px;height:40px}.csa-crown{inset:5px;font-size:15px}
+ .csa-name{font-size:13.5px;max-width:120px}.csa-sub{font-size:10px}
+ .csa-card{position:fixed;top:62px;right:8px;left:8px;width:auto;max-width:none}
+ .csa-login{padding:9px 13px;font-size:12.5px}
+}
+@media(prefers-reduced-motion:reduce){.csa-chip,.csa-name,.csa-head::after,#gate .cs-login::before{animation:none!important}}
+</style>
+
+<div id="csAcct" hidden></div>
+<div id="csRenew" class="cs-renew" role="status" hidden><p id="csRenewTxt"></p><a id="csRenewBtn" href="#" target="_blank" rel="noopener noreferrer">👑 Renovar</a><button type="button" id="csRenewX" aria-label="Cerrar aviso">✕</button></div>
+
+<script>
+(function(){
+ "use strict";
+ var WA="525669717042",CK="cruz_sublime_member",acct=document.getElementById("csAcct"),renew=document.getElementById("csRenew"),gate=document.getElementById("gate");
+ if(!acct||!renew)return;
+ var PLAN={basico:"Básico",medio:"Medio",anual:"Anual",premium_vip:"Premium VIP"},open=false;
+ function get(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
+ function cache(){try{return JSON.parse(localStorage.getItem(CK)||"null");}catch(e){return null;}}
+ function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+ function member(){var m=cache(),code=get("cruz_sublime_code").toUpperCase();
+  if(get("cruz_sublime_unlocked")!=="1"||!code)return null;
+  if(code.indexOf("TRIAL-")===0)return {trial:true};
+  if(!m||m.code!==code)return {pending:true};
+  var ms=m.exp-Date.now(),left=Math.max(0,Math.ceil(ms/86400000)),total=Math.max(+m.days||30,left,1);
+  return {name:m.name||get("cruz_sublime_user").split("@")[0],plan:PLAN[m.plan]||m.plan||"Miembro",email:get("cruz_sublime_user"),ms:ms,left:left,total:total,exp:m.exp,warn:ms<=2*86400000};}
+ function waLink(m){return "https://wa.me/"+WA+"?text="+encodeURIComponent("Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi membresía "+m.plan+".");}
+ function daysTxt(m){return m.ms<=0?"Vence hoy":m.left+(m.left===1?" día":" días");}
+ function ring(r,frac){var c=2*Math.PI*r;return 'stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+(c*(1-Math.max(0,Math.min(1,frac)))).toFixed(2)+'"';}
+ var GRAD='<defs><linearGradient id="csaGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset=".5" stop-color="#e2b04a"/><stop offset="1" stop-color="#a8782d"/></linearGradient></defs>';
+ function heroBtn(m){var b=document.getElementById("csHeroLogin");if(!b)return;var st=b.querySelector("strong"),sm=b.querySelector("small"),ic=b.querySelector(".cs-codigo-icono");
+  if(m&&!m.trial&&!m.pending){st.textContent="MI CUENTA";sm.textContent=m.name+" · "+daysTxt(m);ic.textContent="👑";}
+  else{st.textContent="INICIAR SESIÓN";sm.textContent="Entra con tu correo y tu código";ic.textContent="👤";}}
+ function render(){
+  var m=member();heroBtn(m);
+  if(m&&(m.trial||m.pending)){acct.hidden=true;renew.hidden=true;return;}   // la prueba gratis usa su propio reloj
+  if(!m){acct.className="";acct.innerHTML='<button type="button" class="csa-login" id="csaLogin">👤 Iniciar sesión</button>';acct.hidden=false;renew.hidden=true;
+   document.getElementById("csaLogin").onclick=showGate;return;}
+  var frac=m.ms/(m.total*86400000);
+  acct.className=m.warn?"warn":"";
+  acct.innerHTML=
+   '<button type="button" class="csa-chip" id="csaChip" aria-expanded="'+open+'" aria-controls="csaCard">'+
+    '<span class="csa-ring"><svg viewBox="0 0 46 46">'+GRAD+'<circle class="bg" cx="23" cy="23" r="20"/><circle class="fg" cx="23" cy="23" r="20" '+ring(20,frac)+'/></svg><span class="csa-crown" aria-hidden="true">👑</span></span>'+
+    '<span class="csa-txt"><span class="csa-name">'+esc(m.name)+'</span><span class="csa-sub">'+esc(m.plan.toUpperCase())+' · <em>'+daysTxt(m)+'</em></span></span><span class="csa-caret" aria-hidden="true">▾</span></button>'+
+   '<div class="csa-card" id="csaCard" role="dialog" aria-label="Mi cuenta"'+(open?'':' hidden')+'>'+
+    '<div class="csa-head"><div class="csa-big"><svg viewBox="0 0 110 110"><circle class="bg" cx="55" cy="55" r="48"/><circle class="fg" cx="55" cy="55" r="48" '+ring(48,frac)+'/></svg>'+
+     '<div class="csa-num"><strong>'+(m.ms>0?m.left:0)+'</strong><span>'+(m.left===1?"día":"días")+'</span></div></div>'+
+     '<div class="csa-who"><span class="csa-eyebrow">MI CUENTA</span><h3>'+esc(m.name)+'</h3><span class="csa-badge">👑 '+esc(m.plan)+'</span></div></div>'+
+    '<div class="csa-body">'+
+     '<div class="csa-row"><span>Días restantes</span><b>'+(m.ms>0?m.left:0)+' de '+m.total+'</b></div>'+
+     '<div class="csa-bar"><i style="width:'+(Math.max(0,Math.min(1,frac))*100).toFixed(1)+'%"></i></div>'+
+     '<div class="csa-row"><span>Vence</span><b>'+esc(new Date(m.exp).toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"}))+'</b></div>'+
+     '<div class="csa-row"><span>Correo</span><b>'+esc(m.email)+'</b></div>'+
+     '<div class="csa-alert">⏰ Tu membresía '+(m.ms>0?"vence en "+daysTxt(m).toLowerCase():"vence hoy")+'. Renuévala para no perder tus herramientas.</div>'+
+     '<a class="csa-renew" href="'+esc(waLink(m))+'" target="_blank" rel="noopener noreferrer">👑 Renovar membresía</a>'+
+     '<button type="button" class="csa-out" id="csaOut">Cerrar sesión</button>'+
+    '</div></div>';
+  acct.hidden=false;
+  document.getElementById("csaChip").onclick=function(e){e.stopPropagation();toggle(!open);};
+  document.getElementById("csaOut").onclick=logout;
+  if(m.warn&&sessionStorage.getItem("cs_renew_x")!==get("cruz_sublime_code").toUpperCase()){
+   document.getElementById("csRenewTxt").innerHTML="⏰ <b>"+esc(m.name)+"</b>, tu membresía <b>"+esc(m.plan)+"</b> "+(m.ms>0?"vence en "+daysTxt(m).toLowerCase():"vence hoy")+". Renuévala para no perder el acceso a tus herramientas.";
+   document.getElementById("csRenewBtn").href=waLink(m);renew.hidden=false;
+  }else renew.hidden=true;
+ }
+ function toggle(v){open=v;var c=document.getElementById("csaCard"),b=document.getElementById("csaChip");if(c)c.hidden=!v;if(b)b.setAttribute("aria-expanded",v);}
+ function showGate(){if(gate){gate.style.display="flex";setTimeout(function(){var u=document.getElementById("userInput");if(u&&!u.value)u.focus();},60);}}
+ function logout(){
+  if(!confirm("¿Cerrar sesión en este dispositivo? Podrás volver a entrar con tu correo y tu código."))return;
+  ["cruz_sublime_unlocked","cruz_sublime_code","cruz_sublime_user","cruz_sublime_plan",CK].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+  try{sessionStorage.removeItem("cruz_member_token");}catch(e){}
+  location.reload();
+ }
+ // Botón de la portada: abre "Mi cuenta" si ya entró, o el inicio de sesión si no.
+ window.csOpenAccount=function(){var m=member();if(m&&!m.trial&&!m.pending){window.scrollTo({top:0,behavior:"smooth"});toggle(true);}else showGate();};
+ document.addEventListener("click",function(e){if(open&&!acct.contains(e.target))toggle(false);});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&open)toggle(false);});
+ document.getElementById("csRenewX").onclick=function(){sessionStorage.setItem("cs_renew_x",get("cruz_sublime_code").toUpperCase());renew.hidden=true;};
+ // Enter en el formulario entra directo.
+ ["userInput","codeInput"].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var b=document.getElementById("btnUnlock");if(b&&!b.disabled)b.click();}});});
+ // Cada respuesta del servidor actualiza la cuenta (al entrar y en cada revisión de la sesión).
+ document.addEventListener("cs:verify",function(e){var d=e.detail||{};
+  if(d.valid&&!d.trial&&typeof d.seconds_left==="number"){
+   setTimeout(function(){var code=get("cruz_sublime_code").toUpperCase();
+    try{localStorage.setItem(CK,JSON.stringify({code:code,name:d.username||"",plan:d.plan||"",days:d.days||0,exp:Date.now()+d.seconds_left*1000}));}catch(err){}
+    render();},50);
+  }else setTimeout(render,300);});
+ render();setInterval(render,60000);
+})();
+</script>
+<!-- FIN MI CUENTA -->
 </body>
 </html>
