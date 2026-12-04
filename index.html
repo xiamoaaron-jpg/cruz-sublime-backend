@@ -14261,21 +14261,21 @@ html body #gate .box.cs-login{max-width:440px!important;flex-basis:440px!importa
 
 <!-- CRUZ SUBLIME | MODO MIEMBRO: con sesión iniciada se va directo a las herramientas; los precios solo con "Ver precios" -->
 <style>
-body.cs-member header>*:not(img):not(#csMemberHero){display:none!important}
-body.cs-member header{padding-bottom:4px!important;min-height:0!important}
+body.csm-on header>*:not(img):not(#csMemberHero){display:none!important}
+body.csm-on header{padding-bottom:4px!important;min-height:0!important}
 #csMemberHero{display:none}
-body.cs-member #csMemberHero{display:block;text-align:center;margin:4px auto 6px;max-width:760px;padding:0 12px}
+body.csm-on #csMemberHero{display:block;text-align:center;margin:4px auto 6px;max-width:760px;padding:0 12px}
 #csMemberHero .eb{display:block;font-size:11px;letter-spacing:.3em;color:#e2bd6a;font-weight:800}
 #csMemberHero h2{margin:8px 0 4px!important;font:700 clamp(28px,5vw,42px)/1.1 "Cormorant Garamond",Georgia,serif!important}
 #csMemberHero h2 span{background:linear-gradient(90deg,#f8e3a3,#e2b04a 30%,#fff6d6 50%,#e2b04a 70%,#f8e3a3);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:csmhShine 5s linear infinite}
 @keyframes csmhShine{to{background-position:-200% 0}}
 #csMemberHero p{margin:0;color:#cdbf9f;font-size:15px}
 /* Precios: ocultos para miembros salvo que toquen "Ver precios" */
-body.cs-member:not(.cs-prices):not(.cs-faq) #panel-plans{display:none!important}
-body.cs-member.cs-faq:not(.cs-prices) #panel-plans{display:block!important}
-body.cs-member.cs-faq:not(.cs-prices) #panel-plans>:not(#faq){display:none!important}
-body.cs-member #csNav .tab[data-tab="plans"]{opacity:.8}
-body.cs-member:not(.cs-prices) #csNav .tab[data-tab="plans"]::after{display:none!important}
+body.csm-on:not(.csm-prices):not(.csm-faq) #panel-plans{display:none!important}
+body.csm-on.csm-faq:not(.csm-prices) #panel-plans{display:block!important}
+body.csm-on.csm-faq:not(.csm-prices) #panel-plans>:not(#faq){display:none!important}
+body.csm-on #csNav .tab[data-tab="plans"]{opacity:.8}
+body.csm-on:not(.csm-prices) #csNav .tab[data-tab="plans"]::after{display:none!important}
 @media(prefers-reduced-motion:reduce){#csMemberHero h2 span{animation:none}}
 </style>
 <script>
@@ -14292,23 +14292,23 @@ body.cs-member:not(.cs-prices) #csNav .tab[data-tab="plans"]::after{display:none
   if(get("cruz_sublime_unlocked")!=="1"||!code||code.indexOf("TRIAL-")===0)return null; // la prueba gratis sigue viendo los precios
   var m=null;try{m=JSON.parse(get("cruz_sublime_member")||"null");}catch(e){}
   return {name:(m&&m.code===code&&m.name)||get("cruz_sublime_user").split("@")[0]||"miembro"};}
- function on(){return body.classList.contains("cs-member");}
+ function on(){return body.classList.contains("csm-on");}
  function openTools(){var box=document.getElementById("csTools"),btn=document.getElementById("csToolsBtn");
   if(box&&box.hidden){box.hidden=false;if(btn)btn.setAttribute("aria-expanded","true");}}
  function anyToolOpen(){return !!document.querySelector('.panel.active:not(#panel-plans)');}
  // Si algo vuelve a abrir "Paquetes" sin que el miembro lo pida (al recargar, al iniciar sesión), se cierra y se muestran las herramientas.
- function guard(){if(!on()||body.classList.contains("cs-prices"))return;
+ function guard(){if(!on()||body.classList.contains("csm-prices"))return;
   if(pp&&pp.classList.contains("active")){pp.classList.remove("active");if(plansTab)plansTab.classList.remove("active");}
-  if(!anyToolOpen()){openTools();setTimeout(function(){if(on()&&!body.classList.contains("cs-prices")&&!anyToolOpen())openTools();},120);}}
+  if(!anyToolOpen()){openTools();setTimeout(function(){if(on()&&!body.classList.contains("csm-prices")&&!anyToolOpen())openTools();},120);}}
  function apply(){var m=member(),isOn=!!m;
-  body.classList.toggle("cs-member",isOn);
+  body.classList.toggle("csm-on",isOn);
   if(plansTab){plansTab.textContent=isOn?"Ver precios":plansTxt;
    // En modo miembro "Ver precios" va al final del menú; Herramientas queda primero.
    if(isOn&&navBar&&navBar.lastElementChild!==plansTab)navBar.appendChild(plansTab);
    else if(!isOn&&navBar&&plansHome&&plansTab.nextSibling!==plansHome)navBar.insertBefore(plansTab,plansHome);}
-  if(!isOn){applied=false;body.classList.remove("cs-prices","cs-faq");return;}
+  if(!isOn){applied=false;body.classList.remove("csm-prices","csm-faq");return;}
   document.getElementById("csmhName").textContent=m.name;
-  if(!applied){applied=true;body.classList.remove("cs-prices","cs-faq");}
+  if(!applied){applied=true;body.classList.remove("csm-prices","csm-faq");}
   guard();
  }
  window.csMemberEnter=function(){apply();if(!on())return false;
@@ -14316,16 +14316,16 @@ body.cs-member:not(.cs-prices) #csNav .tab[data-tab="plans"]::after{display:none
   openTools();setTimeout(function(){window.scrollTo({top:0,behavior:"smooth"});},50);return true;};
  // Solo un toque real del cliente en "Ver precios" muestra los precios.
  if(plansTab)plansTab.addEventListener("click",function(e){if(!on())return;
-  if(e.isTrusted){body.classList.remove("cs-faq");body.classList.add("cs-prices");setTimeout(function(){if(pp)pp.scrollIntoView({behavior:"smooth",block:"start"});},60);}
+  if(e.isTrusted){body.classList.remove("csm-faq");body.classList.add("csm-prices");setTimeout(function(){if(pp)pp.scrollIntoView({behavior:"smooth",block:"start"});},60);}
   else setTimeout(guard,0);},true);
  // Preguntas frecuentes: en modo miembro se muestran solas, sin los precios.
  document.addEventListener("click",function(e){if(!on())return;var a=e.target.closest('a[href="#faq"]');if(!a)return;
-  e.preventDefault();body.classList.remove("cs-prices");body.classList.add("cs-faq");
+  e.preventDefault();body.classList.remove("csm-prices");body.classList.add("csm-faq");
   setTimeout(function(){var f=document.getElementById("faq");if(f)f.scrollIntoView({behavior:"smooth",block:"start"});},60);},true);
  // Al abrir cualquier herramienta o sección, los precios y las preguntas se vuelven a ocultar.
  document.addEventListener("click",function(e){if(!on())return;
   var t=e.target.closest(".tab,#csToolsBtn,[data-app],.cs-tool");if(!t||t===plansTab)return;
-  body.classList.remove("cs-prices","cs-faq");},true);
+  body.classList.remove("csm-prices","csm-faq");},true);
  if(pp&&window.MutationObserver)new MutationObserver(function(){setTimeout(guard,0);}).observe(pp,{attributes:true,attributeFilter:["class"]});
  document.addEventListener("cs:verify",function(){setTimeout(apply,150);});
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply);else apply();
