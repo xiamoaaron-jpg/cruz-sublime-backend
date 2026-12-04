@@ -203,6 +203,18 @@ def init_db():
                 verified BOOLEAN NOT NULL DEFAULT FALSE
             )
         """)
+        # Historial de renovaciones hechas desde el panel.
+        c.execute("""
+            CREATE TABLE IF NOT EXISTS code_renewals (
+                id SERIAL PRIMARY KEY,
+                code TEXT NOT NULL,
+                plan TEXT,
+                days_added INTEGER NOT NULL,
+                old_expiry TEXT,
+                new_expiry TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        """)
         # Intentos de ingreso rechazados: muestran en el panel por qué un cliente no pudo entrar.
         c.execute("""
             CREATE TABLE IF NOT EXISTS login_attempts (
@@ -666,6 +678,72 @@ def admin_set_username():
     return redirect(url_for("admin"))
 
 
+@app.route("/admin/renew", methods=["POST"])
+def admin_renew():
+    """Renueva un código existente: mismo código, correo y nombre de usuario.
+    Si todavía está vigente, los días nuevos se suman a los que le quedan; si ya venció, cuentan desde hoy."""
+    denied = _admin_post_guard()
+    if denied: return denied
+    code = request.form.get("code", "").strip().upper()
+    plan = request.form.get("plan", "").strip()
+    try:
+        add = int(request.form.get("days", 30))
+        if not 1 <= add <= 3650: raise ValueError()
+    except (ValueError, TypeError):
+        return "Los días deben estar entre 1 y 3650", 400
+    conn = get_conn()
+    if not conn:
+        return "Base de datos no disponible", 503
+    try:
+        with conn.cursor() as c:
+            c.execute("SELECT plan, days, created_at, email, username FROM codes WHERE code = %s FOR UPDATE", (code,))
+            row = c.fetchone()
+            if not row:
+                return "Ese código ya no existe", 404
+            old_plan, days, created_at, email, username = row
+            plan = plan if plan in ("basico", "medio", "anual", "premium_vip") else old_plan
+            created = datetime.strptime(str(created_at), "%Y-%m-%d %H:%M:%S")
+            old_expiry = created + timedelta(days=int(days))
+            now = datetime.now()
+            if old_expiry > now:
+                # Sigue vigente: conserva la fecha de inicio y suma los días.
+                new_days, new_created = int(days) + add, created
+            else:
+                # Ya venció: el nuevo periodo empieza hoy.
+                new_days, new_created = add, now.replace(microsecond=0)
+            new_expiry = new_created + timedelta(days=new_days)
+            c.execute("UPDATE codes SET plan = %s, days = %s, created_at = %s WHERE code = %s",
+                      (plan, new_days, new_created.strftime("%Y-%m-%d %H:%M:%S"), code))
+            c.execute("""INSERT INTO code_renewals (code, plan, days_added, old_expiry, new_expiry)
+                         VALUES (%s, %s, %s, %s, %s)""",
+                      (code, plan, add, old_expiry.strftime("%Y-%m-%d %H:%M:%S"), new_expiry.strftime("%Y-%m-%d %H:%M:%S")))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Error al renovar código")
+        return "No se pudo renovar. Revisa los logs.", 500
+    finally:
+        conn.close()
+    from urllib.parse import quote
+    nombres = {"basico": "Básico", "medio": "Medio", "anual": "Anual", "premium_vip": "Premium VIP"}
+    vence_txt = new_expiry.strftime("%d/%m/%Y")
+    aviso = ("Hola" + (" " + username if username else "") + ", te saludamos de Cruz Sublime 👑. "
+             "Tu membresía " + nombres.get(plan, plan) + " fue renovada hasta el " + vence_txt + ". "
+             "Entra con el mismo correo y el mismo código de siempre. ¡Gracias por seguir con nosotros!")
+    cambio = "" if plan == old_plan else f"<p>Plan: {escape(nombres.get(old_plan, old_plan))} → <b>{escape(nombres.get(plan, plan))}</b></p>"
+    return f"""
+    <html><body style="font-family:Arial;background:#111;color:#eee;padding:40px;text-align:center">
+    <h2>Membresía renovada ✅</h2>
+    <p style="font-size:24px;font-weight:bold;color:#ec4899">{escape(code)}</p>
+    <p>Usuario: <b>{escape(username or "—")}</b> · Correo: {escape(email or "—")}</p>
+    {cambio}
+    <p>Se agregaron <b>{add}</b> días. Antes vencía el {old_expiry.strftime("%d/%m/%Y")}; ahora vence el <b style="color:#10b981">{vence_txt}</b>.</p>
+    <p><a href="https://wa.me/?text={quote(aviso)}" target="_blank" rel="noopener noreferrer" style="color:#25d366">Avisarle por WhatsApp ↗</a></p>
+    <a href="/admin" style="color:#3b82f6">Volver al panel</a>
+    </body></html>
+    """
+
+
 @app.route("/admin/delete-trial", methods=["POST"])
 def admin_delete_trial():
     denied = _admin_post_guard()
@@ -802,6 +880,7 @@ def admin():
       .copy-actions button{white-space:nowrap}
       .summary{display:flex;flex-wrap:wrap;gap:10px;margin:15px 0}
       .summary span{background:#161616;border:1px solid #333;border-radius:9px;padding:10px}
+      .renew-form{flex-wrap:nowrap;gap:5px}.renew-form input{width:64px;padding:7px 8px;font-size:13px}.renew-form select{padding:7px 6px;font-size:13px}
       .name-form{flex-wrap:nowrap;gap:5px}.name-form input{width:150px;padding:7px 9px;font-size:13px}
     </style></head><body>
     <h2>👑 Panel Cruz Sublime</h2>
@@ -821,7 +900,8 @@ def admin():
       <label>Nombre de usuario: <input type="text" name="username" placeholder="Ej. Estampados Luna" maxlength="40" required></label>
       <button type="submit">Generar y activar código</button>
     </form>
-    <p class="muted">La vigencia comienza al generar el código. El primer ingreso del cliente se registra por separado y no cambia el vencimiento.</p>
+    <p class="muted">La vigencia comienza al generar el código. El primer ingreso del cliente se registra por separado y no cambia el vencimiento.<br>
+    <b>Renovar:</b> usa el botón 🔄 de su fila (mismo código, correo y usuario). Si aún tiene días, se suman a los que le quedan; si ya venció, los días cuentan desde hoy.</p>
     <div class="summary">
       <span>Total de códigos: <b>{{ codes|length }}</b></span>
       <span>Ya utilizados: <b>{{ codes|selectattr('used')|list|length }}</b></span>
@@ -832,7 +912,7 @@ def admin():
     <div class="table-wrap"><table>
       <tr><th>Código</th><th>Usuario</th><th>Plan</th><th>Correo</th><th>Inicio administrativo</th>
           <th>Primer ingreso</th><th>Uso</th><th>Vence</th><th>Días restantes</th>
-          <th>Estado</th><th>Renovación</th><th>Copiar</th><th>Acción</th></tr>
+          <th>Estado</th><th>Recordatorio</th><th>Copiar</th><th>Renovar</th><th>Acción</th></tr>
       {% for c in codes %}
       <tr>
         <td><b>{{ c.code }}</b></td>
@@ -851,12 +931,20 @@ def admin():
           <button type="button" class="small" data-copy="{{ c.code }}" onclick="csCopy(this)">📋 Código</button>
           {% if c.email != '—' %}<button type="button" class="small" data-copy="{{ c.email }}" onclick="csCopy(this)">📧 Correo</button>{% endif %}
         </div></td>
+        <td><form class="renew-form" action="/admin/renew" method="post" onsubmit="return confirm('¿Renovar ' + this.days.value + ' días a {{ c.code }}? Conserva el mismo código, correo y usuario.')"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="code" value="{{ c.code }}">
+          <input type="number" name="days" value="30" min="1" max="3650" required title="Días a agregar">
+          <select name="plan" title="Plan después de renovar">
+            {% for p in ['basico','medio','anual','premium_vip'] %}<option value="{{ p }}" {{ 'selected' if p == c.plan }}>{{ {'basico':'Básico','medio':'Medio','anual':'Anual','premium_vip':'Premium VIP'}[p] }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="small">🔄 Renovar</button>
+        </form></td>
         <td><form action="/admin/delete" method="post" onsubmit="return confirm('¿Eliminar este código y revocar su acceso definitivamente?')"><input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="code" value="{{ c.code }}">
           <button type="submit" class="danger small">Eliminar</button>
         </form></td>
       </tr>
-      {% else %}<tr><td colspan="13">Todavía no hay códigos.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="14">Todavía no hay códigos.</td></tr>{% endfor %}
     </table></div>
     <p class="muted">WhatsApp abre un mensaje preparado; tú eliges al destinatario y lo envías manualmente.</p>
     <h3>🎁 Pruebas gratuitas de 24 horas</h3>

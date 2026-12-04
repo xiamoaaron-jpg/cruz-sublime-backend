@@ -14065,6 +14065,21 @@ html body #gate .box.cs-login{max-width:440px!important;flex-basis:440px!importa
 .csa-renew{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;padding:14px;border-radius:14px;text-decoration:none;font-weight:800;font-size:15px;color:#1b1407;
  background:linear-gradient(110deg,#b8862f,#f6d993 40%,#e2b04a 60%,#fff0c4);background-size:200% 100%;box-shadow:0 10px 26px #d6ae6240,inset 0 1px 0 #fff8;transition:background-position .5s}
 .csa-renew:hover{background-position:100% 0}
+.cspk{display:grid;gap:8px;margin-top:4px}
+.cspk-t{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#d9c393;text-align:center;margin-bottom:2px}
+.cspk-o{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid #4a3d26;background:#15110b;color:#f4ecd9;text-decoration:none;transition:border-color .2s,transform .15s}
+.cspk-o:hover{border-color:#e2bd6a;transform:translateY(-1px)}
+.cspk-o.pop{border:1.5px solid #e2bd6a;background:radial-gradient(120% 140% at 0% 0%,#3a2a0e,#15110b 60%);box-shadow:0 0 22px #e2b04a33;margin-top:8px}
+.cspk-b{position:absolute;top:-9px;left:14px;font-size:9.5px;font-weight:900;letter-spacing:.12em;padding:3px 8px;border-radius:20px;color:#1b1407;background:linear-gradient(110deg,#c99a3d,#f6d993 50%,#d9a640)}
+.cspk-l{display:flex;flex-direction:column;min-width:0}
+.cspk-l b{font-size:15px;color:#fff}
+.cspk-l small{font-size:11.5px;color:#7ff0bf;margin-top:2px}
+.cspk-o:not(.pop) .cspk-l small{color:#b9ab8c}
+.cspk-r{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.cspk-r s{font-size:12px;color:#8c8068}
+.cspk-r b{font:700 24px/1 "Cormorant Garamond",Georgia,serif;color:#fff3cc}
+.cspk-f{font-size:11.5px;color:#8c8068;text-align:center;line-height:1.4}
+
 .csa-out{background:transparent;border:1px solid #4a3d26;color:#b9ab8c;border-radius:12px;padding:10px;font-size:13px;cursor:pointer}
 .csa-out:hover{border-color:#c9a24e;color:#fff}
 
@@ -14127,7 +14142,15 @@ html body #gate .box.cs-login{max-width:440px!important;flex-basis:440px!importa
   if(code.indexOf("TRIAL-")===0)return {trial:true};
   if(!m||m.code!==code)return {pending:true};
   var ms=m.exp-Date.now(),left=Math.max(0,Math.ceil(ms/86400000)),total=Math.max(+m.days||30,left,1);
-  return {name:m.name||get("cruz_sublime_user").split("@")[0],plan:PLAN[m.plan]||m.plan||"Miembro",email:get("cruz_sublime_user"),ms:ms,left:left,total:total,exp:m.exp,warn:ms<=2*86400000};}
+  return {key:m.plan,name:m.name||get("cruz_sublime_user").split("@")[0],plan:PLAN[m.plan]||m.plan||"Miembro",email:get("cruz_sublime_user"),ms:ms,left:left,total:total,exp:m.exp,warn:ms<=2*86400000};}
+ // Paquetes de renovación por plan (precios en MXN). Premium VIP y Anual se renuevan de uno en uno.
+ var PACKS={basico:[{m:1,p:55},{m:3,p:149,pop:true},{m:6,p:279}],medio:[{m:1,p:99},{m:3,p:269,pop:true,note:"Canva Pro se renueva cada mes"}]};
+ function packsHtml(m,key,wa){var list=PACKS[key];if(!list)return "";var base=list[0].p;
+  return '<div class="cspk"><div class="cspk-t">Elige cuánto tiempo renovar</div>'+list.map(function(k){var full=base*k.m,save=full-k.p;
+   var txt="Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi plan "+m.plan+" por "+k.m+(k.m===1?" mes":" meses")+" ($"+k.p+").";
+   return '<a class="cspk-o'+(k.pop?" pop":"")+'" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+wa+'?text='+encodeURIComponent(txt)+'">'+(k.pop?'<span class="cspk-b">MÁS POPULAR</span>':'')+
+    '<span class="cspk-l"><b>'+k.m+(k.m===1?" mes":" meses")+'</b><small>'+(save>0?"Ahorras $"+save:"Pago mensual")+(k.note?" · "+k.note:"")+'</small></span>'+
+    '<span class="cspk-r">'+(save>0?'<s>$'+full+'</s>':'')+'<b>$'+k.p+'</b></span></a>';}).join("")+'<div class="cspk-f">Te llevamos a WhatsApp para confirmar tu pago. Conservas tu mismo código y correo.</div></div>';}
  function waLink(m){return "https://wa.me/"+WA+"?text="+encodeURIComponent("Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi membresía "+m.plan+".");}
  function daysTxt(m){return m.ms<=0?"Vence hoy":m.left+(m.left===1?" día":" días");}
  function ring(r,frac){var c=2*Math.PI*r;return 'stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+(c*(1-Math.max(0,Math.min(1,frac)))).toFixed(2)+'"';}
@@ -14156,7 +14179,7 @@ html body #gate .box.cs-login{max-width:440px!important;flex-basis:440px!importa
      '<div class="csa-row"><span>Vence</span><b>'+esc(new Date(m.exp).toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"}))+'</b></div>'+
      '<div class="csa-row"><span>Correo</span><b>'+esc(m.email)+'</b></div>'+
      '<div class="csa-alert">⏰ Tu membresía '+(m.ms>0?"vence en "+daysTxt(m).toLowerCase():"vence hoy")+'. Renuévala para no perder tus herramientas.</div>'+
-     '<a class="csa-renew" href="'+esc(waLink(m))+'" target="_blank" rel="noopener noreferrer">👑 Renovar membresía</a>'+
+     (PACKS[m.key]?packsHtml(m,m.key,WA):'<a class="csa-renew" href="'+esc(waLink(m))+'" target="_blank" rel="noopener noreferrer">👑 Renovar membresía</a>')+
      '<button type="button" class="csa-appbtn" data-app>📲 Mi app de pedidos y ganancias</button>'+
      '<button type="button" class="csa-out" id="csaOut">Cerrar sesión</button>'+
     '</div></div>';
@@ -14165,7 +14188,10 @@ html body #gate .box.cs-login{max-width:440px!important;flex-basis:440px!importa
   document.getElementById("csaOut").onclick=logout;
   if(m.warn&&sessionStorage.getItem("cs_renew_x")!==get("cruz_sublime_code").toUpperCase()){
    document.getElementById("csRenewTxt").innerHTML="⏰ <b>"+esc(m.name)+"</b>, tu membresía <b>"+esc(m.plan)+"</b> "+(m.ms>0?"vence en "+daysTxt(m).toLowerCase():"vence hoy")+". Renuévala para no perder el acceso a tus herramientas.";
-   document.getElementById("csRenewBtn").href=waLink(m);renew.hidden=false;
+   var rbtn=document.getElementById("csRenewBtn");rbtn.href=waLink(m);
+   // Con paquetes, el botón abre "Mi cuenta" para que elija 1, 3 o 6 meses.
+   rbtn.onclick=PACKS[m.key]?function(e){e.preventDefault();renew.hidden=true;window.csOpenAccount();}:null;
+   renew.hidden=false;
   }else renew.hidden=true;
  }
  function toggle(v){open=v;var c=document.getElementById("csaCard"),b=document.getElementById("csaChip");if(c)c.hidden=!v;if(b)b.setAttribute("aria-expanded",v);}
@@ -14178,7 +14204,7 @@ html body #gate .box.cs-login{max-width:440px!important;flex-basis:440px!importa
   location.reload();
  }
  // Botón de la portada: abre "Mi cuenta" si ya entró, o el inicio de sesión si no.
- window.csOpenAccount=function(){var m=member();if(m&&!m.trial&&!m.pending){window.scrollTo({top:0,behavior:"smooth"});toggle(true);}else showGate();};
+ window.csOpenAccount=function(){var m=member();if(m&&!m.trial&&!m.pending){window.scrollTo({top:0,behavior:"smooth"});setTimeout(function(){toggle(true);},0);}else showGate();};
  document.addEventListener("click",function(e){if(open&&!acct.contains(e.target))toggle(false);});
  document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(open)toggle(false);var am=document.getElementById("csAppModal");if(am)am.hidden=true;}});
  document.getElementById("csRenewX").onclick=function(){sessionStorage.setItem("cs_renew_x",get("cruz_sublime_code").toUpperCase());renew.hidden=true;};
