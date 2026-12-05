@@ -9351,7 +9351,7 @@ function drawArt(c,w,h){
  st.capped=false;
  if(pic){
   let dh,dw;
-  if(lay==='wrap'){const s=Math.max(w/pic.width,availH/pic.height)*scale;dw=pic.width*s;dh=pic.height*s;}
+  if(lay==='wrap'){const s=Math.min(w/pic.width,availH/pic.height)*scale;dw=pic.width*s;dh=pic.height*s;}
   else{
    // Tamaño base: alto disponible, pero sin pasar del ancho visible de cada lado.
    // Así una imagen ancha (p. ej. una plantilla completa) no se encima ni se recorta.
@@ -9403,7 +9403,7 @@ function quality(){
  const q=$('mugQuality');q.className='mg-note';
  if(!st.pic){q.textContent='Sube una imagen para revisar su resolución. La línea azul marca el margen de seguridad (3 mm).';return;}
  const [pw,ph]=printSize(),lay=$('mugLayout').value,scale=+$('mugScale').value/100;
- let hcm=ph*(st.drawFrac||scale);if(lay==='wrap'){const s=Math.max(pw/st.pic.width,ph/st.pic.height)*scale;hcm=st.pic.height*s;}
+ let hcm=ph*(st.drawFrac||scale);if(lay==='wrap'){const s=Math.min(pw/st.pic.width,ph/st.pic.height)*scale;hcm=st.pic.height*s;}
  const dpi=Math.round(st.pic.height/(hcm/2.54));
  q.textContent=dpi>=250?'Resolución: '+dpi+' DPI · excelente para imprimir.':dpi>=150?'Resolución: '+dpi+' DPI · aceptable; revisa detalles finos.':'Resolución: '+dpi+' DPI · baja, puede verse pixeleada. Usa una imagen más grande o el Mejorador IA.';
  if(dpi>=250)q.classList.add('ok');else if(dpi<150)q.classList.add('warn');
@@ -9569,7 +9569,7 @@ function loadPic(f){
   const [pw,ph]=printSize(),r=im.naturalWidth/im.naturalHeight,ra=pw/ph;
   if(r>=ra*.75){
    $('mugLayout').value='wrap';$('mugScale').value=100;$('mugX').value=0;$('mugY').value=0;$('mugRot').value=0;st.autoWrap=true;syncLabels();
-   $('mugStatus').textContent='Detectamos una plantilla completa: se colocó en modo "Envolvente" para cubrir toda la taza.'+(Math.abs(r/ra-1)>.06?' Ojo: su proporción ('+r.toFixed(2)+':1) no es la del área de '+pw+' × '+ph+' cm ('+ra.toFixed(2)+':1), así que se recortan un poco las orillas.':'');
+   $('mugStatus').textContent='Detectamos una plantilla completa: se colocó en modo "Envolvente" para cubrir toda la taza.'+(Math.abs(r/ra-1)>.06?' Entra completa, sin recortes; como su proporción ('+r.toFixed(2)+':1) es distinta a la del área de '+pw+' × '+ph+' cm ('+ra.toFixed(2)+':1), queda un pequeño margen '+(r>ra?'arriba y abajo':'a los lados')+'. Si quieres cubrir ese margen, sube el tamaño (se recortan las orillas).':'');
   }else if(st.autoWrap&&$('mugLayout').value==='wrap'){$('mugLayout').value='both';$('mugScale').value=90;st.autoWrap=false;syncLabels();}
   updateTexture();};
  im.onerror=()=>{$('mugStatus').textContent='No se pudo abrir la imagen.';URL.revokeObjectURL(url);};im.src=url;
