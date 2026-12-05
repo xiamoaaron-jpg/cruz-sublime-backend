@@ -9305,14 +9305,14 @@ const mugScenes={"natural":"taza-escena-natural.webp"};
 const $=id=>document.getElementById(id);
 if(!$('mugPreview'))return;
 const MODELS={
- classic11:{name:'Clásica 11 oz',d:8.2,h:9.6,pw:20,ph:9,note:'Taza estándar de 11 oz: 8.2 cm de diámetro × 9.6 cm de alto. Área de impresión 20 × 9 cm.'},
- classic15:{name:'Clásica 15 oz',d:8.7,h:11.8,pw:21.6,ph:10,note:'Taza de 15 oz: 8.7 cm de diámetro × 11.8 cm de alto. Área de impresión 21.6 × 10 cm.'},
- magic:{name:'Mágica 11 oz',d:8.2,h:9.6,pw:20,ph:9,magic:true,note:'Negra en frío; el diseño aparece con el calor. Usa el control para simular el efecto.'},
- colored:{name:'Interior y asa de color',d:8.2,h:9.6,pw:20,ph:9,colored:true,note:'Interior, borde y asa del color que elijas. Área de impresión 20 × 9 cm.'},
+ classic11:{name:'Clásica 11 oz',d:8.2,h:9.6,pw:23,ph:9,note:'Taza estándar de 11 oz: 8.2 cm de diámetro × 9.6 cm de alto. Área de impresión envolvente 23 × 9 cm.'},
+ classic15:{name:'Clásica 15 oz',d:8.7,h:11.8,pw:24.5,ph:10,note:'Taza de 15 oz: 8.7 cm de diámetro × 11.8 cm de alto. Área de impresión envolvente 24.5 × 10 cm.'},
+ magic:{name:'Mágica 11 oz',d:8.2,h:9.6,pw:23,ph:9,magic:true,note:'Negra en frío; el diseño aparece con el calor. Usa el control para simular el efecto.'},
+ colored:{name:'Interior y asa de color',d:8.2,h:9.6,pw:23,ph:9,colored:true,note:'Interior, borde y asa del color que elijas. Área de impresión envolvente 23 × 9 cm.'},
  latte12:{name:'Latte 12 oz',d:8.6,db:6.4,h:12,pw:21,ph:10,note:'Taza cónica: la plantilla real es curva (abanico). Esta plantilla recta es de referencia; confirma con tu proveedor.'},
  latte17:{name:'Latte 17 oz',d:9.4,db:6.8,h:14.4,pw:23,ph:12,note:'Taza cónica: la plantilla real es curva (abanico). Esta plantilla recta es de referencia; confirma con tu proveedor.'},
  espresso:{name:'Pocillo 6 oz',d:6.4,h:6.3,pw:16,ph:5.5,small:true,note:'Pocillo espresso: 6.4 cm de diámetro × 6.3 cm de alto. Área de impresión 16 × 5.5 cm.'},
- glass:{name:'Vidrio esmerilado',d:8.2,h:9.6,pw:20,ph:9,glass:true,note:'Vidrio esmerilado: los colores se ven más translúcidos que en cerámica.'},
+ glass:{name:'Vidrio esmerilado',d:8.2,h:9.6,pw:23,ph:9,glass:true,note:'Vidrio esmerilado: los colores se ven más translúcidos que en cerámica.'},
  enamel:{name:'Peltre 12 oz',d:8.6,h:8.2,pw:20,ph:7.4,enamel:true,note:'Taza de peltre con borde azul. Área de impresión aproximada 20 × 7.4 cm.'},
  metal:{name:'Acero 12 oz',d:8.4,h:9.6,pw:20,ph:8.5,metal:true,note:'Acero con recubrimiento para sublimar. Área de impresión aproximada 20 × 8.5 cm.'},
  custom:{name:'Personalizada',custom:true,note:'Medidas personalizadas: el diámetro de la taza se calcula a partir del ancho de impresión.'}
@@ -9480,6 +9480,7 @@ function buildMug(){
  const dg=new T.CylinderGeometry(R(ye)+off,R(yb)+off,m.ph,220,1,true,Math.PI*1.5-m.cov/2,m.cov);
  decalMat.opacity=m.magic?(+$('mugHeat').value)/100:1;
  decalMat.roughness=m.metal?.3:.16;decalMat.metalness=0;
+ if(!m.magic&&!m.glass&&!m.metal){decalMat.color.copy(body.color);decalMat.roughness=body.roughness;decalMat.clearcoat=body.clearcoat;decalMat.clearcoatRoughness=body.clearcoatRoughness;}else{decalMat.color.set(0xffffff);decalMat.clearcoat=.1;decalMat.clearcoatRoughness=.6;}
  const decal=new T.Mesh(dg,decalMat);decal.position.y=yb+m.ph/2;decal.renderOrder=2;mugGroup.add(decal);
  mugGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;}});decal.castShadow=false;
  aoMesh.scale.setScalar(Rt*3.1);
