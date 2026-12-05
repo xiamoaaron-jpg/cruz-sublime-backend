@@ -9348,6 +9348,7 @@ function drawArt(c,w,h){
   if(pos!=='middle')band=fs*1.25+margin;
  }
  const availTop=pos==='top'?band:0,availH=h-band;
+ st.capped=false;
  if(pic){
   let dh,dw;
   if(lay==='wrap'){const s=Math.max(w/pic.width,availH/pic.height)*scale;dw=pic.width*s;dh=pic.height*s;}
@@ -9357,12 +9358,15 @@ function drawArt(c,w,h){
    const slotW=lay==='pattern'?w:lay==='center'?w*.9:w*.42;
    const baseH=Math.min(availH-margin,(slotW-margin*2)*pic.height/pic.width);
    dh=baseH*scale;dw=pic.width*dh/pic.height;
+   // "Ambos lados": cada copia cabe completa en su mitad; si se pide más grande, se topa ahí y avisamos
+   if(lay==='both'){const k=Math.min(1,(w/2-margin*2)/dw,(availH-margin)/dh);st.capped=k<.995;dw*=k;dh*=k;}
   }
   st.drawFrac=dh/h;
   const cy=availTop+availH/2+oy*h/2;
   if(lay==='pattern'){const step=Math.max(dw*1.15,8),n=Math.ceil(w/step)+2;for(let i=-1;i<n;i++){x.save();x.translate(i*step+step/2+ox*step,cy);x.rotate(rot);x.drawImage(pic,-dw/2,-dh/2,dw,dh);x.restore();}}
   else centers.forEach(u=>{let cx=u*w+ox*w/4;
-   if(lay!=='wrap'&&scale<=1&&dw+margin*2<=w)cx=keepIn(cx,dw/2);
+   if(lay==='both'){const lo=(u<.5?0:w/2)+margin+dw/2,hi=(u<.5?w/2:w)-margin-dw/2;cx=Math.max(lo,Math.min(hi,cx));}
+   else if(lay!=='wrap'&&scale<=1&&dw+margin*2<=w)cx=keepIn(cx,dw/2);
    x.save();
    // En "ambos lados" cada copia queda en su mitad: al hacer zoom no se enciman
    if(lay==='both'){x.beginPath();x.rect(u<.5?0:w/2,0,w/2,h);x.clip();}
@@ -9496,7 +9500,16 @@ function resize(){
  stage.style.width=cw+'px';stage.style.height=ch+'px';
  if(!renderer)return;renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setSize(cw,ch,false);camera.aspect=cw/ch;applyScene();frame();
 }
-function updateTexture(){composeArt();if(artTex){artTex.needsUpdate=true;}drawFlat();quality();needs=true;}
+function capNote(){
+ let n=$('mugCapNote');
+ if(!n){const sl=$('mugScale').closest('label');n=document.createElement('p');n.id='mugCapNote';n.className='mg-note';n.style.margin='4px 0 8px';sl.insertAdjacentElement('afterend',n);
+  n.addEventListener('click',e=>{if(!e.target.closest('button'))return;$('mugLayout').value='wrap';$('mugScale').value=100;$('mugX').value=0;$('mugY').value=0;$('mugRot').value=0;syncLabels();updateTexture();});}
+ const pic=st.pic,wide=pic&&pic.width/pic.height>=1.2,lay=$('mugLayout').value;
+ if(lay==='both'&&st.capped){n.innerHTML='En "Ambos lados" cada copia ya llenó su mitad de la taza. ¿Es una plantilla completa? <button type="button" class="mg-primary" style="padding:4px 10px;margin-top:4px">Usar como plantilla (Envolvente)</button>';n.hidden=false;}
+ else if(lay!=='wrap'&&lay!=='pattern'&&wide){n.innerHTML='Si tu imagen es la plantilla completa de la taza, ponla en una sola pieza: <button type="button" class="mg-primary" style="padding:4px 10px;margin-top:4px">Usar como plantilla (Envolvente)</button>';n.hidden=false;}
+ else n.hidden=true;
+}
+function updateTexture(){composeArt();if(artTex){artTex.needsUpdate=true;}drawFlat();quality();capNote();needs=true;}
 function angleFor(v){return v==='center'?Math.PI/2:v==='left'?Math.PI:0;}
 function render(){
  requestAnimationFrame(render);if(!renderer||st.rec)return;
