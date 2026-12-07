@@ -59,7 +59,8 @@ button{cursor:pointer}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + var(--st)) 16px 10px;background:linear-gradient(#0b0a10f2,#0b0a10d9);backdrop-filter:blur(14px);border-bottom:1px solid #2a2318}
 .brand{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 .brand img{width:32px;height:32px;border-radius:9px}
-.brand b{font:700 19px/1 var(--serif);white-space:nowrap}
+.brand b{font:700 19px/1 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:440px){.sync .tx{display:none}.sync{padding:5px 8px}}
 .sync{font-size:11px;color:var(--mu);white-space:nowrap;border:1px solid #2f2719;border-radius:20px;padding:5px 9px;background:#14110c}
 .sync.ok{color:var(--ok)}.sync.err{color:var(--warn)}
 .chip{display:flex;align-items:center;gap:7px;border:1.5px solid var(--g);border-radius:999px;padding:3px 10px 3px 3px;background:linear-gradient(135deg,#2c1f08,#120e09 55%,#2f220b);box-shadow:0 0 18px #e2b04a40}
@@ -78,7 +79,7 @@ button{cursor:pointer}
 main{max-width:640px;margin:0 auto;padding:16px 16px calc(110px + var(--sb))}
 .hello{margin:4px 2px 14px}
 .hello h2{margin:0;font:700 28px/1.15 var(--serif)}
-.hello p{margin:4px 0 0;color:var(--mu);font-size:13.5px}#today{text-transform:capitalize}
+.hello p{margin:4px 0 0;color:var(--mu);font-size:13.5px}#today::first-letter{text-transform:uppercase}
 .banner{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;margin:0 0 14px;font-size:13.5px;line-height:1.4}
 .banner p{margin:0;flex:1}
 .banner.renew{background:linear-gradient(135deg,#3a1414,#1d0d0d);border:1px solid #ff8a7a99;color:#ffe1db}
@@ -625,7 +626,7 @@ document.addEventListener("click",function(e){var c=e.target.closest(".oc[data-i
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
 window.CSCloud.on(function(st){var el=$("#sync");
  var t={syncing:["↻ Guardando…",""],ok:["☁️ En la nube","ok"],error:["⚠ Sin conexión","err"],local:["📱 En este celular",""],auth:["↻ Conectando…",""]}[st];
- if(t){el.textContent=t[0];el.className="sync "+t[1];}
+ if(t){var sp=t[0].indexOf(" ");el.innerHTML='<i style="font-style:normal">'+esc(t[0].slice(0,sp))+'</i><span class="tx"> '+esc(t[0].slice(sp+1))+'</span>';el.title=t[0].slice(sp+1);el.className="sync "+t[1];}
  if(st==="changed")render();
  if(st==="auth")refresh();
  if(view==="account"&&st!=="changed")renderAccount();});
