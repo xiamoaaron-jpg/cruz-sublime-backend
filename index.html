@@ -2749,11 +2749,23 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
       <button type="button" data-scene="pastel" title="Rosa pastel" style="background:linear-gradient(#fbe7ee,#eebfd0)"></button>
       <button type="button" data-scene="neon" title="Neón Cruz Sublime" style="background:linear-gradient(135deg,#3b1072,#0b1a3a 55%,#0b6e8f)"></button>
       <button type="button" data-scene="natural" title="Mesa de madera" style="background:linear-gradient(#cfe0d3,#7a4a2a)"></button>
+      <button type="button" data-scene="jardin" title="Jardín natural" style="background:url(taza-fondo-jardin-mini.webp) center/cover"></button>
+      <button type="button" data-scene="cafe-1" title="Cafetería acogedora" style="background:url(taza-fondo-cafe-1-mini.webp) center/cover"></button>
+      <button type="button" data-scene="cafe-2" title="Cafetería con ventanal" style="background:url(taza-fondo-cafe-2-mini.webp) center/cover"></button>
+      <button type="button" data-scene="marmol" title="Mármol blanco premium" style="background:url(taza-fondo-marmol-mini.webp) center/cover"></button>
+      <button type="button" data-scene="neon-marco" title="Estudio neón" style="background:url(taza-fondo-neon-marco-mini.webp) center/cover"></button>
+      <button type="button" data-scene="neon-planta" title="Estudio neón con planta" style="background:url(taza-fondo-neon-planta-mini.webp) center/cover"></button>
+      <button type="button" data-scene="neon-palma" title="Estudio neón con palma" style="background:url(taza-fondo-neon-palma-mini.webp) center/cover"></button>
+      <button type="button" data-scene="gamer-1" title="Ambiente gamer RGB" style="background:url(taza-fondo-gamer-1-mini.webp) center/cover"></button>
+      <button type="button" data-scene="gamer-2" title="Gamer con paneles de luz" style="background:url(taza-fondo-gamer-2-mini.webp) center/cover"></button>
+      <button type="button" data-scene="custom" title="Tu fondo" hidden></button>
       <button type="button" data-scene="none" title="Sin fondo (PNG transparente)" class="mg-chk"></button>
+      <label class="mg-bgup" title="Subir tu propio fondo">＋<input type="file" id="mugBgFile" accept="image/*" hidden></label>
      </div>
      <div class="mg-views"><button type="button" data-view="right">Asa derecha</button><button type="button" data-view="center">Centro</button><button type="button" data-view="left">Asa izquierda</button><button type="button" id="mugAuto" aria-pressed="false">▶ Girar</button></div>
     </div>
     <div class="mg-stage" id="mugStage"><canvas id="mugPreview"></canvas><div class="mg-loading" id="mugLoading">Cargando visor 3D…</div></div>
+    <div class="mg-bgadj" id="mugBgAdj" hidden><label>Altura de la mesa<input id="mugBgY" type="range" min="-15" max="15" value="0"></label><label>Acercar fondo<input id="mugBgZ" type="range" min="100" max="220" value="100"></label></div>
     <div class="mg-bar mg-bar2">
      <label class="mg-zoom">Zoom<input id="mugZoom" type="range" min="70" max="160" value="100"></label>
      <div class="mg-save"><select id="mugAspect" class="mg-select" aria-label="Formato del mockup"><option value="1.25">Horizontal 5:4</option><option value="1">Cuadrado 1:1 (Instagram)</option><option value="0.8">Vertical 4:5</option><option value="1.7778">Panorámico 16:9</option></select><button type="button" class="mg-primary" id="mugMockupSave">⬇ Descargar mockup</button><select id="mugVideoSecs" class="mg-select" aria-label="Duración del video"><option value="6">Video 6 s</option><option value="10">Video 10 s</option></select><button type="button" class="mg-primary mg-video" id="mugVideoSave">Descargar video 360°</button></div>
@@ -2830,7 +2842,9 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
 #panel-mug .mg-result b.ok{color:var(--mg-ok)}#panel-mug .mg-result b.bad{color:#ff6b81}
 #panel-mug .mg-calc .mg-note{grid-column:1/-1}
 #panel-mug .mg-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-#panel-mug .mg-scenes{display:flex;gap:8px;align-items:center}
+#panel-mug .mg-scenes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mg-bgup{width:30px;height:30px;border-radius:50%;border:2px dashed var(--mg-line2);display:grid;place-items:center;cursor:pointer;color:var(--mg-acc);font-weight:700}
+.mg-bgadj{display:flex;gap:18px;flex-wrap:wrap;padding:8px 2px 0;font-size:12px;color:var(--mg-muted,#9aa6c0)}.mg-bgadj label{display:flex;align-items:center;gap:8px}.mg-bgadj input{width:140px}
 #panel-mug .mg-scenes button{width:30px;height:30px;border-radius:50%;border:2px solid var(--mg-line2);cursor:pointer;padding:0}
 #panel-mug .mg-scenes button.on{border-color:var(--mg-acc);box-shadow:0 0 0 3px #3fc3ee40}
 #panel-mug .mg-chk{background:repeating-conic-gradient(#d9dde6 0 25%,#fff 0 50%) 50%/10px 10px}
@@ -9469,6 +9483,7 @@ function quality(){
 function radialTex(inner,outer){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,inner);g.addColorStop(1,outer);x.fillStyle=g;x.fillRect(0,0,256,256);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
 function sceneBg(name,aspect){
  if(name==='none')return null;
+ if(PHOTO[name])return photoBg(name,aspect);
  const W=1600,H=Math.round(W/aspect),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  const lin=(stops,y0,y1)=>{const g=x.createLinearGradient(0,y0,0,y1);stops.forEach(([o,col])=>g.addColorStop(o,col));return g;};
  const glow=(cx,cy,r,col)=>{const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);};
@@ -9483,13 +9498,41 @@ function sceneBg(name,aspect){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }
 const SCENE_LIGHT={studio:{sh:.2,exp:1.0},dark:{sh:.55,exp:.95,rim:true},pastel:{sh:.18,exp:1.02},neon:{sh:.5,exp:.95,neon:true},natural:{sh:.3,exp:1.0},none:{sh:.22,exp:1.0}};
+/* Fondos con foto. ax/ay = punto de la mesa (0–1 en la foto) donde se apoya la taza; zoom = acercamiento mínimo.
+   Para agregar un escenario nuevo basta una línea aquí y su botón (imagen grande + miniatura). */
+const PHOTO={
+ jardin:{src:'taza-fondo-jardin.webp',ax:.5,ay:.6,zoom:1.15,sh:.42,exp:1.04,tint:0xfff0d2},
+ 'neon-marco':{src:'taza-fondo-neon-marco.webp',ax:.5,ay:.86,zoom:1.05,sh:.45,exp:.96,neon:true},
+ 'neon-planta':{src:'taza-fondo-neon-planta.webp',ax:.42,ay:.82,zoom:1.05,sh:.45,exp:.96,neon:true},
+ 'neon-palma':{src:'taza-fondo-neon-palma.webp',ax:.56,ay:.83,zoom:1.05,sh:.45,exp:.96,neon:true},
+ 'cafe-1':{src:'taza-fondo-cafe-1.webp',ax:.5,ay:.78,zoom:1.1,sh:.4,exp:1.0,tint:0xffe4bf},
+ 'cafe-2':{src:'taza-fondo-cafe-2.webp',ax:.5,ay:.8,zoom:1.1,sh:.4,exp:1.0,tint:0xffe4bf},
+ marmol:{src:'taza-fondo-marmol.webp',ax:.55,ay:.8,zoom:1.05,sh:.3,exp:1.06,tint:0xfff8ee},
+ 'gamer-1':{src:'taza-fondo-gamer-1.webp',ax:.45,ay:.7,zoom:1.05,sh:.55,exp:.9,neon:true},
+ 'gamer-2':{src:'taza-fondo-gamer-2.webp',ax:.45,ay:.74,zoom:1.05,sh:.55,exp:.9,neon:true},
+ custom:{src:null,ax:.5,ay:.8,zoom:1,sh:.35,exp:1.0}
+};
+Object.keys(PHOTO).forEach(k=>{SCENE_LIGHT[k]={sh:PHOTO[k].sh,exp:PHOTO[k].exp,neon:PHOTO[k].neon,tint:PHOTO[k].tint};});
+function loadPhoto(name){const P=PHOTO[name];if(!P||P.img||!P.src)return;P.img=new Image();P.img.decoding='async';
+ P.img.onload=()=>{if(st.scene===name&&renderer){bgCache={};applyScene();}};P.img.src=P.src;}
+/* Dónde cae en pantalla la base de la taza: ahí se alinea la mesa de la foto */
+function baseFrac(){if(!camera||!mugGroup)return .78;const v=new T.Vector3(0,0,(mugGroup.userData.r||4)*.55);v.project(camera);return Math.min(.96,Math.max(.4,(1-v.y)/2));}
+function photoBg(name,aspect){const P=PHOTO[name],W=2048,H=Math.round(W/aspect),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=P.img;
+ if(im&&im.naturalWidth){const iw=im.naturalWidth,ih=im.naturalHeight,bf=baseFrac(),ax=P.ax,ay=Math.min(.97,Math.max(.03,P.ay+(st.bgY||0)));
+  let s=Math.max(W/iw,H/ih)*(P.zoom||1)*(st.bgZ||1);
+  s=Math.max(s,.5*W/(ax*iw),.5*W/((1-ax)*iw),bf*H/(ay*ih),(1-bf)*H/((1-ay)*ih));
+  x.drawImage(im,.5*W-ax*iw*s,bf*H-ay*ih*s,iw*s,ih*s);}
+ else{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a2c33');g.addColorStop(1,'#16171b');x.fillStyle=g;x.fillRect(0,0,W,H);loadPhoto(name);}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
 function applyScene(){
  const cfg=SCENE_LIGHT[st.scene]||SCENE_LIGHT.studio,a=aspect();
- const key=st.scene+'|'+a.toFixed(3);
+ const P=PHOTO[st.scene],key=st.scene+'|'+a.toFixed(3)+(P?'|'+baseFrac().toFixed(3)+'|'+(st.bgY||0)+'|'+(st.bgZ||1)+'|'+(P.img&&P.img.naturalWidth?1:0):'');
  if(!(key in bgCache)){Object.values(bgCache).forEach(t=>t&&t.dispose());bgCache={};bgCache[key]=sceneBg(st.scene,a);}
  scene.background=bgCache[key];renderer.toneMappingExposure=cfg.exp;
  shadowMat.opacity=cfg.sh;aoMesh.material.opacity=Math.min(.7,cfg.sh*1.6+.12);
  lights.pink.intensity=cfg.neon?14:0;lights.cyan.intensity=cfg.neon?14:0;lights.rim.intensity=cfg.rim||cfg.neon?2.2:.8;
+ if(lights.key){lights.key.color.set(cfg.tint||0xffffff);lights.hemi.color.set(cfg.tint||0xffffff);}
+ const adj=$('mugBgAdj');if(adj)adj.hidden=!P;
  $('mugStage').classList.toggle('transparent',st.scene==='none');
  document.querySelectorAll('#mugScenes button').forEach(b=>b.classList.toggle('on',b.dataset.scene===st.scene));
  needs=true;
@@ -9549,6 +9592,7 @@ function frame(){
  const z=(+$('mugZoom').value||100)/100,size=Math.max(H,(r*2+3.6)/Math.min(1,aspect())*.92);
  const dist=size*3.25/z,el=st.tilt*Math.PI/180;
  camera.position.set(0,H*.48+Math.sin(el)*dist,Math.cos(el)*dist);camera.lookAt(0,H*.46,0);camera.updateProjectionMatrix();
+ if(PHOTO[st.scene]&&renderer)applyScene();
  needs=true;
 }
 function resize(){
@@ -9583,8 +9627,8 @@ function init3D(){
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   scene=new T.Scene();camera=new T.PerspectiveCamera(24,1.25,1,500);
   buildEnv();
-  scene.add(new T.HemisphereLight(0xffffff,0xb8b2a8,.55));
-  const key=new T.DirectionalLight(0xffffff,2.1);key.position.set(-14,26,16);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=9;key.shadow.blurSamples=20;
+  lights.hemi=new T.HemisphereLight(0xffffff,0xb8b2a8,.55);scene.add(lights.hemi);
+  const key=new T.DirectionalLight(0xffffff,2.1);lights.key=key;key.position.set(-14,26,16);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=9;key.shadow.blurSamples=20;
   Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:80});key.shadow.bias=-.0004;scene.add(key);
   lights.rim=new T.DirectionalLight(0xdfe8ff,.8);lights.rim.position.set(16,12,-14);scene.add(lights.rim);
   lights.pink=new T.PointLight(0xff3fb5,0,60,1.6);lights.pink.position.set(-14,10,6);scene.add(lights.pink);
@@ -9637,7 +9681,13 @@ drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag'
 $('mugReset').addEventListener('click',()=>{st.pic=null;$('mugFile').value='';$('mugFileName').textContent='Subir imagen o diseño';$('mugFileInfo').textContent='PNG, JPG o WEBP';
  Object.entries({mugScale:90,mugX:0,mugY:0,mugRot:0,mugFont:40,mugText:''}).forEach(([k,v])=>$(k).value=v);$('mugLayout').value='both';$('mugBgNone').checked=true;syncLabels();updateTexture();});
 // Escenarios, vistas y giro
-document.querySelectorAll('#mugScenes button').forEach(b=>b.addEventListener('click',()=>{st.scene=b.dataset.scene;if(renderer)applyScene();}));
+document.querySelectorAll('#mugScenes button').forEach(b=>b.addEventListener('click',()=>{if(st.scene!==b.dataset.scene){st.bgY=0;st.bgZ=1;$('mugBgY').value=0;$('mugBgZ').value=100;}st.scene=b.dataset.scene;loadPhoto(st.scene);if(renderer)applyScene();}));
+$('mugBgY').addEventListener('input',e=>{st.bgY=(+e.target.value)/100;if(renderer)applyScene();});
+$('mugBgZ').addEventListener('input',e=>{st.bgZ=(+e.target.value)/100;if(renderer)applyScene();});
+$('mugBgFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(!/^image\//.test(f.type)){$('mugStatus').textContent='Elige una imagen JPG, PNG o WEBP para el fondo.';return;}
+ const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{PHOTO.custom.img=im;const b=document.querySelector('#mugScenes [data-scene="custom"]');b.hidden=false;b.style.background='url('+url+') center/cover';
+  st.bgY=0;st.bgZ=1;$('mugBgY').value=0;$('mugBgZ').value=100;st.scene='custom';bgCache={};if(renderer)applyScene();
+  $('mugStatus').textContent='Fondo cargado. Usa «Altura de la mesa» para apoyar la taza sobre la superficie.';};im.src=url;e.target.value='';});
 function setView(v){st.view=v;st.auto=false;$('mugAuto').setAttribute('aria-pressed','false');$('mugAuto').textContent='▶ Girar';st.targetAngle=angleFor(v);needs=true;
  document.querySelectorAll('#panel-mug .mg-views [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));}
 document.querySelectorAll('#panel-mug .mg-views [data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
