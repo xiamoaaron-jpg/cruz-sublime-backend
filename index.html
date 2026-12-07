@@ -7126,7 +7126,7 @@ document.addEventListener("DOMContentLoaded", function(){
     /* Automático DTF, como lo hacen los programas profesionales (MyHalftone, Photoshop, PrintFactory):
        se quita el color de la playera (o el fondo) y SOLO las transiciones se vuelven puntos.
        Los colores sólidos del diseño se quedan sólidos; nunca se trama toda la imagen. */
-    function autoRun(garment){
+    function autoRun(garment){st.autoG=garment;
       const W=orig.width,H=orig.height,d=orig.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W,H).data;
       // 1) ¿Tiene transparencias?
       let tr=0,semi=0,n=0;for(let k=3;k<d.length;k+=16){const a=d[k];n++;if(a<8)tr++;else if(a<248)semi++;}
@@ -7256,7 +7256,10 @@ document.addEventListener("DOMContentLoaded", function(){
     function setBg(v){st.bg=v;vp.dataset.bg=v==="checker"?"checker":"color";vp.style.background=v==="checker"?"":v;
       document.querySelectorAll("#panel-semi .sp-bg button").forEach(b=>b.classList.toggle("on",b.dataset.bg===v));
       document.querySelector("#panel-semi .sp-bgpick").classList.toggle("on",v===$("spBgColor").value);}
-    document.querySelectorAll("#panel-semi .sp-bg button").forEach(b=>b.addEventListener("click",()=>setBg(b.dataset.bg)));
+    document.querySelectorAll("#panel-semi .sp-bg button").forEach(b=>b.addEventListener("click",()=>{setBg(b.dataset.bg);
+      // Aviso: el semitono se hizo para un color de playera y se está viendo sobre otro
+      const g=st.autoG,v=b.dataset.bg,dark=v!=="checker"&&lumHex(v)<.45;
+      if(g&&v!=="checker"&&((g==="black"&&!dark)||(g==="white"&&dark)))status("Ojo: este semitono es para playera "+(g==="black"?"negra":"blanca")+". Los huecos que ves son donde se verá la tela. Para revisarlo bien, míralo sobre "+(g==="black"?"negro":"blanco")+", o usa «Cambiar color de playera».");}));
     $("spBgColor").addEventListener("input",()=>setBg($("spBgColor").value));
     setBg("checker");
 
