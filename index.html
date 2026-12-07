@@ -2678,28 +2678,42 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
  <div class="mg-head"><img loading="lazy" decoding="async" alt="Cruz Sublime" src="taza-logo.webp"><div><span class="mg-eyebrow">ESTUDIO DE SUBLIMACIÓN</span><h2>Mug Studio PRO</h2><p>Diseña tu taza, revísala en 3D con medidas reales, descarga el mockup para vender y la plantilla lista para imprimir a 300 DPI.</p></div></div>
  <div class="mg-app">
   <aside class="mg-side">
+   <div class="mg-box" id="mugSetBox">
+    <p class="mg-step"><b>★</b>Tazas en la escena</p>
+    <div class="mg-chips" id="mugCount"><button type="button" data-n="1" class="on">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="6">6</button><button type="button" data-n="heart">💞 Pareja corazón</button></div>
+    <div class="mg-chips mg-tabs" id="mugCupTabs" hidden></div>
+    <div id="mugCupAdj" hidden>
+     <label class="mg-sl">Posición<span id="mugCupXV">0</span><input type="range" id="mugCupX" min="-12" max="12" step="0.5" value="0"></label>
+     <label class="mg-sl">Giro de esta taza<span id="mugCupRotV">0°</span><input type="range" id="mugCupRot" min="-180" max="180" value="0"></label>
+     <label class="mg-sl">Tamaño<span id="mugCupSV">100%</span><input type="range" id="mugCupS" min="60" max="140" value="100"></label>
+     <label class="mg-split">🖼️ Dividir una imagen entre las tazas<input type="file" id="mugSplitFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+     <p class="mg-note">Elige una taza arriba y cambia su modelo, color y diseño en los pasos de abajo: cada taza guarda lo suyo.</p>
+    </div>
+   </div>
    <div class="mg-box">
     <p class="mg-step"><b>1</b>Taza</p>
-    <select id="mugSize" class="mg-select">
-     <option value="classic11">Clásica blanca · 11 oz</option>
-     <option value="classic15">Clásica blanca · 15 oz</option>
-     <option value="magic">Mágica (cambia con calor) · 11 oz</option>
-     <option value="colored">Interior y asa de color · 11 oz</option>
-     <option value="latte12">Latte cónica · 12 oz</option>
-     <option value="latte17">Latte cónica · 17 oz</option>
-     <option value="espresso">Pocillo espresso · 6 oz</option>
-     <option value="glass">Vidrio esmerilado · 11 oz</option>
-     <option value="enamel">Peltre (campismo) · 12 oz</option>
-     <option value="metal">Acero inoxidable · 12 oz</option>
-     <option value="custom">Medidas personalizadas</option>
-    </select>
-    <div class="mg-row2" id="mugCustomRow">
-     <label class="mg-num">Ancho de impresión<span><input id="mugW" type="number" value="20" min="5" max="35" step="0.1">cm</span></label>
-     <label class="mg-num">Alto de impresión<span><input id="mugH" type="number" value="9" min="4" max="20" step="0.1">cm</span></label>
-    </div>
-    <div class="mg-colors" id="mugColorRow"><label class="mg-sw">Color del asa e interior<input id="mugHandle" type="color" value="#e6316f"></label></div>
-    <label class="mg-sl" id="mugHeatRow">Revelar con calor<span id="mugHeatV">100%</span><input type="range" id="mugHeat" min="0" max="100" value="100"></label>
-    <p class="mg-note" id="mugModelNote"></p>
+    <label class="mg-lbl">Modelo</label>
+     <select id="mugSize" class="mg-select"><option value="classic">Clásica recta</option><option value="conic">Cónica</option><option value="latte">Latte (cónica alta)</option><option value="espresso">Espresso / pocillo</option><option value="cappuccino">Capuchino (ancha y baja)</option><option value="jumbo">Jumbo</option><option value="heart">Asa de corazón</option><option value="magic">Mágica (cambia con calor)</option><option value="beer">Tarro cervecero</option><option value="glass">Vidrio esmerilado</option><option value="enamel">Peltre (campismo)</option><option value="metal">Acero inoxidable</option><option value="halfheart">Pareja · asa de medio corazón</option><option value="custom">Medidas personalizadas</option></select>
+     <label class="mg-lbl" id="mugOzLbl">Capacidad</label>
+     <select id="mugOz" class="mg-select"><option value="11">11 oz</option></select>
+     <div id="mugCustomRow" hidden>
+      <div class="mg-row2"><label class="mg-num">Alto de la taza<span><input id="mugCH" type="number" value="9.6" min="3" max="25" step="0.1">cm</span></label><label class="mg-num">Diámetro boca<span><input id="mugCD" type="number" value="8.2" min="3" max="16" step="0.1">cm</span></label></div>
+      <div class="mg-row2"><label class="mg-num">Diámetro base<span><input id="mugCDB" type="number" value="8.2" min="3" max="16" step="0.1">cm</span></label><label class="mg-num">Ancho de impresión<span><input id="mugW" type="number" value="23" min="5" max="45" step="0.1">cm</span></label></div>
+      <div class="mg-row2"><label class="mg-num">Alto de impresión<span><input id="mugH" type="number" value="9" min="2" max="24" step="0.1">cm</span></label></div>
+     </div>
+     <label class="mg-lbl" id="mugColorLbl">Colores</label>
+     <select id="mugColorMode" class="mg-select"><option value="white">Blanca</option><option value="full">Toda de color</option><option value="accent">Blanca con interior y asa de color</option><option value="custom">Cuerpo, asa e interior por separado</option></select>
+     <div class="mg-colors" id="mugColorRow"><label class="mg-sw" id="mugBodyL">Cuerpo<input id="mugBody" type="color" value="#1f47b8"></label><label class="mg-sw" id="mugHandleL">Asa<input id="mugHandle" type="color" value="#e6316f"></label><label class="mg-sw" id="mugInnerL">Interior<input id="mugInner" type="color" value="#e6316f"></label></div>
+     <div class="mg-swatches" id="mugSwatches"></div>
+     <label class="mg-lbl" id="mugFinishLbl">Acabado</label>
+     <select id="mugFinish" class="mg-select"><option value="glossy">Cerámica brillante</option><option value="matte">Mate</option><option value="satin">Satinado</option><option value="glitter">Glitter (brillantina)</option><option value="metal">Metálico</option><option value="pearl">Perlado</option><option value="irid">Iridiscente (holográfico)</option><option value="marble">Mármol</option><option value="gradient">Degradado de colores</option></select>
+     <div class="mg-colors" id="mugColor2Row" hidden><label class="mg-sw" id="mugColor2L">Segundo color<input id="mugColor2" type="color" value="#7fb7ff"></label></div>
+     <label class="mg-tg" id="mugWhiteBaseRow">Diseño con base blanca (para tazas oscuras)<input type="checkbox" id="mugWhiteBase"></label>
+     <div id="mugHeatRow" hidden>
+      <div class="mg-heatbtns"><button type="button" id="mugHot">☕ Agregar agua caliente</button><button type="button" id="mugCold">❄️ Regresar a frío</button></div>
+      <label class="mg-sl">Revelar con calor<span id="mugHeatV">0%</span><input type="range" id="mugHeat" min="0" max="100" value="0"></label>
+     </div>
+     <p class="mg-note" id="mugModelNote"></p>
    </div>
    <div class="mg-box">
     <p class="mg-step"><b>2</b>Diseño</p>
@@ -2843,6 +2857,16 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
 #panel-mug .mg-calc .mg-note{grid-column:1/-1}
 #panel-mug .mg-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 #panel-mug .mg-scenes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.mg-chips button{background:#121a2e;border:1px solid var(--mg-line2);color:#dfe6f7;border-radius:10px;padding:7px 11px;font:600 12.5px system-ui;cursor:pointer}
+.mg-chips button.on{background:linear-gradient(90deg,#3fc3ee,#e66bc0);color:#0b1020;border-color:transparent}
+.mg-tabs button{padding:6px 10px}
+.mg-split{display:block;text-align:center;border:1px dashed var(--mg-line2);border-radius:10px;padding:9px;margin-top:6px;font-size:12.5px;color:#c6cfe4;cursor:pointer}
+.mg-swatches{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 4px}.mg-swatches button{width:20px;height:20px;border-radius:50%;border:1px solid #ffffff40;cursor:pointer;padding:0}
+.mg-heatbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.mg-heatbtns button{border:0;border-radius:10px;padding:9px 6px;font:700 12.5px system-ui;cursor:pointer;color:#fff;background:linear-gradient(90deg,#f07a12,#e6316f)}
+.mg-heatbtns button+button{background:linear-gradient(90deg,#1f47b8,#23a7c4)}
+#mugOz[hidden],#mugOzLbl[hidden],#mugFinish[hidden],#mugFinishLbl[hidden],#mugColorMode[hidden],#mugColorLbl[hidden],#mugCustomRow[hidden],#mugHeatRow[hidden],#mugSwatches[hidden],.mg-sw[hidden],.mg-tg[hidden],#mugColor2Row[hidden]{display:none!important}
 .mg-bgup{width:30px;height:30px;border-radius:50%;border:2px dashed var(--mg-line2);display:grid;place-items:center;cursor:pointer;color:var(--mg-acc);font-weight:700}
 .mg-bgadj{display:flex;gap:18px;flex-wrap:wrap;padding:8px 2px 0;font-size:12px;color:var(--mg-muted,#9aa6c0)}.mg-bgadj label{display:flex;align-items:center;gap:8px}.mg-bgadj input{width:140px}
 #panel-mug .mg-scenes button{width:30px;height:30px;border-radius:50%;border:2px solid var(--mg-line2);cursor:pointer;padding:0}
@@ -3700,6 +3724,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
        <div data-show="knock" class="sp-color-row"><label class="sp-lbl">Color a quitar</label><div class="sp-inline"><input type="color" id="spTarget" value="#000000"><button type="button" class="sp-mini" id="spPick">🎯 Tomar de la imagen</button></div></div>
        <label data-show="knock" class="sp-sl">Rango del color<span id="spRangeV">12%</span><input type="range" id="spRange" min="0" max="60" value="12"></label>
        <label data-show="knock" class="sp-sl">Transición en puntos<span id="spSoftV">22%</span><input type="range" id="spSoft" min="2" max="60" value="22"></label>
+       <div data-show="knock" class="sp-color-row"><label class="sp-lbl" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="spTarget2On"> Quitar también otro color (ej. el fondo)</label><div class="sp-inline"><input type="color" id="spTarget2" value="#ffffff"></div></div>
        <div data-show="fade"><label class="sp-lbl">Dirección</label><div class="sp-seg sp-seg5" id="spFadeDir"><button type="button" data-v="radial" title="Hacia los bordes">◎</button><button type="button" data-v="down" title="Hacia abajo">↓</button><button type="button" data-v="up" title="Hacia arriba">↑</button><button type="button" data-v="left" title="Hacia la izquierda">←</button><button type="button" data-v="right" title="Hacia la derecha">→</button></div></div>
        <label data-show="fade" class="sp-sl">Inicio del desvanecido<span id="spFadeV">45%</span><input type="range" id="spFade" min="0" max="90" value="45"></label>
        <label data-show="tone" class="sp-sl">Contraste<span id="spContrastV">100%</span><input type="range" id="spContrast" min="50" max="200" value="100"></label>
@@ -6903,11 +6928,30 @@ document.addEventListener("DOMContentLoaded", function(){
       /* Color limpio del punto: el píxel original ya trae mezclado el color de la prenda (o la sombra).
          Si el punto lleva ese color oscuro, en DTF se imprime con blanco debajo y se ve gris/plateado.
          Aquí se separa la mezcla: el punto lleva el color real y la tela pone lo oscuro. */
+      /* Color de los puntos en las orillas (como "descontaminar color" de Photoshop):
+         cada punto de transición toma el color del área sólida más cercana del diseño,
+         así no quedan puntos grises/plateados junto a lo que se quita, y nunca se aclara de más. */
+      function nearSolid(cov,w,h,R){
+        const N=w*h,near=new Int32Array(N).fill(-1),R2=R*R;
+        for(let i=0;i<N;i++)if(cov[i]>=.98)near[i]=i;
+        const dd=(i,q)=>{const x=i%w,y=(i/w)|0,qx=q%w,qy=(q/w)|0;return (x-qx)*(x-qx)+(y-qy)*(y-qy);};
+        const tryN=(i,j)=>{const q=near[j];if(q<0)return;if(near[i]<0||dd(i,q)<dd(i,near[i]))near[i]=q;};
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(cov[i]>=.98)continue;
+          if(x>0)tryN(i,i-1);if(y>0){tryN(i,i-w);if(x>0)tryN(i,i-w-1);if(x<w-1)tryN(i,i-w+1);}}
+        for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;if(cov[i]>=.98)continue;
+          if(x<w-1)tryN(i,i+1);if(y<h-1){tryN(i,i+w);if(x<w-1)tryN(i,i+w+1);if(x>0)tryN(i,i+w-1);}}
+        for(let i=0;i<N;i++)if(near[i]>=0&&near[i]!==i&&dd(i,near[i])>R2)near[i]=-1;
+        return near;
+      }
       function cleanInk(p,s,k,c,o){
-        const T=p.unmixT;if(!T||c>=.999){o[0]=s[k];o[1]=s[k+1];o[2]=s[k+2];return;}
-        let g=1/Math.max(c,.25);
-        for(let j=0;j<3;j++){const df=s[k+j]-T[j];if(df>0)g=Math.min(g,(255-T[j])/df);else if(df<0)g=Math.min(g,T[j]/-df);}
-        g=Math.max(1,g);for(let j=0;j<3;j++)o[j]=T[j]+(s[k+j]-T[j])*g;
+        const i=k>>2,q=p.near&&c<.98?p.near[i]:-1;
+        if(q>=0&&q!==i){const m=q*4;let T=p.target;
+          if(p.target2){const U=p.target2,e1=(s[k]-T[0])**2+(s[k+1]-T[1])**2+(s[k+2]-T[2])**2,e2=(s[k]-U[0])**2+(s[k+1]-U[1])**2+(s[k+2]-U[2])**2;if(e2<e1)T=U;}
+          // ¿Este píxel es una mezcla del color vecino con el color que se quita? Solo entonces toma el color vecino.
+          const a0=s[k]-T[0],a1=s[k+1]-T[1],a2=s[k+2]-T[2],b0=s[m]-T[0],b1=s[m+1]-T[1],b2=s[m+2]-T[2],bb=b0*b0+b1*b1+b2*b2;
+          if(bb>0){const t=(a0*b0+a1*b1+a2*b2)/bb,r0=a0-t*b0,r1=a1-t*b1,r2=a2-t*b2;
+            if(t>0&&t<=1.05&&r0*r0+r1*r1+r2*r2<22*22){o[0]=s[m];o[1]=s[m+1];o[2]=s[m+2];return;}}}
+        o[0]=s[k];o[1]=s[k+1];o[2]=s[k+2];
       }
       /* Quita pixeles sueltos y líneas de 1 px: el polvo DTF no los fija y salen como “dientes”. */
       function despeckle(out,w,h,k){
@@ -6921,7 +6965,7 @@ document.addEventListener("DOMContentLoaded", function(){
       }
       self.onmessage=function(e){
         const {id,w,h,buf,p}=e.data,s=new Uint8ClampedArray(buf),N=w*h,ic=[0,0,0];
-        if(p.clean!==false&&p.ink!=="ink")p.unmixT=p.mode==="knock"?p.target:(p.mode==="tone"&&p.invert)?[0,0,0]:null;
+        p.near=null;
         const cov=new Float32Array(N),OY=p.oy||0,GH=p.gh||h;let small=0;
         const tr=p.target[0],tg=p.target[1],tb=p.target[2];
         const ss=(a,b,x)=>{if(b<=a)return x>=a?1:0;const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -6933,6 +6977,7 @@ document.addEventListener("DOMContentLoaded", function(){
               if(p.mode==="knock"){
                 const d=Math.sqrt(.3*(r-tr)*(r-tr)+.59*(g-tg)*(g-tg)+.11*(b-tb)*(b-tb))/2.55;
                 c=a*ss(p.range,p.range+p.soft,d);
+                if(p.target2){const T2=p.target2,d2=Math.sqrt(.3*(r-T2[0])*(r-T2[0])+.59*(g-T2[1])*(g-T2[1])+.11*(b-T2[2])*(b-T2[2]))/2.55;c=Math.min(c,a*ss(8,22,d2));}
               }else if(p.mode==="tone"){
                 let L=(.2126*r+.7152*g+.0722*b)/255;L=Math.min(1,Math.max(0,(L-p.lo)/Math.max(.05,p.hi-p.lo)));
                 let t=p.invert?L:1-L;t=Math.min(1,Math.max(0,(t-.5)*p.contrast+.5));c=a*t;
@@ -6948,6 +6993,7 @@ document.addEventListener("DOMContentLoaded", function(){
           }
           if(y%256===0)self.postMessage({id,progress:.35*y/h});
         }
+        if(p.clean!==false&&p.ink!=="ink"&&p.mode==="knock")p.near=nearSolid(cov,w,h,Math.max(3,Math.round((p.screen==="fm"?Math.max(2,p.grain)*3:p.cell*1.5))));
         let prot=null;
         if(p.edge){/* Orillas duras (texto, logos): se conservan sólidas en lugar de volverse puntos. */
           const r=Math.max(1,Math.min(5,Math.round((p.screen==="fm"?Math.max(2,p.grain):p.cell)*.6))),mx=new Float32Array(N),mn=new Float32Array(N);
@@ -7049,7 +7095,7 @@ document.addEventListener("DOMContentLoaded", function(){
     const labels=[["spRange","spRangeV","%"],["spSoft","spSoftV","%"],["spFade","spFadeV","%"],["spContrast","spContrastV","%"],["spLpi","spLpiV",""],["spAngle","spAngleV","°"],["spMin","spMinV","%"],["spSolid","spSolidV","%"]];
     function syncLabels(){labels.forEach(([i,o,u])=>{$(o).textContent=$(i).value+u;});}
     labels.forEach(([i])=>$(i).addEventListener("input",()=>{syncLabels();changed();}));
-    ["spTarget","spInvert","spHard","spInk","spWidth"].forEach(i=>$(i).addEventListener("input",changed));
+    ["spTarget","spInvert","spHard","spInk","spWidth","spTarget2","spTarget2On"].forEach(i=>$(i).addEventListener("input",changed));
     $("spWidth").addEventListener("input",info);
     paintModes();syncLabels();
 
@@ -7089,16 +7135,24 @@ document.addEventListener("DOMContentLoaded", function(){
       const bw=Math.max(2,Math.round(Math.min(W,H)*.02)),pts=[];
       for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){if(x>=bw&&x<W-bw&&y>=bw&&y<H-bw)continue;const k=(y*W+x)*4;if(d[k+3]>200)pts.push([d[k],d[k+1],d[k+2]]);}
       let bg=null;
-      if(pts.length>20&&!hasAlpha){const m=[0,1,2].map(j=>pts.reduce((s,p)=>s+p[j],0)/pts.length);
-        const near=pts.filter(p=>Math.hypot(p[0]-m[0],p[1]-m[1],p[2]-m[2])<34).length/pts.length;if(near>.85)bg=m.map(v=>Math.round(v));}
+      if(pts.length>20&&!hasAlpha){const bins={};pts.forEach(p=>{const q=(p[0]>>4)+"_"+(p[1]>>4)+"_"+(p[2]>>4);(bins[q]=bins[q]||[]).push(p);});
+        const top=Object.values(bins).sort((a,b)=>b.length-a.length)[0],m=[0,1,2].map(j=>top.reduce((s,p)=>s+p[j],0)/top.length);
+        const near=pts.filter(p=>Math.hypot(p[0]-m[0],p[1]-m[1],p[2]-m[2])<34).length/pts.length;if(near>.6)bg=m.map(v=>Math.round(v));}
       const toHex=c=>"#"+c.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,"0")).join("");
       const gHex=garment==="black"?"#000000":garment==="white"?"#ffffff":$("spBgColor").value,view=garment==="black"?"#111111":gHex;
       // 3) Qué se quita: el fondo si es de un solo color; si no, el color de la playera
-      let target=gHex,why;
-      if(bg){target=toHex(bg);why="Quitamos el <b>fondo</b> ("+target+") y sus orillas se vuelven puntos.";}
-      else why="Quitamos el <b>"+(garment==="black"?"negro":garment==="white"?"blanco":"color de la playera")+"</b> del diseño para que se vea la tela, y las transiciones se vuelven puntos.";
-      st.mode="knock";paintModes();$("spTarget").value=target;
-      $("spRange").value=garment==="white"?8:10;$("spSoft").value=garment==="white"?18:20;
+      // Fondo de un solo color: primero se recorta (solo lo conectado con la orilla) y luego se aplica el semitono.
+      if(bg&&!autoRun.cut){autoRun.cut=true;status("Quitando el fondo de la imagen…");
+        cutBackground(bg,ok=>{autoRun(garment);autoRun.cut=false;if(ok)status("Fondo quitado. Generando semitono…");});return;}
+      // Se quita el color de la playera y, si la imagen tiene fondo de un solo color distinto, también el fondo.
+      const gRGB=hex(gHex),gName=garment==="black"?"negro":garment==="white"?"blanco":"color de la playera";
+      const bgDiff=bg&&Math.hypot(bg[0]-gRGB[0],bg[1]-gRGB[1],bg[2]-gRGB[2])>60;
+      let why="Quitamos el <b>"+gName+"</b> del diseño para que se vea la tela";
+      st.mode="knock";paintModes();$("spTarget").value=gHex;
+      if(bgDiff){$("spTarget2").value=toHex(bg);$("spTarget2On").checked=true;why+=" y también el <b>fondo</b> de la imagen";}else $("spTarget2On").checked=false;
+      if(bg&&!bgDiff)why+=" (que es el mismo color del fondo)";
+      why+="; las transiciones se vuelven puntos.";
+      $("spRange").value=garment==="black"?18:garment==="white"?8:12;$("spSoft").value=garment==="black"?22:garment==="white"?16:20;
       $("spKeepAlpha").checked=hasAlpha||!alphaFixed&&$("spKeepAlpha").checked;
       st.lev=[0,1];syncLev();$("spContrast").value=100;$("spInvert").checked=false;
       st.screen="am";paintScr();scrUI();st.shape="round";document.querySelectorAll("#spShape button").forEach(b=>b.classList.toggle("on",b.dataset.v==="round"));
@@ -7112,6 +7166,32 @@ document.addEventListener("DOMContentLoaded", function(){
         ' <button type="button" class="sp-auto-redo" style="background:none;border:0;color:#3fc3ee;font:600 12px inherit;padding:0;cursor:pointer;text-decoration:underline">Cambiar color de playera</button>';
       nt.querySelector(".sp-auto-redo").onclick=askGarment;
       run();
+    }
+    /* Quita el fondo de un solo color conectado con la orilla (como la varita mágica de Photoshop).
+       El blanco de la cara, los ojos o la ropa NO se toca porque no está conectado con la orilla. */
+    function cutBackground(bg,done){
+      const W=origImg.naturalWidth,H=origImg.naturalHeight,c=document.createElement("canvas");c.width=W;c.height=H;
+      const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(origImg,0,0);const im=x.getImageData(0,0,W,H),d=im.data,N=W*H;
+      const dist=i=>{const k=i*4;return Math.hypot(d[k]-bg[0],d[k+1]-bg[1],d[k+2]-bg[2]);};
+      const T1=38,T2=95,mask=new Uint8Array(N),stack=new Int32Array(N);let sp=0;
+      const push=i=>{if(!mask[i]&&dist(i)<T1){mask[i]=1;stack[sp++]=i;}};
+      for(let xx=0;xx<W;xx++){push(xx);push((H-1)*W+xx);}for(let yy=0;yy<H;yy++){push(yy*W);push(yy*W+W-1);}
+      while(sp){const i=stack[--sp],xx=i%W;if(xx>0)push(i-1);if(xx<W-1)push(i+1);if(i>=W)push(i-W);if(i<N-W)push(i+W);}
+      // Huecos de fondo encerrados (entre la trenza y el cuerpo, etc.): solo si son del mismo color exacto y grandes.
+      const minA=Math.max(400,Math.round(N*.0004)),seen=new Uint8Array(N);
+      for(let i0=0;i0<N;i0++){if(mask[i0]||seen[i0]||dist(i0)>=14)continue;
+        let n=0,sp2=0;stack[sp2++]=i0;seen[i0]=1;const reg=[];
+        let x0=W,x1=0,y0=H,y1=0;
+        while(sp2){const i=stack[--sp2];reg.push(i);n++;const xx=i%W,yy=(i/W)|0;if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;
+          for(const j of [xx>0?i-1:-1,xx<W-1?i+1:-1,i>=W?i-W:-1,i<N-W?i+W:-1])if(j>=0&&!seen[j]&&!mask[j]&&dist(j)<T1){seen[j]=1;stack[sp2++]=j;}}
+        const bw=x1-x0+1,bh=y1-y0+1,thin=Math.max(bw,bh)/Math.max(1,Math.min(bw,bh))>=2.5||n<bw*bh*.35;
+        if(n>=minA||(n>=120&&thin))for(const i of reg)mask[i]=1;}
+      for(let i=0;i<N;i++){if(mask[i]){d[i*4+3]=0;continue;}
+        const xx=i%W;if(!((xx>0&&mask[i-1])||(xx<W-1&&mask[i+1])||(i>=W&&mask[i-W])||(i<N-W&&mask[i+W])))continue;
+        const e=dist(i);if(e>=T2)continue;const a=Math.max(.3,(e-T1)/(T2-T1)),k=i*4;
+        for(let j=0;j<3;j++)d[k+j]=Math.max(0,Math.min(255,Math.round(bg[j]+(d[k+j]-bg[j])/a)));d[k+3]=Math.round(a*255);}
+      x.putImageData(im,0,0);
+      c.toBlob(b=>{if(!b){done(false);return;}load(new File([b],(fileName||"diseno")+"_sin_fondo.png",{type:"image/png"}),{cutout:true,after:()=>done(true)});},"image/png");
     }
     function askGarment(){
       const nt=$("spAutoNote");nt.hidden=false;
@@ -7199,6 +7279,7 @@ document.addEventListener("DOMContentLoaded", function(){
         if(opts&&opts.cutout){alphaFixed=false;$("spKeepAlpha").checked=true;$("spAlphaDiag").hidden=false;$("spAlphaDiag").innerHTML="<b>Fondo quitado:</b> el semitono se aplica solo al diseño y el fondo queda transparente en el PNG.";}
         buildWork();
         st.show="orig";draw();fit();info();
+        if(opts&&opts.after){setTimeout(opts.after,0);return;}
         if(src.width*src.height<=AUTO_PX)run();else if(fz>=1)status((af?"Corregimos transparencias raras de tu foto (típico de imágenes mejoradas con IA). ":"")+"Trabajamos a 300 DPI. Presiona «✨ Automático DTF» o ajusta y presiona «Aplicar semitono».");
       };
       img.onerror=()=>{URL.revokeObjectURL(url);status("No se pudo abrir la imagen.");};
@@ -7232,7 +7313,7 @@ document.addEventListener("DOMContentLoaded", function(){
     /* ---------- parámetros e información de impresión ---------- */
     function params(wo){
       const w=wo||src.width,inches=Math.max(.5,Number($("spWidth").value)||28)/2.54,lpi=Number($("spLpi").value);
-      return {mode:st.mode,shape:st.shape,fadeDir:st.fadeDir,ink:st.ink,inkColor:hex($("spInk").value),target:hex($("spTarget").value),
+      return {mode:st.mode,shape:st.shape,fadeDir:st.fadeDir,ink:st.ink,inkColor:hex($("spInk").value),target:hex($("spTarget").value),target2:$("spTarget2On").checked?hex($("spTarget2").value):null,
         range:Number($("spRange").value),soft:Number($("spSoft").value),fade:Number($("spFade").value)/100,
         contrast:Number($("spContrast").value)/100,invert:$("spInvert").checked,angle:Number($("spAngle").value),
         cell:Math.max(2,Math.min(300,w/(inches*lpi))),min:Number($("spMin").value)/100,solid:Number($("spSolid").value)/100,hard:$("spHard").checked,
@@ -9374,26 +9455,43 @@ const mugScenes={"natural":"taza-escena-natural.webp"};
 "use strict";
 const $=id=>document.getElementById(id);
 if(!$('mugPreview'))return;
-const MODELS={
- classic11:{name:'Clásica 11 oz',d:8.2,h:9.6,pw:23,ph:9,note:'Taza estándar de 11 oz: 8.2 cm de diámetro × 9.6 cm de alto. Área de impresión envolvente 23 × 9 cm.'},
- classic15:{name:'Clásica 15 oz',d:8.7,h:11.8,pw:24.5,ph:10,note:'Taza de 15 oz: 8.7 cm de diámetro × 11.8 cm de alto. Área de impresión envolvente 24.5 × 10 cm.'},
- magic:{name:'Mágica 11 oz',d:8.2,h:9.6,pw:23,ph:9,magic:true,note:'Negra en frío; el diseño aparece con el calor. Usa el control para simular el efecto.'},
- colored:{name:'Interior y asa de color',d:8.2,h:9.6,pw:23,ph:9,colored:true,note:'Interior, borde y asa del color que elijas. Área de impresión envolvente 23 × 9 cm.'},
- latte12:{name:'Latte 12 oz',d:8.6,db:6.4,h:12,pw:21,ph:10,note:'Taza cónica: la plantilla real es curva (abanico). Esta plantilla recta es de referencia; confirma con tu proveedor.'},
- latte17:{name:'Latte 17 oz',d:9.4,db:6.8,h:14.4,pw:23,ph:12,note:'Taza cónica: la plantilla real es curva (abanico). Esta plantilla recta es de referencia; confirma con tu proveedor.'},
- espresso:{name:'Pocillo 6 oz',d:6.4,h:6.3,pw:16,ph:5.5,small:true,note:'Pocillo espresso: 6.4 cm de diámetro × 6.3 cm de alto. Área de impresión 16 × 5.5 cm.'},
- glass:{name:'Vidrio esmerilado',d:8.2,h:9.6,pw:23,ph:9,glass:true,note:'Vidrio esmerilado: los colores se ven más translúcidos que en cerámica.'},
- enamel:{name:'Peltre 12 oz',d:8.6,h:8.2,pw:20,ph:7.4,enamel:true,note:'Taza de peltre con borde azul. Área de impresión aproximada 20 × 7.4 cm.'},
- metal:{name:'Acero 12 oz',d:8.4,h:9.6,pw:20,ph:8.5,metal:true,note:'Acero con recubrimiento para sublimar. Área de impresión aproximada 20 × 8.5 cm.'},
- custom:{name:'Personalizada',custom:true,note:'Medidas personalizadas: el diámetro de la taza se calcula a partir del ancho de impresión.'}
+/* Capacidades: [diámetro cm, alto cm, alto de impresión cm, (ancho de impresión fijo)] — medidas típicas de sublimación */
+const OZ={2:[4.6,5,3.8],3:[5,5.5,4.3],4:[5.5,6,4.8],5:[6,6.2,5],6:[6.4,6.3,5.5,16],8:[7.3,8,7],9:[7.6,8.6,7.6],10:[7.9,9,8.2],11:[8.2,9.6,9,23],12:[8.4,10.2,9.2],13:[8.5,10.6,9.5],14:[8.6,11,9.8],15:[8.7,11.8,10,24.5],16:[9,12,10.4],17:[9.3,12.4,10.8],18:[9.5,12.8,11.2],20:[9.8,13.5,11.8],22:[10,14.2,12.4],24:[10.4,14.6,12.8],30:[10.8,16.5,14.5]};
+/* Modelos (familias). Para agregar uno nuevo basta una línea: capacidades, forma (top/bot = boca/base, wide/tall) y asa. */
+const CONIC_NOTE='Taza cónica: la plantilla real es curva (abanico). Esta plantilla recta es de referencia; confirma con tu proveedor.';
+const FAM={
+ classic:{name:'Clásica recta',oz:[3,4,5,6,8,9,10,11,12,13,14,15,16,17,18,20,22,24,30],def:11},
+ conic:{name:'Cónica',oz:[8,10,11,12,14,16,17,20],def:12,top:1.08,bot:.8,note:CONIC_NOTE},
+ latte:{name:'Latte (cónica alta)',oz:[10,12,14,16,17,20,22],def:12,top:1.06,bot:.76,tall:1.1,note:CONIC_NOTE},
+ espresso:{name:'Espresso / pocillo',oz:[2,3,4,5,6],def:3,small:true},
+ cappuccino:{name:'Capuchino (ancha y baja)',oz:[6,8,10,12],def:8,wide:1.28,tall:.74,top:1.04,bot:.82,note:CONIC_NOTE},
+ jumbo:{name:'Jumbo',oz:[16,17,18,20,22,24,30],def:20,wide:1.04},
+ heart:{name:'Asa de corazón',oz:[10,11,12,15],def:11,handle:'heart'},
+ magic:{name:'Mágica (cambia con calor)',oz:[11,12,15],def:11,magic:true,note:'Oscura en frío; el diseño aparece con el calor. Prueba «Agregar agua caliente».'},
+ beer:{name:'Tarro cervecero',oz:[12,14,16,20,22,24],def:16,glass:true,handle:'beer',wide:1.06,note:'Tarro de vidrio para sublimar.'},
+ glass:{name:'Vidrio esmerilado',oz:[11,12,15],def:11,glass:true,note:'Vidrio esmerilado: los colores se ven más translúcidos que en cerámica.'},
+ enamel:{name:'Peltre (campismo)',oz:[8,10,12,14],def:12,enamel:true,wide:1.05,tall:.85,note:'Taza de peltre con borde azul. Área aproximada.'},
+ metal:{name:'Acero inoxidable',oz:[10,11,12,14,15],def:12,metal:true,note:'Acero con recubrimiento para sublimar. Área aproximada.'},
+ halfheart:{name:'Pareja · asa de medio corazón',oz:[11,12,15],def:11,handle:'half',note:'Junta dos de estas tazas y sus asas forman un corazón. Usa «Tazas en la escena» → Pareja corazón.'},
+ custom:{name:'Medidas personalizadas',custom:true,note:'Escribe el alto, los diámetros y el área de impresión de tu taza.'}
 };
+/* Cada taza de la escena guarda sus propios ajustes en ui; V/C leen de la taza en construcción o del formulario. */
+let cur=null;
+const V=id=>{const u=cur&&cur.ui;return u&&(id in u)?u[id]:$(id).value;};
+const C=id=>{const u=cur&&cur.ui;return u&&((id+'?') in u)?u[id+'?']:$(id).checked;};
 const st={scene:'studio',view:'right',angle:0,targetAngle:null,tilt:12,auto:false,pic:null,picName:''};
 let T=null,renderer,scene,camera,mugGroup,decalMat,artTex,shadowMat,aoMesh,needs=true,lights={},bgCache={};
-const art=document.createElement('canvas');
+let art=document.createElement('canvas');
+st.cups=[{ui:{},pic:null,picName:'',art,x:0,rot:0,s:1}];st.active=0;
+const active=()=>st.cups[st.active];
 
 function model(){
- const m=Object.assign({},MODELS[$('mugSize').value]||MODELS.classic11);
- if(m.custom){m.pw=+$('mugW').value||20;m.ph=+$('mugH').value||9;m.d=Math.max(4,m.pw/0.78/Math.PI);m.h=m.ph+0.6;}
+ const k=V('mugSize'),F=FAM[k]||FAM.classic,m=Object.assign({},F);m.key=k;
+ if(F.custom){m.h=+V('mugCH')||9.6;m.d=+V('mugCD')||8.2;m.db=+V('mugCDB')||m.d;m.pw=+V('mugW')||20;m.ph=Math.min(+V('mugH')||9,m.h-.3);m.oz=0;m.small=m.d<7;}
+ else{let oz=+V('mugOz');if(F.oz.indexOf(oz)<0)oz=F.def;const t=OZ[oz],d=t[0]*(F.wide||1);m.oz=oz;
+  m.h=+(t[1]*(F.tall||1)).toFixed(2);m.d=+(d*(F.top||1)).toFixed(2);m.db=+(d*(F.bot||1)).toFixed(2);
+  const dav=(m.d+m.db)/2;m.pw=t[3]&&!F.top&&!F.wide?t[3]:+(Math.PI*dav*(dav<7?.82:.893)).toFixed(1);
+  m.ph=+(t[2]*(F.tall||1)).toFixed(1);if(m.ph>m.h-.5)m.ph=+(m.h-.6).toFixed(1);m.small=F.small||t[0]<7;}
  m.db=m.db||m.d;m.cov=Math.min(Math.PI*2*0.94,m.pw/(Math.PI*(m.d+m.db)/2)*Math.PI*2);
  return m;
 }
@@ -9403,16 +9501,16 @@ function sideU(){const m=model();return (Math.PI/2)/m.cov;}
 /* ---------- arte 2D (fuente única para 3D, plantilla y PNG) ---------- */
 function drawArt(c,w,h){
  const x=c.getContext('2d');x.clearRect(0,0,w,h);
- if(!$('mugBgNone').checked){x.fillStyle=$('mugBg').value;x.fillRect(0,0,w,h);}
- const lay=$('mugLayout').value,su=sideU(),margin=h*.035;
+ if(!C('mugBgNone')){x.fillStyle=V('mugBg');x.fillRect(0,0,w,h);}
+ const lay=V('mugLayout'),su=sideU(),margin=h*.035;
  let centers=lay==='both'?[.5-su,.5+su]:lay==='right'?[.5+su]:lay==='left'?[.5-su]:[.5];
- const scale=+$('mugScale').value/100,ox=+$('mugX').value/100,oy=+$('mugY').value/100,rot=+$('mugRot').value*Math.PI/180;
- const pic=st.pic,txt=$('mugText').value.trim(),fam=$('mugFontFam').value,pos=$('mugTextPos').value;
+ const scale=+V('mugScale')/100,ox=+V('mugX')/100,oy=+V('mugY')/100,rot=+V('mugRot')*Math.PI/180;
+ const pic=cur?cur.pic:st.pic,txt=V('mugText').trim(),fam=V('mugFontFam'),pos=V('mugTextPos');
  const keepIn=(cx,half)=>Math.max(half+margin,Math.min(w-half-margin,cx));
  // Texto primero: reserva su espacio para que no se encime con la imagen
  let fs=0,band=0;
  if(txt){
-  fs=h*(+$('mugFont').value)/300;x.font='700 '+fs+'px '+fam;
+  fs=h*(+V('mugFont'))/300;x.font='700 '+fs+'px '+fam;
   const slot=lay==='both'||lay==='right'||lay==='left'?Math.min(w*.42,2*Math.min(...centers.map(u=>Math.max(u,1-u)))*w):w*.9;
   const maxW=Math.min(w*.9,slot)-margin*2,mw=x.measureText(txt).width;if(mw>maxW){fs*=maxW/mw;x.font='700 '+fs+'px '+fam;}
   if(pos!=='middle')band=fs*1.25+margin;
@@ -9447,8 +9545,8 @@ function drawArt(c,w,h){
   x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
   const tc=lay==='pattern'||lay==='wrap'||lay==='center'?[.5]:centers;
   tc.forEach(u=>{const tw=x.measureText(txt).width;const tx=keepIn(u*w+(lay==='pattern'?0:ox*w/4),tw/2);
-   if($('mugStrokeOn').checked){x.strokeStyle=$('mugStroke').value;x.lineWidth=Math.max(2,fs*.14);x.strokeText(txt,tx,ty);}
-   x.fillStyle=$('mugTextColor').value;x.fillText(txt,tx,ty);});
+   if(C('mugStrokeOn')){x.strokeStyle=V('mugStroke');x.lineWidth=Math.max(2,fs*.14);x.strokeText(txt,tx,ty);}
+   x.fillStyle=V('mugTextColor');x.fillText(txt,tx,ty);});
  }
 }
 function composeArt(){const [pw,ph]=printSize();art.width=2048;art.height=Math.round(2048*ph/pw);drawArt(art,art.width,art.height);}
@@ -9550,40 +9648,141 @@ function mat(m){
  if(m.enamel)Object.assign(o,{color:0xf8f8f6,roughness:.34,clearcoat:.25,clearcoatRoughness:.5});
  return new T.MeshPhysicalMaterial(o);
 }
-function buildMug(){
- const m=model();if(mugGroup){scene.remove(mugGroup);mugGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==decalMat)o.material.dispose();});}
- mugGroup=new T.Group();
+/* Acabados: cada uno con su propio brillo, reflejo y textura */
+const TEXC={};
+function noiseTex(kind){if(TEXC[kind])return TEXC[kind];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),im=x.createImageData(256,256),d=im.data;
+ for(let i=0;i<d.length;i+=4){let v;if(kind==='glitter'){const r=Math.random();v=r>.96?255:r>.82?240:195+Math.random()*40;}else{v=Math.random()>.94?40:200+Math.random()*55;}d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}
+ x.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(10,5);if(kind==='glitter')t.colorSpace=T.SRGBColorSpace;TEXC[kind]=t;return t;}
+function marbleTex(base,vein){const key='m'+base+vein;if(TEXC[key])return TEXC[key];const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle=base;x.fillRect(0,0,W,H);let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+ for(let k=0;k<26;k++){let px=rnd()*W,py=rnd()*H,a=rnd()*Math.PI;x.beginPath();x.moveTo(px,py);for(let s=0;s<40;s++){a+=(rnd()-.5)*.7;px+=Math.cos(a)*18;py+=Math.sin(a)*9;x.lineTo(px,py);}
+  x.strokeStyle=vein;x.globalAlpha=.12+rnd()*.35;x.lineWidth=.6+rnd()*(k<5?3:1.4);x.stroke();}
+ x.globalAlpha=1;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;TEXC[key]=t;return t;}
+function gradTex(top,bot){const key='g'+top+bot;if(TEXC[key])return TEXC[key];const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
+ g.addColorStop(0,top);g.addColorStop(.25,top);g.addColorStop(.92,bot);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,4,256);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;TEXC[key]=t;return t;}
+function finishMat(col,fin,col2){
+ const o={color:col,roughness:.28,metalness:0,clearcoat:.7,clearcoatRoughness:.1};
+ if(fin==='matte')Object.assign(o,{roughness:.88,clearcoat:0});
+ else if(fin==='satin')Object.assign(o,{roughness:.55,clearcoat:.25,clearcoatRoughness:.45});
+ else if(fin==='glitter')Object.assign(o,{roughness:.38,metalness:.55,clearcoat:.8,clearcoatRoughness:.15,map:noiseTex('glitter'),roughnessMap:noiseTex('glitterR')});
+ else if(fin==='metal')Object.assign(o,{roughness:.2,metalness:1,clearcoat:.5,clearcoatRoughness:.1});
+ else if(fin==='pearl')Object.assign(o,{roughness:.3,clearcoat:1,clearcoatRoughness:.08,sheen:1,sheenRoughness:.35,sheenColor:new T.Color(0xffe4f2),iridescence:.35,iridescenceIOR:1.3});
+ else if(fin==='irid')Object.assign(o,{roughness:.16,metalness:.65,clearcoat:1,clearcoatRoughness:.05,iridescence:1,iridescenceIOR:1.8,iridescenceThicknessRange:[150,900]});
+ else if(fin==='marble')Object.assign(o,{color:0xffffff,map:marbleTex(col,col2||'#8a8f98'),roughness:.2,clearcoat:1,clearcoatRoughness:.05});
+ else if(fin==='gradient')Object.assign(o,{color:0xffffff,map:gradTex(col,col2||'#7fb7ff')});
+ return new T.MeshPhysicalMaterial(o);
+}
+/* Taza mágica: el color frío desaparece de abajo hacia arriba, como cuando se sirve agua caliente */
+function paintHeat(c,k){const h=c.heat;if(!h)return;const m=h.m,H=m.h,yf=-.3+k*(H+.6);
+ const draw=(cv,v0,soft,cold)=>{const x=cv.getContext('2d'),g=x.createLinearGradient(0,0,0,256),p=Math.min(1,Math.max(0,1-v0));
+  g.addColorStop(0,cold);g.addColorStop(Math.max(0,p-soft),cold);g.addColorStop(Math.min(1,p+soft),'#ffffff');g.addColorStop(1,'#ffffff');x.fillStyle=g;x.fillRect(0,0,4,256);};
+ const vb=yf<.32?(Math.max(0,yf)/.32)*4/20:(4+Math.min(16,(yf-.32)/(H-.57)*16))/20;
+ draw(h.bc,vb,.05,h.cold);draw(h.dc,(yf-h.yb)/h.ph,.07,'#000000');h.bt.needsUpdate=true;h.dt.needsUpdate=true;needs=true;}
+function mkTex(cv){const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
+function ensureGL(c){if(c.tex)return;c.tex=mkTex(c.art);c.texW=c.art.width;c.texH=c.art.height;
+ c.decal=new T.MeshPhysicalMaterial({map:c.tex,transparent:true,roughness:.5,clearcoat:.1,clearcoatRoughness:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+ /* Tinta de sublimación sobre tazas de color: se multiplica con el color de la taza (el blanco del diseño no lleva tinta) */
+ c.artW=document.createElement('canvas');c.texM=null;
+ c.decalMul=new T.MeshBasicMaterial({transparent:true,blending:T.MultiplyBlending,premultipliedAlpha:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,toneMapped:false});
+ refreshTex(c);}
+/* Si cambia el tamaño del área de impresión la textura se rehace (WebGL no permite cambiarle el tamaño) */
+function refreshTex(c){if(!c.tex)return;
+ if(c.texW!==c.art.width||c.texH!==c.art.height){c.tex.dispose();c.tex=mkTex(c.art);c.decal.map=c.tex;c.decal.needsUpdate=true;if(c===active())artTex=c.tex;}
+ c.texW=c.art.width;c.texH=c.art.height;c.tex.needsUpdate=true;
+ const w=c.artW,sz=w.width!==c.art.width||w.height!==c.art.height;if(sz){w.width=c.art.width;w.height=c.art.height;}
+ const x=w.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w.width,w.height);x.drawImage(c.art,0,0);
+ if(!c.texM||sz){if(c.texM)c.texM.dispose();c.texM=mkTex(w);c.decalMul.map=c.texM;c.decalMul.needsUpdate=true;}c.texM.needsUpdate=true;needs=true;}
+function handleCurve(m,R,H){
+ const s=m.small?.72:(m.h>11?1.12:1);
+ if(m.handle==='beer'){const pts=[[-.35,H*.86],[1.7,H*.9],[3.4,H*.78],[3.7,H*.5],[3.4,H*.22],[1.7,H*.12],[-.35,H*.16]].map(([dx,y])=>new T.Vector3(R(y)+dx,y,0));return {curve:new T.CatmullRomCurve3(pts),r:.62,z:1.3,ext:3.7};}
+ if(m.handle==='heart'||m.handle==='half'){
+  const sc=(H*(m.handle==='half'?.6:.5))/30,hp=t=>[16*Math.pow(Math.sin(t),3),13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)],yc=H*.55,pts=[];
+  if(m.handle==='heart'){for(let i=0;i<48;i++){const [hx,hy]=hp(i/48*Math.PI*2),y=yc+hy*sc;pts.push(new T.Vector3(R(y)-.3+(hx+16)*sc,y,0));}
+   return {curve:new T.CatmullRomCurve3(pts,true),r:.4*s,z:1.4,ext:32*sc};}
+  // Medio corazón: el lado recto queda hacia afuera; dos tazas juntas forman un corazón completo
+  for(let i=0;i<=30;i++){const [hx,hy]=hp(Math.PI+i/30*Math.PI),y=yc+hy*sc;pts.push(new T.Vector3(R(y)-.3+(hx+16)*sc,y,0));}
+  const yt=yc+5*sc,yb=yc-17*sc;for(let i=1;i<8;i++){const y=yt+(yb-yt)*i/8;pts.push(new T.Vector3(R(yc)-.3+16*sc,y,0));}
+  return {curve:new T.CatmullRomCurve3(pts,true),r:.36*s,z:1.4,ext:16*sc-.3};}
+ const yT=H*.8,yB=H*.27,ext=3.15*s;
+ const pts=[[-.35,yT],[1.3*s,yT+.25*s],[ext*.82,yT-.3*s],[ext,(yT+yB)/2+.35*s],[ext*.9,yB+.45*s],[1.4*s,yB-.15*s],[-.35,yB]].map(([dx,y])=>new T.Vector3(R(y)+dx,y,0));
+ return {curve:new T.CatmullRomCurve3(pts),r:(m.metal||m.enamel?.32:.5)*s,z:m.metal||m.enamel?2.2:1.45,ext};
+}
+function buildCup(c){
+ ensureGL(c);const m=model(),g=new T.Group(),dm=c.decal;
  const Rt=m.d/2,Rb=m.db/2,H=m.h,t=m.small?.38:(m.metal||m.enamel?.18:.42),R=y=>Rb+(Rt-Rb)*y/H;
- const body=mat(m);
- if(m.magic){const k=(+$('mugHeat').value)/100;body.color.setRGB(.035+.9*k,.035+.9*k,.04+.9*k);body.roughness=.22-.06*k;}
- const outer=[new T.Vector2(0,.08),new T.Vector2(Rb-.45,0),new T.Vector2(Rb-.16,.03),new T.Vector2(Rb-.04,.14),new T.Vector2(R(.32),.32),new T.Vector2(R(.5),.5),new T.Vector2(R(H/2),H/2),new T.Vector2(R(H-.5),H-.5),new T.Vector2(R(H-.25),H-.25)];
+ const special=m.glass||m.metal||m.enamel,mode=V('mugColorMode'),fin=special?null:V('mugFinish'),c2=V('mugColor2'),WH='#f7f7f5';
+ const bodyC=(mode==='full'||mode==='custom')?V('mugBody'):WH,handleC=(mode==='accent'||mode==='custom')?V('mugHandle'):bodyC,innerC=mode==='accent'?V('mugHandle'):mode==='custom'?V('mugInner'):bodyC;
+ const coldC=(mode==='full'||mode==='custom')?V('mugBody'):'#161618',dark='#161618';
+ let body;
+ if(special)body=mat(m);else if(m.magic)body=finishMat('#ffffff',fin==='matte'?'matte':'glossy');else body=finishMat(bodyC,fin,c2);
+ const outer=[new T.Vector2(0,.08),new T.Vector2(Rb-.45,0),new T.Vector2(Rb-.16,.03),new T.Vector2(Rb-.04,.14)];
+ for(let i=0;i<=16;i++){const y=.32+(H-.57)*i/16;outer.push(new T.Vector2(R(y),y));}
  const outerMesh=new T.Mesh(new T.LatheGeometry(outer,160),body);
  const ri=t,rim=[];const top=H-.25,rc=R(top)-t/2;
  for(let i=0;i<=14;i++){const a=i/14*Math.PI;rim.push(new T.Vector2(rc+t/2*Math.cos(a),top+t/2*Math.sin(a)));}
  const fl=m.small?.5:.7;
  rim.push(new T.Vector2(R(top)-ri,top-.3),new T.Vector2(R(H/2)-ri,H/2),new T.Vector2(R(fl+.35)-ri,fl+.35),new T.Vector2(R(fl+.35)-ri-.25,fl+.06),new T.Vector2(R(fl)-ri-.6,fl),new T.Vector2(0,fl));
- let innerMat=body;
- if(m.colored){innerMat=new T.MeshPhysicalMaterial({color:$('mugHandle').value,roughness:.16,clearcoat:1,clearcoatRoughness:.05});}
- else if(m.magic){innerMat=new T.MeshPhysicalMaterial({color:0x111216,roughness:.18,clearcoat:1});}
+ let innerMat;
+ if(special)innerMat=body;else if(m.magic)innerMat=finishMat(mode==='accent'||mode==='custom'?innerC:dark,'glossy');
+ else innerMat=(innerC===bodyC&&!body.map)?body:finishMat(innerC,'glossy');
  const innerMesh=new T.Mesh(new T.LatheGeometry(rim,160),innerMat);
- mugGroup.add(outerMesh,innerMesh);
- if(m.enamel){const ring=new T.Mesh(new T.TorusGeometry(rc,t/2+.06,16,160),new T.MeshPhysicalMaterial({color:0x1f3f8f,roughness:.15,clearcoat:1}));ring.rotation.x=Math.PI/2;ring.position.y=top;mugGroup.add(ring);}
+ g.add(outerMesh,innerMesh);
+ if(m.enamel){const ring=new T.Mesh(new T.TorusGeometry(rc,t/2+.06,16,160),new T.MeshPhysicalMaterial({color:0x1f3f8f,roughness:.15,clearcoat:1}));ring.rotation.x=Math.PI/2;ring.position.y=top;g.add(ring);}
  // Asa
- const s=m.small?.72:(m.h>11?1.12:1),yT=H*.8,yB=H*.27,ext=3.15*s;
- const pts=[[-.35,yT],[1.3*s,yT+.25*s],[ext*.82,yT-.3*s],[ext,(yT+yB)/2+.35*s],[ext*.9,yB+.45*s],[1.4*s,yB-.15*s],[-.35,yB]].map(([dx,y])=>new T.Vector3(R(y)+dx,y,0));
- const handleMat=m.colored?innerMat:(m.magic?new T.MeshPhysicalMaterial({color:0x111216,roughness:.18,clearcoat:1}):body);
- const hg=new T.TubeGeometry(new T.CatmullRomCurve3(pts),120,(m.metal||m.enamel?.32:.5)*s,24,false);
- const handle=new T.Mesh(hg,handleMat);handle.scale.z=m.metal||m.enamel?2.2:1.45;mugGroup.add(handle);
+ const hc=handleCurve(m,R,H);
+ let handleMat;
+ if(special)handleMat=body;else if(m.magic)handleMat=finishMat(mode==='accent'||mode==='custom'?handleC:dark,'glossy');
+ else handleMat=(handleC===bodyC&&!body.map)?body:finishMat(handleC,body.map?'glossy':fin,c2);
+ const hg=new T.TubeGeometry(hc.curve,140,hc.r,24,!!hc.curve.closed);
+ const handle=new T.Mesh(hg,handleMat);handle.scale.z=hc.z;g.add(handle);
  // Calcomanía (diseño)
  const yb=(H-m.ph)/2,ye=yb+m.ph,off=m.glass?.006:.012;
  const dg=new T.CylinderGeometry(R(ye)+off,R(yb)+off,m.ph,220,1,true,Math.PI*1.5-m.cov/2,m.cov);
- decalMat.opacity=m.magic?(+$('mugHeat').value)/100:1;
- decalMat.roughness=m.metal?.3:.16;decalMat.metalness=0;
- if(!m.magic&&!m.glass&&!m.metal){decalMat.color.copy(body.color);decalMat.roughness=body.roughness;decalMat.clearcoat=body.clearcoat;decalMat.clearcoatRoughness=body.clearcoatRoughness;}else{decalMat.color.set(0xffffff);decalMat.clearcoat=.1;decalMat.clearcoatRoughness=.6;}
- const decal=new T.Mesh(dg,decalMat);decal.position.y=yb+m.ph/2;decal.renderOrder=2;mugGroup.add(decal);
- mugGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;}});decal.castShadow=false;
- aoMesh.scale.setScalar(Rt*3.1);
- scene.add(mugGroup);mugGroup.userData.h=H;mugGroup.userData.r=Rt;
+ dm.opacity=1;dm.alphaMap=null;dm.roughness=m.metal?.3:.16;dm.metalness=0;dm.iridescence=0;dm.sheen=0;
+ if(!special&&!m.magic){dm.color.copy(body.map||C('mugWhiteBase')?new T.Color(0xffffff):body.color);dm.roughness=body.roughness;dm.metalness=body.metalness*.6;dm.clearcoat=body.clearcoat;dm.clearcoatRoughness=body.clearcoatRoughness;dm.iridescence=body.iridescence*.6;dm.sheen=body.sheen;}
+ else{dm.color.set(0xffffff);dm.clearcoat=.1;dm.clearcoatRoughness=.6;}
+ if(m.magic){
+  const mk=()=>{const cv=document.createElement('canvas');cv.width=4;cv.height=256;return cv;};
+  if(!c.heat){c.heat={bc:mk(),dc:mk()};c.heat.bt=new T.CanvasTexture(c.heat.bc);c.heat.bt.colorSpace=T.SRGBColorSpace;c.heat.dt=new T.CanvasTexture(c.heat.dc);}
+  Object.assign(c.heat,{m,yb,ph:m.ph,cold:coldC});body.map=c.heat.bt;body.needsUpdate=true;dm.alphaMap=c.heat.dt;dm.roughness=.2;paintHeat(c,(+V('mugHeat'))/100);
+ }
+ dm.needsUpdate=true;
+ const mul=!special&&!m.magic&&!C('mugWhiteBase')&&(mode!=='white'||(fin&&fin!=='glossy'));
+ const decal=new T.Mesh(dg,mul?c.decalMul:dm);decal.position.y=yb+m.ph/2;decal.renderOrder=2;g.add(decal);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;}});decal.castShadow=false;
+ const ao=new T.Mesh(new T.PlaneGeometry(1,1),aoMesh.material);ao.rotation.x=-Math.PI/2;ao.position.y=.02;ao.scale.setScalar(Rt*3.1);ao.castShadow=false;g.add(ao);
+ g.userData={h:H,r:Rt,ext:hc.ext,m};
+ return g;
+}
+/* Acomoda las tazas de la escena (en fila; 6 tazas en dos filas) */
+function layoutCups(){
+ const cs=st.cups,n=cs.length;let maxH=0;
+ if(n===1){const g=cs[0].group;g.position.set(cs[0].x||0,0,0);g.scale.setScalar(cs[0].s||1);mugGroup.position.x=0;maxH=g.userData.h*(cs[0].s||1);
+  mugGroup.userData.h=maxH;mugGroup.userData.r=g.userData.r;}
+ else{
+  let minX=1e9,maxX=-1e9;
+  if(st.pairHeart){cs.forEach((c,i)=>{const u=c.group.userData,sc=c.s||1,xe=(u.r-.3+u.ext+.3)*sc;c.group.position.set((i?xe:-xe)+(c.x||0),0,0);c.group.scale.setScalar(sc);});}
+  else{const rows=n===6?[[0,1,2],[3,4,5]]:[cs.map((c,i)=>i)];
+   rows.forEach((row,ri)=>{const w=row.map(i=>{const u=cs[i].group.userData;return (u.r*2+u.ext+1.6)*(cs[i].s||1);}),tot=w.reduce((a,b)=>a+b,0);let x=-tot/2;
+    row.forEach((i,k)=>{const c=cs[i],u=c.group.userData,sc=c.s||1;const cx=x+u.r*sc+.8*sc;x+=w[k];
+     const z=rows.length>1?(ri===0?-(u.r*2+3):(u.r*.6)):0,xo=rows.length>1&&ri===0?w[k]*.5*0:0;
+     c.group.position.set(cx+(c.x||0)+xo,0,z);c.group.scale.setScalar(sc);});});}
+  cs.forEach(c=>{const u=c.group.userData,sc=c.s||1,p=c.group.position.x;minX=Math.min(minX,p-u.r*sc);maxX=Math.max(maxX,p+(u.r+u.ext)*sc);maxH=Math.max(maxH,u.h*sc);});
+  mugGroup.position.x=-(minX+maxX)/2;mugGroup.userData.h=maxH;mugGroup.userData.r=Math.max(2,(maxX-minX)/2-1.8);
+ }
+ if(lights.key){const hw=Math.max(14,mugGroup.userData.r+8);Object.assign(lights.key.shadow.camera,{left:-hw,right:hw,top:hw,bottom:-hw});lights.key.shadow.camera.updateProjectionMatrix();}
+ aoMesh.visible=false;
+}
+function setAngle(a){if(!mugGroup)return;if(st.pairHeart&&st.cups.length>1){mugGroup.rotation.y=a;st.cups.forEach(c=>{if(c.group)c.group.rotation.y=(c.rot||0)*Math.PI/180;});}
+ else{mugGroup.rotation.y=0;st.cups.forEach(c=>{if(c.group)c.group.rotation.y=a+(c.rot||0)*Math.PI/180;});}}
+function buildMug(){
+ snap(active());
+ if(mugGroup){scene.remove(mugGroup);mugGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==aoMesh.material&&!st.cups.some(c=>c.decal===o.material||c.decalMul===o.material)){const ms=o.material;if(!Object.values(TEXC).includes(ms.map))ms.dispose();}});}
+ if(st.steam){st.steam.list.forEach(sp=>sp.material.dispose());st.steam=null;}
+ mugGroup=new T.Group();
+ st.cups.forEach(c=>{cur=c===active()?null:c;c.group=buildCup(c);cur=null;mugGroup.add(c.group);});
+ layoutCups();setAngle(st.angle);
+ scene.add(mugGroup);
  frame();needs=true;
 }
 function aspect(){return +$('mugAspect').value||1.25;}
@@ -9610,14 +9809,14 @@ function capNote(){
  else if(lay!=='wrap'&&lay!=='pattern'&&wide){n.innerHTML='Si tu imagen es la plantilla completa de la taza, ponla en una sola pieza: <button type="button" class="mg-primary" style="padding:4px 10px;margin-top:4px">Usar como plantilla (Envolvente)</button>';n.hidden=false;}
  else n.hidden=true;
 }
-function updateTexture(){composeArt();if(artTex){artTex.needsUpdate=true;}drawFlat();quality();capNote();needs=true;}
+function updateTexture(){snap(active());composeArt();if(artTex)refreshTex(active());drawFlat();quality();capNote();needs=true;}
 function angleFor(v){return v==='center'?Math.PI/2:v==='left'?Math.PI:0;}
 function render(){
  requestAnimationFrame(render);if(!renderer||st.rec)return;
  const pw=$('mugStage').parentElement.clientWidth;if(pw&&pw!==render.w){render.w=pw;resize();}
  if(st.auto){st.angle+=.008;needs=true;}
  else if(st.targetAngle!=null){let d=((st.targetAngle-st.angle+Math.PI*3)%(Math.PI*2))-Math.PI;if(Math.abs(d)<.002){st.angle=st.targetAngle;st.targetAngle=null;}else st.angle+=d*.14;needs=true;}
- if(!needs)return;needs=false;mugGroup.rotation.y=st.angle;renderer.render(scene,camera);
+ stepFx();if(!needs)return;needs=false;setAngle(st.angle);renderer.render(scene,camera);
 }
 function init3D(){
  T=window.THREE;
@@ -9635,37 +9834,72 @@ function init3D(){
   lights.cyan=new T.PointLight(0x2fd0ff,0,60,1.6);lights.cyan.position.set(14,10,4);scene.add(lights.cyan);
   shadowMat=new T.ShadowMaterial({opacity:.2});const ground=new T.Mesh(new T.PlaneGeometry(120,120),shadowMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   aoMesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:radialTex('rgba(0,0,0,1)','rgba(0,0,0,0)'),transparent:true,depthWrite:false,opacity:.45}));aoMesh.rotation.x=-Math.PI/2;aoMesh.position.y=.02;scene.add(aoMesh);
-  composeArt();artTex=new T.CanvasTexture(art);artTex.colorSpace=T.SRGBColorSpace;artTex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-  decalMat=new T.MeshPhysicalMaterial({map:artTex,transparent:true,roughness:.5,clearcoat:.1,clearcoatRoughness:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+  composeArt();ensureGL(active());artTex=active().tex;decalMat=active().decal;
   buildMug();resize();$('mugLoading').hidden=true;render();
  }catch(err){console.warn('Mug 3D',err);$('mugLoading').textContent='Tu navegador no pudo iniciar el visor 3D. La plantilla para imprimir sí funciona.';renderer=null;}
 }
 
 /* ---------- interfaz ---------- */
 function syncModelUI(){
- const k=$('mugSize').value,m=MODELS[k];
- $('mugCustomRow').hidden=k!=='custom';$('mugColorRow').hidden=!m.colored;$('mugHeatRow').hidden=!m.magic;
- if(k!=='custom'){$('mugW').value=m.pw;$('mugH').value=m.ph;}
- $('mugModelNote').textContent=m.note;
+ const k=$('mugSize').value,F=FAM[k]||FAM.classic,oz=$('mugOz');
+ if(oz.dataset.fam!==k){const prev=+oz.value;oz.innerHTML=(F.oz||[]).map(v=>'<option value="'+v+'">'+v+' oz</option>').join('');oz.dataset.fam=k;if(F.oz)oz.value=F.oz.indexOf(prev)>=0?prev:F.def;}
+ oz.hidden=$('mugOzLbl').hidden=!!F.custom;$('mugCustomRow').hidden=!F.custom;
+ const special=!!(F.glass||F.metal||F.enamel),fin=$('mugFinish').value,mode=$('mugColorMode').value;
+ $('mugFinish').hidden=$('mugFinishLbl').hidden=special;$('mugColorMode').hidden=$('mugColorLbl').hidden=special;
+ $('mugBodyL').hidden=special||!(mode==='full'||mode==='custom');$('mugHandleL').hidden=special||!(mode==='accent'||mode==='custom');$('mugInnerL').hidden=special||mode!=='custom';
+ $('mugBodyL').firstChild.textContent=F.magic?'Color en frío':mode==='full'?'Color de la taza':'Cuerpo';
+ $('mugHandleL').firstChild.textContent=mode==='accent'?'Asa e interior':'Asa';
+ $('mugColor2Row').hidden=special||!(fin==='marble'||fin==='gradient');$('mugColor2L').firstChild.textContent=fin==='marble'?'Vetas':'Segundo color (abajo)';
+ $('mugSwatches').hidden=special||mode==='white';$('mugWhiteBaseRow').hidden=special||!!F.magic;
+ $('mugHeatRow').hidden=!F.magic;
+ const m=model();
+ if(!F.custom){$('mugW').value=m.pw;$('mugH').value=m.ph;$('mugCH').value=m.h;$('mugCD').value=m.d;$('mugCDB').value=m.db;}
+ $('mugModelNote').textContent=(F.custom?'Medidas personalizadas: '+m.h+' cm de alto, boca '+m.d+' cm, base '+m.db+' cm.':F.name+' de '+m.oz+' oz: '+m.d.toFixed(1)+(Math.abs(m.db-m.d)>.05?' cm de boca y '+m.db.toFixed(1)+' cm de base':' cm de diámetro')+' × '+m.h.toFixed(1)+' cm de alto.')+' Área de impresión '+m.pw+' × '+m.ph+' cm.'+(F.note&&!F.custom?' '+F.note:'');
 }
-const labels=[['mugScale','mugScaleV','%'],['mugX','mugXV',''],['mugY','mugYV',''],['mugRot','mugRotV','°'],['mugFont','mugFontV',''],['mugHeat','mugHeatV','%']];
+/* Ajustes que guarda cada taza de la escena */
+const CUP_IDS=['mugSize','mugOz','mugCH','mugCD','mugCDB','mugW','mugH','mugColorMode','mugBody','mugHandle','mugInner','mugFinish','mugColor2','mugWhiteBase','mugHeat','mugLayout','mugScale','mugX','mugY','mugRot','mugBg','mugBgNone','mugText','mugFontFam','mugTextPos','mugFont','mugTextColor','mugStroke','mugStrokeOn'];
+function snap(c){if(!c)return;CUP_IDS.forEach(id=>{const el=$(id);if(!el)return;if(el.type==='checkbox')c.ui[id+'?']=el.checked;else c.ui[id]=el.value;});}
+function loadUI(c){
+ CUP_IDS.forEach(id=>{const el=$(id);if(!el)return;if(el.type==='checkbox'){if((id+'?') in c.ui)el.checked=c.ui[id+'?'];}else if(id in c.ui)el.value=c.ui[id];});
+ $('mugOz').dataset.fam='';syncModelUI();if(c.ui.mugOz)$('mugOz').value=c.ui.mugOz;syncModelUI();
+ st.pic=c.pic;st.picName=c.picName||'';art=c.art;if(c.tex){artTex=c.tex;decalMat=c.decal;}
+ $('mugFileName').textContent=c.picLabel||'Subir imagen o diseño';$('mugFileInfo').textContent=c.picInfo||'PNG, JPG o WEBP';
+ $('mugCupX').value=c.x||0;$('mugCupRot').value=c.rot||0;$('mugCupS').value=Math.round((c.s||1)*100);syncLabels();
+}
+function composeFor(c){if(c===active()){composeArt();}else{const pa=art;cur=c;art=c.art;composeArt();art=pa;cur=null;}refreshTex(c);}
+const labels=[['mugCupX','mugCupXV',''],['mugCupRot','mugCupRotV','°'],['mugCupS','mugCupSV','%'],['mugScale','mugScaleV','%'],['mugX','mugXV',''],['mugY','mugYV',''],['mugRot','mugRotV','°'],['mugFont','mugFontV',''],['mugHeat','mugHeatV','%']];
 function syncLabels(){labels.forEach(([i,o,u])=>{$(o).textContent=$(i).value+u;});}
 let pend=0;function soon(){if(pend)return;pend=requestAnimationFrame(()=>{pend=0;updateTexture();});}
 ['mugScale','mugX','mugY','mugRot','mugFont','mugText','mugTextColor','mugStroke','mugBg'].forEach(i=>$(i).addEventListener('input',()=>{syncLabels();soon();}));
 ['mugLayout','mugFontFam','mugTextPos','mugStrokeOn','mugBgNone'].forEach(i=>$(i).addEventListener('change',soon));
 $('mugBg').addEventListener('input',()=>{$('mugBgNone').checked=false;});
 $('mugLayout').addEventListener('change',()=>{st.autoWrap=false;});
-$('mugSize').addEventListener('change',()=>{syncModelUI();updateTexture();if(renderer){buildMug();resize();}});
-['mugW','mugH'].forEach(i=>$(i).addEventListener('change',()=>{updateTexture();if(renderer)buildMug();}));
-$('mugHandle').addEventListener('input',()=>{if(renderer)buildMug();});
-$('mugHeat').addEventListener('input',()=>{syncLabels();if(renderer){const k=(+$('mugHeat').value)/100;decalMat.opacity=k;buildMug();}});
+$('mugSize').addEventListener('change',()=>{const F=FAM[$('mugSize').value]||{};
+ if(F.magic&&$('mugColorMode').value==='white'){$('mugColorMode').value='full';$('mugBody').value='#161618';$('mugHeat').value=0;st.autoMagic=true;syncLabels();}
+ else if(!F.magic&&st.autoMagic){$('mugColorMode').value='white';st.autoMagic=false;}
+ syncModelUI();updateTexture();if(renderer){buildMug();resize();}});
+['mugOz','mugColorMode','mugFinish'].forEach(i=>$(i).addEventListener('change',()=>{syncModelUI();updateTexture();if(renderer){buildMug();resize();}}));
+['mugW','mugH','mugCH','mugCD','mugCDB'].forEach(i=>$(i).addEventListener('change',()=>{syncModelUI();updateTexture();if(renderer){buildMug();resize();}}));
+let colT=0;['mugBody','mugHandle','mugInner','mugColor2'].forEach(i=>$(i).addEventListener('input',()=>{clearTimeout(colT);colT=setTimeout(()=>{snap(active());if(renderer)buildMug();},60);}));
+$('mugWhiteBase').addEventListener('change',()=>{snap(active());if(renderer)buildMug();});
+/* Colores de referencia (catálogo) */
+const SWATCH=['#f7f7f5','#1b1b1d','#9a9a9a','#e8dcc4','#4a2c1d','#f5d90a','#f07a12','#d0161b','#6e1423','#f3b6c8','#ec3f8f','#c2187a','#8ec9ef','#23a7c4','#1f47b8','#0f1a4f','#5b2a86','#c9a0e6','#a7d63a','#12924a','#0f4d2a','#a9e0c4','#c9a23b','#c0c4c8'];
+$('mugSwatches').innerHTML=SWATCH.map(c=>'<button type="button" data-c="'+c+'" title="'+c+'" style="background:'+c+'"></button>').join('');
+$('mugSwatches').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const mode=$('mugColorMode').value,tgt=mode==='accent'?'mugHandle':'mugBody';
+ $(tgt).value=b.dataset.c;if(mode==='custom'&&$('mugInner').value===$('mugHandle').value){}snap(active());if(renderer)buildMug();});
+/* Taza mágica: agua caliente / regresar a frío */
+$('mugHeat').addEventListener('input',()=>{syncLabels();snap(active());if(renderer){const c=active();if(c.heat)paintHeat(c,(+$('mugHeat').value)/100);else buildMug();}});
+function heatTo(to,dur){st.heatAnim={from:(+$('mugHeat').value)/100,to,t0:performance.now(),dur};if(to>.5)startSteam();needs=true;}
+$('mugHot').addEventListener('click',()=>heatTo(1,2600));
+$('mugCold').addEventListener('click',()=>{st.steam=null;heatTo(0,2000);});
 document.querySelectorAll('#panel-mug .mg-quick button').forEach(b=>b.addEventListener('click',()=>{const f=b.dataset.fit;
  if(f==='contain'){$('mugScale').value=90;$('mugX').value=0;$('mugY').value=0;}else if(f==='fill'){$('mugScale').value=100;$('mugY').value=0;}else{$('mugX').value=0;$('mugY').value=0;$('mugRot').value=0;}
  syncLabels();updateTexture();}));
 function loadPic(f){
  if(!f||!/^image\/(png|jpeg|webp)$/.test(f.type)){$('mugStatus').textContent='Usa una imagen PNG, JPG o WEBP.';return;}
  const url=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{st.pic=im;st.picName=f.name.replace(/\.[^.]+$/,'');$('mugFileName').textContent=f.name;$('mugFileInfo').textContent=im.naturalWidth+' × '+im.naturalHeight+' px';$('mugStatus').textContent='';
+ im.onload=()=>{st.pic=im;st.picName=f.name.replace(/\.[^.]+$/,'');$('mugFileName').textContent=f.name;$('mugFileInfo').textContent=im.naturalWidth+' × '+im.naturalHeight+' px';
+  {const c=active();c.pic=im;c.picName=st.picName;c.picLabel=f.name;c.picInfo=$('mugFileInfo').textContent;}$('mugStatus').textContent='';
   // Plantilla completa detectada (imagen casi tan ancha como el área de impresión): se envuelve una sola vez, a escala real
   const [pw,ph]=printSize(),r=im.naturalWidth/im.naturalHeight,ra=pw/ph;
   if(r>=ra*.75){
@@ -9678,8 +9912,47 @@ function loadPic(f){
 $('mugFile').addEventListener('change',e=>loadPic(e.target.files[0]));
 const drop=$('mugDrop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag');});drop.addEventListener('dragleave',()=>drop.classList.remove('drag'));
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag');loadPic(e.dataTransfer.files[0]);});
-$('mugReset').addEventListener('click',()=>{st.pic=null;$('mugFile').value='';$('mugFileName').textContent='Subir imagen o diseño';$('mugFileInfo').textContent='PNG, JPG o WEBP';
+$('mugReset').addEventListener('click',()=>{st.pic=null;{const c=active();c.pic=null;c.picLabel='';c.picInfo='';}$('mugFile').value='';$('mugFileName').textContent='Subir imagen o diseño';$('mugFileInfo').textContent='PNG, JPG o WEBP';
  Object.entries({mugScale:90,mugX:0,mugY:0,mugRot:0,mugFont:40,mugText:''}).forEach(([k,v])=>$(k).value=v);$('mugLayout').value='both';$('mugBgNone').checked=true;syncLabels();updateTexture();});
+/* ---------- Tazas en la escena: parejas, sets y familias ---------- */
+function renderCupTabs(){const n=st.cups.length,t=$('mugCupTabs');t.hidden=n<2;$('mugCupAdj').hidden=n<2;
+ t.innerHTML=st.cups.map((c,i)=>'<button type="button" data-i="'+i+'" class="'+(i===st.active?'on':'')+'">Taza '+(i+1)+'</button>').join('');
+ document.querySelectorAll('#mugCount button').forEach(b=>b.classList.toggle('on',b.dataset.n===(st.pairHeart?'heart':String(n))));}
+function setCount(n,heart){
+ snap(active());const base=active();
+ while(st.cups.length<n)st.cups.push({ui:Object.assign({},base.ui),pic:base.pic,picName:base.picName,picLabel:base.picLabel,picInfo:base.picInfo,art:document.createElement('canvas'),x:0,rot:0,s:1});
+ st.cups.splice(n).forEach(c=>{if(c.tex)c.tex.dispose();if(c.decal)c.decal.dispose();});
+ st.pairHeart=!!heart;
+ if(heart)st.cups.forEach((c,i)=>{c.ui.mugSize='halfheart';if(['11','12','15'].indexOf(c.ui.mugOz)<0)c.ui.mugOz='11';c.rot=i?180:0;c.x=0;});
+ else st.cups.forEach(c=>{c.rot=0;if(c.ui.mugSize==='halfheart')c.ui.mugSize='classic';});
+ if(st.active>=n)st.active=0;
+ loadUI(active());st.cups.forEach(composeFor);renderCupTabs();
+ if(renderer){buildMug();resize();}
+ if(heart){st.angle=0;st.targetAngle=null;}
+ $('mugStatus').textContent=n>1?(heart?'Pareja corazón: las asas forman un corazón. ':'')+'Toca «Taza 1», «Taza 2»… para cambiar el modelo, el color y el diseño de cada una.':'';
+}
+document.querySelectorAll('#mugCount button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.n;setCount(v==='heart'?2:+v,v==='heart');}));
+$('mugCupTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;snap(active());st.active=+b.dataset.i;loadUI(active());updateTexture();renderCupTabs();});
+[['mugCupX','x',1],['mugCupRot','rot',1],['mugCupS','s',.01]].forEach(([id,k,f])=>$(id).addEventListener('input',()=>{active()[k]=(+$(id).value)*f;syncLabels();if(renderer&&mugGroup){layoutCups();setAngle(st.angle);frame();}}));
+$('mugSplitFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{snap(active());const n=st.cups.length,sw=im.naturalWidth/n,h=im.naturalHeight;
+  st.cups.forEach((c,i)=>{const cv=document.createElement('canvas');cv.width=Math.round(sw);cv.height=h;cv.getContext('2d').drawImage(im,i*sw,0,sw,h,0,0,cv.width,h);
+   c.pic=cv;c.picName=f.name.replace(/\.[^.]+$/,'')+'_'+(i+1);c.picLabel=f.name+' · parte '+(i+1)+' de '+n;c.picInfo=cv.width+' × '+h+' px';
+   Object.assign(c.ui,{mugLayout:'wrap',mugScale:'100',mugX:'0',mugY:'0',mugRot:'0'});});
+  loadUI(active());st.cups.forEach(composeFor);drawFlat();quality();if(renderer)buildMug();
+  $('mugStatus').textContent='Dividimos tu imagen en '+n+' partes, una por taza (de izquierda a derecha).';URL.revokeObjectURL(url);};
+ im.src=url;e.target.value='';});
+/* Animaciones: calor de la taza mágica y vapor */
+function startSteam(){if(!renderer||!mugGroup)return;if(st.steam){st.steam.t0=performance.now();return;}const tex=radialTex('rgba(255,255,255,.5)','rgba(255,255,255,0)'),list=[];
+ st.cups.forEach(c=>{const u=c.group&&c.group.userData;if(!u||!u.m.magic)return;for(let i=0;i<9;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,opacity:0}));sp.userData={c,ph:Math.random(),dx:(Math.random()-.5)*u.r*1.1};mugGroup.add(sp);list.push(sp);}});
+ st.steam={list,t0:performance.now()};}
+function stepFx(){const now=performance.now();
+ const a=st.heatAnim;if(a){let p=Math.min(1,(now-a.t0)/a.dur);const e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,k=a.from+(a.to-a.from)*e;$('mugHeat').value=Math.round(k*100);syncLabels();
+  st.cups.forEach(c=>{if(c.heat&&c.group&&c.group.userData.m.magic)paintHeat(c,k);});if(p>=1){st.heatAnim=null;snap(active());}needs=true;}
+ const sm=st.steam;if(sm){const life=(now-sm.t0)/1000;sm.list.forEach(sp=>{const c=sp.userData.c,g=c.group,u=g.userData,sc=c.s||1,q=((life*.35+sp.userData.ph)%1);
+   sp.position.set(g.position.x+sp.userData.dx*sc+Math.sin(life*1.7+sp.userData.ph*9)*.4,g.position.y+(u.h+.4+q*5.5)*sc,g.position.z);sp.scale.setScalar((1.6+q*3.2)*sc);sp.material.opacity=Math.min(1,life/1.2)*Math.sin(q*Math.PI)*.55*Math.max(0,1-Math.max(0,life-7)/2);});
+  if(life>9){sm.list.forEach(sp=>{mugGroup.remove(sp);sp.material.dispose();});st.steam=null;}needs=true;}
+}
 // Escenarios, vistas y giro
 document.querySelectorAll('#mugScenes button').forEach(b=>b.addEventListener('click',()=>{if(st.scene!==b.dataset.scene){st.bgY=0;st.bgZ=1;$('mugBgY').value=0;$('mugBgZ').value=100;}st.scene=b.dataset.scene;loadPhoto(st.scene);if(renderer)applyScene();}));
 $('mugBgY').addEventListener('input',e=>{st.bgY=(+e.target.value)/100;if(renderer)applyScene();});
@@ -9724,7 +9997,7 @@ $('mugMockupSave').addEventListener('click',()=>{
  if(!renderer){$('mugStatus').textContent='El visor 3D no está disponible en este navegador.';return;}
  const a=aspect(),W=a>=1?2400:Math.round(2400*a),H=Math.round(W/a),stage=$('mugStage');
  const oldW=stage.clientWidth,oldH=stage.clientHeight,pr=renderer.getPixelRatio();
- renderer.setPixelRatio(1);renderer.setSize(W,H,false);camera.aspect=W/H;frame();mugGroup.rotation.y=st.angle;renderer.render(scene,camera);
+ renderer.setPixelRatio(1);renderer.setSize(W,H,false);camera.aspect=W/H;frame();setAngle(st.angle);renderer.render(scene,camera);
  const url=renderer.domElement.toDataURL('image/png');
  renderer.setPixelRatio(pr);renderer.setSize(oldW,oldH,false);camera.aspect=oldW/oldH;frame();needs=true;
  fetch(url).then(r=>r.blob()).then(b=>{save(b,'Cruz_Sublime_Mockup_'+(st.picName||'taza')+'.png');$('mugStatus').textContent='Mockup descargado ('+W+' × '+H+' px'+(st.scene==='none'?', fondo transparente':'')+').';});
@@ -9788,7 +10061,7 @@ $('mugMockupSave').addEventListener('click',()=>{
   const stage=$('mugStage'),oldW=stage.clientWidth,oldH=stage.clientHeight,pr=renderer.getPixelRatio(),a0=st.angle,auto0=st.auto;
   st.rec=true;st.auto=false;st.targetAngle=null;btn.disabled=true;btn.setAttribute('aria-busy','true');
   renderer.setPixelRatio(1);renderer.setSize(W,H,false);camera.aspect=W/H;frame();
-  const draw=d=>{mugGroup.rotation.y=a0+d;renderer.render(scene,camera);
+  const draw=d=>{setAngle(a0+d);renderer.render(scene,camera);
    if(st.scene==='none'){ox.fillStyle='#ffffff';ox.fillRect(0,0,W,H);}else ox.clearRect(0,0,W,H);
    ox.drawImage(renderer.domElement,0,0,W,H);};
   let res=null,err=null;
@@ -9805,7 +10078,7 @@ $('mugMockupSave').addEventListener('click',()=>{
 })();
 
 /* ---------- arranque ---------- */
-syncModelUI();syncLabels();costs();updateTexture();setView('right');st.angle=0;st.targetAngle=null;
+$('mugOz').dataset.fam='';syncModelUI();syncLabels();costs();snap(active());updateTexture();renderCupTabs();setView('right');st.angle=0;st.targetAngle=null;
 if(typeof mugScenes!=='undefined'&&mugScenes.natural){const im=new Image();im.onload=()=>{window.__mugNaturalImg=im;if(st.scene==='natural'&&renderer){bgCache={};applyScene();}};im.src=mugScenes.natural;}
 resize();
 if(document.readyState==='complete')init3D();else window.addEventListener('load',init3D);
