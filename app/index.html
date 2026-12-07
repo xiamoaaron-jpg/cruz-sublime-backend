@@ -18,6 +18,34 @@
  --gold:linear-gradient(110deg,#b8862f,#f6d993 40%,#e2b04a 60%,#fff0c4);--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Bienvenida, meta, productos y nota de venta */
+.wz-dots{display:flex;gap:6px;justify-content:center;margin:0 0 14px}.wz-dots i{width:22px;height:5px;border-radius:5px;background:#3a3022}.wz-dots i.on{background:var(--gold)}
+.wz-emoji{font-size:44px;text-align:center;margin:4px 0 6px}
+.wz h3{text-align:center}.wz .sub{text-align:center}
+.wz-nav{display:flex;gap:10px;margin-top:16px}.wz-nav>*{flex:1}
+.wz-skip{background:none;border:0;color:var(--mu2);font:600 13px system-ui;margin:12px auto 0;display:block;padding:6px}
+.goalchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
+.goalchips button{background:#14110c;border:1px solid var(--ln);color:var(--tx);border-radius:14px;padding:14px 4px;font:700 16px system-ui}
+.goalchips button.on{background:var(--gold);color:#1b1407;border-color:transparent}
+.prow{display:grid;grid-template-columns:1fr 92px 34px;gap:8px;align-items:center;margin-bottom:8px}
+.prow input{width:100%;background:#0f0d0a;border:1px solid var(--ln);color:var(--tx);border-radius:12px;padding:11px 10px;font:500 15px system-ui}
+.prow button{background:none;border:1px solid #4a2a26;color:var(--bad);border-radius:10px;height:40px;font-size:16px}
+.padd{background:none;border:1px dashed var(--ln2);color:var(--g2);border-radius:12px;padding:11px;width:100%;font:600 14px system-ui;margin-top:2px}
+.goal{position:relative;overflow:hidden}
+.goal .gtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.goal .gpct{font:700 30px/1 var(--serif);background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+.goal .gbar{height:12px;border-radius:12px;background:#2a2318;margin:12px 0 8px;overflow:hidden}
+.goal .gbar i{display:block;height:100%;border-radius:12px;background:var(--gold);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.goal.done .gbar i{background:linear-gradient(90deg,#3fcf8e,#b6f5d4)}
+.goal p{margin:0;color:var(--mu);font-size:13px;line-height:1.45}.goal p b{color:var(--tx)}
+.goal .gedit{background:none;border:0;color:var(--g2);font:600 12px system-ui;padding:0}
+.welcome{text-align:center;padding:22px 18px}.welcome .wz-emoji{font-size:40px}
+.welcome h3{margin:4px 0 6px;justify-content:center}.welcome p{margin:0 0 14px;color:var(--mu);font-size:14px;line-height:1.5}
+.quick button small{color:var(--g2);font-weight:700;margin-left:4px}
+.quick button.on{background:var(--gold);color:#1b1407;border-color:transparent}.quick button.on small{color:#1b1407}
+.savep{background:none;border:0;color:var(--g2);font:600 12.5px system-ui;padding:2px 0 8px;display:block}
+.notaimg{width:100%;border-radius:16px;border:1px solid var(--ln);display:block;margin:4px 0 12px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9999}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100%}
 body{background:radial-gradient(120% 50% at 50% -10%,#3a2a0e66,transparent 60%),var(--bg);background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -256,6 +284,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(110px + var(--sb))}
       <div class="seg" id="period"><button type="button" data-p="day">Hoy</button><button type="button" data-p="week">Semana</button><button type="button" data-p="month" class="on">Mes</button></div>
       <div class="hero"><small id="heroLbl">Vendido este mes</small><span class="big" id="heroVal">$0</span>
         <div class="row"><div><span>Cobrado</span><b class="ok" id="heroPaid">$0</b></div><div><span>Por cobrar (todo)</span><b class="pend" id="heroDue">$0</b></div></div></div>
+      <div id="goalBox"></div>
       <div class="grid4">
         <div class="stat"><span id="sOrdLbl">Pedidos del mes</span><b id="sOrd">0</b></div>
         <div class="stat"><span id="sPcsLbl">Piezas del mes</span><b id="sPcs">0</b></div>
@@ -453,7 +482,7 @@ async function refresh(){ // al abrir la app: renueva la sesión sin pedir datos
 
 /* ---------- Vistas ---------- */
 function showLogin(){$("#boot").hidden=true;$("#app").hidden=true;$("#login").hidden=false;renderInstall();}
-function showApp(){$("#boot").hidden=true;$("#login").hidden=true;$("#app").hidden=false;go(view);renderTop();renderInstall();}
+function showApp(){$("#boot").hidden=true;$("#login").hidden=true;$("#app").hidden=false;go(view);renderTop();renderInstall();maybeOnboard();}
 function go(v){
  view=v;document.querySelectorAll("[data-view]").forEach(function(el){el.hidden=el.getAttribute("data-view")!==v;});
  document.querySelectorAll(".tabbar [data-tab]").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===v);});
@@ -475,7 +504,7 @@ function renderTop(){var m=member();if(!m)return;var frac=m.trial||m.pending?1:m
  $("#chip").innerHTML='<span class="ring">'+ringSvg(15,3,frac)+'<span class="in">👑</span></span><b>'+esc(daysTxt(m))+'</b>';
  var rb=$("#renewBar");
  if(m.warn&&!m.trial){rb.innerHTML='<p>⏰ Tu membresía <b>'+esc(m.plan)+'</b> '+(m.ms>0?"vence en "+esc(daysTxt(m).toLowerCase()):"vence hoy")+'. Renuévala para no perder tus herramientas.</p>'+(PACKS[m.key]?'<button type="button" class="bsm" id="rbGo">Renovar</button>':'<a class="bsm" target="_blank" rel="noopener" href="'+esc(waRenew(m))+'">Renovar</a>')+'';rb.hidden=false;var rg=document.getElementById("rbGo");if(rg)rg.onclick=function(){go("account");};}else rb.hidden=true;
- $("#hello").innerHTML='Hola, <span class="gold-text">'+esc(m.name)+'</span> 👋';
+ $("#hello").innerHTML='Hola, <span class="gold-text">'+esc(cfg().biz||m.name)+'</span> 👋';
  $("#today").textContent=new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"});}
 function render(){if(view==="home")renderHome();else if(view==="orders")renderOrders();else if(view==="earn")renderEarn();else if(view==="account")renderAccount();}
 function renderEarn(){var valid=orders().filter(function(o){return o.status!=="Cancelado";}),g={};
@@ -501,6 +530,7 @@ function renderHome(){var all=orders(),valid=all.filter(function(o){return o.sta
  $("#heroPaid").textContent=money(per.reduce(function(a,o){return a+(+o.paid||0);},0));
  $("#heroDue").textContent=money(valid.reduce(function(a,o){return a+balance(o);},0));
  $("#sOrdLbl").textContent="Pedidos "+lbl;$("#sPcsLbl").textContent="Piezas "+lbl;$("#topLbl").textContent=lbl;
+ renderGoal();
  $("#sOrd").textContent=per.length;$("#sPcs").textContent=per.reduce(function(a,o){return a+(+o.qty||0);},0);
  var todo=all.filter(active);$("#sTodo").textContent=todo.length;
  var late=todo.filter(function(o){return o.due&&o.due<t;}).length;$("#sLate").textContent=late;$("#sLateBox").classList.toggle("alert",late>0);
@@ -534,9 +564,11 @@ function renderAccount(){var m=member();if(!m)return;var frac=m.trial||m.pending
   (m.trial?'<p style="margin:0;color:var(--mu);font-size:13px;line-height:1.5">Durante la prueba gratis tus pedidos se guardan solo en este celular. Con una membresía se respaldan en la nube y los ves también en la computadora.</p>':'');
  $("#acctBtns").innerHTML=(m.trial?'':(PACKS[m.key]?packsHtml(m,m.key,WA):'<a class="btn-gold" target="_blank" rel="noopener" href="'+esc(waRenew(m))+'">👑 Renovar membresía</a>'))+
   '<a class="btn-ghost" href="../" target="_blank" rel="noopener">🧰 Abrir mis herramientas</a>'+
+  '<button type="button" class="btn-ghost" id="bizBtn">🏪 Mi negocio, productos y meta</button>'+
   '<button type="button" class="btn-ghost" id="sndBtn">'+(soundOn()?'🔔 Sonido de caja: activado':'🔕 Sonido de caja: apagado')+'</button>'+
   '<button type="button" class="btn-ghost" id="syncNow">☁️ Sincronizar ahora</button>'+
   '<button type="button" class="btn-ghost" id="out" style="color:var(--mu)">Cerrar sesión</button>';
+ $("#bizBtn").onclick=function(){onboard(1);};
  $("#sndBtn").onclick=function(){if(soundOn()){lset("cs_cash_sound","0");toast("Sonido apagado");}else{ldel("cs_cash_sound");cash();toast("Sonido activado");}renderAccount();};
  $("#syncNow").onclick=function(){window.CSCloud.sync();toast("Sincronizando…");};
  $("#out").onclick=function(){if(confirm("¿Cerrar sesión en este dispositivo? Tus pedidos quedan respaldados en tu cuenta."))logout(false);};}
@@ -550,7 +582,8 @@ function form(o){var e=o||{},isNew=!o,due=e.due||today();
   '<label class="fl">Cliente *<input id="fClient" maxlength="100" value="'+esc(e.client||"")+'" placeholder="Nombre del cliente"></label>'+
   '<label class="fl">WhatsApp del cliente<input id="fPhone" maxlength="30" inputmode="tel" value="'+esc(e.phone||"")+'" placeholder="10 dígitos"></label>'+
   '<label class="fl">Producto *<input id="fProduct" maxlength="120" value="'+esc(e.product||"")+'" placeholder="Ej. Taza 11 oz"></label>'+
-  '<div class="quick" id="fQuick">'+["Taza","Playera","Gorra","Termo","Sudadera","Cojín","DTF"].map(function(p){return '<button type="button">'+p+'</button>';}).join("")+'</div>'+
+  '<div class="quick" id="fQuick">'+(myProducts().length?myProducts().map(function(p,i){return '<button type="button" data-pi="'+i+'">'+esc(p.n)+(p.p?'<small>'+money0(p.p)+'</small>':'')+'</button>';}).join(""):["Taza","Playera","Gorra","Termo","Sudadera","Cojín","DTF"].map(function(p){return '<button type="button">'+p+'</button>';}).join(""))+'</div>'+
+  '<button type="button" class="savep" id="fSaveP" hidden>⭐ Guardar en mis productos</button>'+
   '<div class="f2"><label class="fl">Cantidad<input id="fQty" type="number" min="1" step="1" inputmode="numeric" value="'+(e.qty||1)+'"></label>'+
   '<label class="fl">Precio c/u<input id="fUnit" type="number" min="0" step="0.01" inputmode="decimal" value="'+(e.unitPrice!=null?e.unitPrice:(e.qty?Math.round((e.total||0)/e.qty*100)/100:""))+'" placeholder="$"></label></div>'+
   '<div class="f2"><label class="fl">Total<input id="fTotal" type="number" min="0" step="0.01" inputmode="decimal" value="'+(e.total!=null?e.total:"")+'"></label>'+
@@ -564,7 +597,11 @@ function form(o){var e=o||{},isNew=!o,due=e.due||today();
  function bal(){$("#fBal").textContent=money(Math.max(0,n("#fTotal")-n("#fPaid")));}
  function tot(){$("#fTotal").value=(Math.round(Math.max(1,Math.floor(n("#fQty")))*n("#fUnit")*100)/100).toFixed(2);bal();}
  $("#fQty").oninput=tot;$("#fUnit").oninput=tot;$("#fTotal").oninput=bal;$("#fPaid").oninput=bal;bal();
- $("#fQuick").onclick=function(ev){var b=ev.target.closest("button");if(b){$("#fProduct").value=b.textContent;$("#fQty").focus();}};
+ $("#fQuick").onclick=function(ev){var b=ev.target.closest("button");if(!b)return;var pr=b.dataset.pi!=null?myProducts()[+b.dataset.pi]:null;
+  $("#fProduct").value=pr?pr.n:b.textContent;if(pr&&pr.p){$("#fUnit").value=pr.p;tot();}document.querySelectorAll("#fQuick button").forEach(function(x){x.classList.toggle("on",x===b);});spBtn();$("#fQty").focus();};
+ function spBtn(){var nm=$("#fProduct").value.trim().toLowerCase(),u=n("#fUnit"),has=myProducts().some(function(p){return p.n.toLowerCase()===nm;});$("#fSaveP").hidden=!(nm&&u>0&&!has);}
+ $("#fProduct").addEventListener("input",spBtn);$("#fUnit").addEventListener("input",spBtn);
+ $("#fSaveP").onclick=function(){var l=myProducts().slice();l.push({n:$("#fProduct").value.trim(),p:Math.round(n("#fUnit")*100)/100});setCfg({products:l});this.hidden=true;toast("⭐ Producto guardado");};
  $("#fSave").onclick=function(){
   var d={client:$("#fClient").value.trim(),phone:$("#fPhone").value.trim(),product:$("#fProduct").value.trim(),qty:Math.max(1,Math.floor(n("#fQty"))),unitPrice:Math.round(n("#fUnit")*100)/100,
    total:Math.round(n("#fTotal")*100)/100,paid:Math.round(n("#fPaid")*100)/100,due:$("#fDue").value,status:$("#fStatus").value,notes:$("#fNotes").value.trim()};
@@ -574,7 +611,7 @@ function form(o){var e=o||{},isNew=!o,due=e.due||today();
   if(isNew){var id=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2,10));
    list.push(window.CSCloud.touch(Object.assign(d,{id:id,folio:"CS-"+new Date().getFullYear()+"-"+String(Date.now()).slice(-8),created:new Date().toISOString()})));}
   else{var i=list.findIndex(function(x){return x.id===e.id;});if(i<0)return;list[i]=window.CSCloud.touch(Object.assign({},list[i],d));}
-  if(saveAll(list)){closeSheet();toast(isNew?"✓ Pedido guardado":"✓ Cambios guardados");if(isNew?(d.total>0||d.paid>0):d.paid>prevPaid)cash();render();}};
+  if(saveAll(list)){closeSheet();toast(isNew?"✓ Pedido guardado":"✓ Cambios guardados");if(isNew?(d.total>0||d.paid>0):d.paid>prevPaid)cash();render();checkGoal();}};
  if(isNew)setTimeout(function(){$("#fClient").focus();},250);}
 function detail(id){var o=orders().find(function(x){return x.id===id;});if(!o)return;var bal=balance(o);
  var phone=String(o.phone||"").replace(/\D/g,"");if(phone.length===10)phone="52"+phone;
@@ -586,15 +623,125 @@ function detail(id){var o=orders().find(function(x){return x.id===id;});if(!o)re
   (o.notes?'<p class="sub" style="white-space:pre-wrap;margin-bottom:14px">📝 '+esc(o.notes)+'</p>':'')+
   '<div class="acts">'+(bal>0?'<button type="button" class="act full" id="dPayAll" style="background:var(--gold);color:#1b1407;border:0">💵 Cobrar saldo completo ('+money(bal)+')</button>':'')+
   (phone?'<a class="act wa full" target="_blank" rel="noopener" href="https://wa.me/'+phone+'?text='+encodeURIComponent(msg)+'">💬 Escribir al cliente</a>':'')+
+  '<button type="button" class="act full" id="dNota">🧾 Nota de venta para el cliente</button>'+
   '<button type="button" class="act" id="dEdit">✏️ Editar</button><button type="button" class="act del" id="dDel">🗑️ Eliminar</button>'+
   (o.status!=="Cancelado"?'<button type="button" class="act full" id="dCancel" style="color:var(--mu)">Marcar como cancelado</button>':'')+'</div>');
- function upd(ch,t){var list=orders(),i=list.findIndex(function(x){return x.id===id;});if(i<0)return;list[i]=window.CSCloud.touch(Object.assign({},list[i],ch));if(saveAll(list)){toast(t);render();detail(id);}}
+ function upd(ch,t){var list=orders(),i=list.findIndex(function(x){return x.id===id;});if(i<0)return;list[i]=window.CSCloud.touch(Object.assign({},list[i],ch));if(saveAll(list)){toast(t);render();detail(id);checkGoal();}}
  $("#dSt").onclick=function(e){var b=e.target.closest("button");if(b)upd({status:b.getAttribute("data-s")},"Estado: "+b.getAttribute("data-s"));};
  if($("#dPayAll"))$("#dPayAll").onclick=function(){cash();upd({paid:+o.total||0},"💵 Saldo cobrado");};
  if($("#dAbGo"))$("#dAbGo").onclick=function(){var v=Math.max(0,Number($("#dAb").value)||0);if(!v)return;cash();upd({paid:Math.min(+o.total||0,Math.round(((+o.paid||0)+v)*100)/100)},"Abono de "+money(v)+" registrado");};
+ $("#dNota").onclick=function(){nota(o);};
  $("#dEdit").onclick=function(){form(o);};
  if($("#dCancel"))$("#dCancel").onclick=function(){upd({status:"Cancelado"},"Pedido cancelado");};
  $("#dDel").onclick=function(){if(!confirm("¿Eliminar este pedido? Se borra también de tu cuenta."))return;window.CSCloud.markDeleted(id);saveAll(orders().filter(function(x){return x.id!==id;}));closeSheet();toast("Pedido eliminado");render();};}
+
+/* ---------- Mi negocio: configuración de este celular ---------- */
+var DEF_PRODUCTS=[{n:"Taza 11 oz",p:150},{n:"Playera DTF",p:220},{n:"Sudadera",p:450},{n:"Gorra",p:180},{n:"Termo",p:280},{n:"Cojín",p:200}];
+function cfgKey(){return "cs_app_cfg_"+(ls("cruz_sublime_user")||"x");}
+function cfg(){var c=null;try{c=JSON.parse(ls(cfgKey())||"null");}catch(e){}c=c||{};if(!Array.isArray(c.products))c.products=null;return c;}
+function setCfg(ch){var c=Object.assign(cfg(),ch);lset(cfgKey(),JSON.stringify(c));return c;}
+function myProducts(){var c=cfg();return c.products||[];}
+function monthKey(){return today().slice(0,7);}
+function monthSold(){var k=monthKey();return orders().filter(function(o){return o.status!=="Cancelado"&&cday(o).slice(0,7)===k;}).reduce(function(a,o){return a+(+o.total||0);},0);}
+function money0(v){return money(Math.round(+v||0)).replace(/\.00$/,"");}
+
+/* Confeti dorado */
+function confetti(){
+ try{var c=document.createElement("canvas");c.id="confetti";document.body.appendChild(c);var W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio,x=c.getContext("2d"),P=[];
+  var cols=["#f6d993","#e2b04a","#fff0c4","#4fd39a","#ff7a6a","#7fb7ff","#e66bc0"];
+  for(var i=0;i<170;i++)P.push({x:W/2+(Math.random()-.5)*W*.25,y:H*.35,vx:(Math.random()-.5)*W*.022,vy:-Math.random()*H*.022-H*.006,s:(6+Math.random()*7)*devicePixelRatio,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[i%cols.length]});
+  var t0=performance.now();(function f(t){var e=t-t0;x.clearRect(0,0,W,H);P.forEach(function(p){p.vy+=H*.0006;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.globalAlpha=Math.max(0,1-e/3200);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore();});
+   if(e<3200)requestAnimationFrame(f);else c.remove();})(t0);}catch(e){}
+}
+/* Meta del mes: festeja una sola vez al cumplirla */
+function checkGoal(){var c=cfg(),g=+c.goal||0;if(!g)return;var mk=monthKey();
+ if(monthSold()>=g&&c.celebrated!==mk){setCfg({celebrated:mk});setTimeout(function(){confetti();cash();toast("🏆 ¡Cumpliste tu meta del mes!");},450);}}
+
+/* Bienvenida en 3 pasos (también sirve para editar "Mi negocio") */
+function onboard(start){var c=cfg(),m=member()||{},step=start||1,st={biz:c.biz||m.name||"",phone:c.phone||"",products:(c.products||DEF_PRODUCTS).map(function(p){return {n:p.n,p:p.p};}),goal:+c.goal||0};
+ function dots(){return '<div class="wz-dots">'+[1,2,3].map(function(i){return '<i class="'+(i<=step?"on":"")+'"></i>';}).join("")+'</div>';}
+ function rows(){return st.products.map(function(p,i){return '<div class="prow"><input data-i="'+i+'" data-k="n" maxlength="60" value="'+esc(p.n)+'" placeholder="Producto"><input data-i="'+i+'" data-k="p" type="number" min="0" step="1" inputmode="decimal" value="'+(p.p||"")+'" placeholder="$"><button type="button" data-del="'+i+'" aria-label="Quitar">✕</button></div>';}).join("");}
+ function readRows(){document.querySelectorAll("#wzRows input").forEach(function(el){var p=st.products[+el.dataset.i];if(!p)return;if(el.dataset.k==="n")p.n=el.value.trim();else p.p=Math.max(0,Math.round((Number(el.value)||0)*100)/100);});}
+ function draw(){var h='<div class="wz">'+dots();
+  if(step===1)h+='<div class="wz-emoji">👋</div><h3>¡Bienvenido a tu app!</h3><p class="sub">Vamos a dejarla lista para tu negocio en 3 pasos rápidos.</p>'+
+   '<label class="fl">¿Cómo se llama tu negocio?<input id="wzBiz" maxlength="60" value="'+esc(st.biz)+'" placeholder="Ej. Estampados Luna"></label>'+
+   '<label class="fl">Tu WhatsApp (sale en tus notas de venta)<input id="wzPhone" maxlength="20" inputmode="tel" value="'+esc(st.phone)+'" placeholder="10 dígitos"></label>';
+  else if(step===2)h+='<div class="wz-emoji">🏷️</div><h3>Tus productos y precios</h3><p class="sub">Al registrar un pedido solo los tocas y el precio se pone solo. Cámbialos a tus precios.</p><div id="wzRows">'+rows()+'</div><button type="button" class="padd" id="wzAdd">＋ Agregar producto</button>';
+  else h+='<div class="wz-emoji">🎯</div><h3>¿Cuánto quieres vender al mes?</h3><p class="sub">Te mostramos cuánto llevas y festejamos contigo cuando la cumplas.</p>'+
+   '<div class="goalchips" id="wzGoals">'+[5000,10000,20000].map(function(v){return '<button type="button" data-v="'+v+'" class="'+(st.goal===v?"on":"")+'">'+money0(v)+'</button>';}).join("")+'</div>'+
+   '<label class="fl">Otra cantidad<input id="wzGoal" type="number" min="0" step="100" inputmode="numeric" value="'+(st.goal&&[5000,10000,20000].indexOf(st.goal)<0?st.goal:"")+'" placeholder="$"></label>';
+  h+='<div class="wz-nav">'+(step>1?'<button type="button" class="btn-ghost" id="wzBack">← Atrás</button>':'')+'<button type="button" class="btn-gold" id="wzNext">'+(step<3?"Siguiente →":"¡Listo! 🎉")+'</button></div>'+
+   (start?'':'<button type="button" class="wz-skip" id="wzSkip">Omitir por ahora</button>')+'</div>';
+  openSheet(h);
+  if($("#wzBack"))$("#wzBack").onclick=function(){save();step--;draw();};
+  $("#wzNext").onclick=function(){save();if(step<3){step++;draw();}else finish();};
+  if($("#wzSkip"))$("#wzSkip").onclick=function(){setCfg({onb:1});closeSheet();};
+  if(step===2){$("#wzAdd").onclick=function(){readRows();st.products.push({n:"",p:0});draw();var l=document.querySelectorAll('#wzRows input[data-k="n"]');if(l.length)l[l.length-1].focus();};
+   $("#wzRows").onclick=function(e){var b=e.target.closest("[data-del]");if(b){readRows();st.products.splice(+b.dataset.del,1);draw();}};}
+  if(step===3){$("#wzGoals").onclick=function(e){var b=e.target.closest("button");if(!b)return;st.goal=+b.dataset.v;$("#wzGoal").value="";document.querySelectorAll("#wzGoals button").forEach(function(x){x.classList.toggle("on",x===b);});};
+   $("#wzGoal").oninput=function(){var v=Math.max(0,Math.round(Number(this.value)||0));if(v){st.goal=v;document.querySelectorAll("#wzGoals button").forEach(function(x){x.classList.remove("on");});}};}}
+ function save(){if(step===1){st.biz=$("#wzBiz").value.trim();st.phone=$("#wzPhone").value.trim();}else if(step===2)readRows();}
+ function finish(){var prods=st.products.filter(function(p){return p.n;});setCfg({onb:1,biz:st.biz,phone:st.phone,products:prods,goal:st.goal||0});
+  closeSheet();renderTop();render();if(!start){confetti();cash();toast("¡Tu app ya está lista! 🎉");}else toast("✓ Guardado");}
+ draw();}
+function maybeOnboard(){if(cfg().onb)return;if(orders().length){setCfg({onb:1});return;}setTimeout(function(){if(!$("#sheetWrap").hidden)return;onboard();},500);}
+
+/* Tarjeta de meta y bienvenida en Inicio */
+function renderGoal(){var box=$("#goalBox");if(!box)return;var c=cfg(),g=+c.goal||0,all=orders();
+ var mName=new Date().toLocaleDateString("es-MX",{month:"long"});
+ var h="";
+ if(!all.length)h+='<div class="card welcome"><div class="wz-emoji">🚀</div><h3>Registra tu primera venta</h3><p>Cada pedido que anotes se suma a tus ventas, tu meta y tus ganancias. Toma 20 segundos.</p><button type="button" class="btn-gold" id="firstSale">＋ Nueva venta</button></div>';
+ if(g){var sold=monthSold(),pct=Math.min(100,sold/g*100),left=Math.max(0,g-sold),d=new Date(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),day=d.getDate(),pace=day?sold/day*dim:0,done=sold>=g;
+  var msg=done?'🏆 <b>¡Meta cumplida!</b> Llevas '+money0(sold)+'. Todo lo que sigue es ganancia extra.':
+   (sold?'Te faltan <b>'+money0(left)+'</b>. A este ritmo cerrarías el mes en <b>'+money0(pace)+'</b>'+(pace>=g?' 🔥':'')+'.':'Aún no hay ventas este mes. ¡La primera es la más importante!');
+  h+='<div class="card goal'+(done?" done":"")+'"><div class="gtop"><h3 style="margin:0">Meta de '+esc(mName)+'</h3><button type="button" class="gedit" id="goalEdit">'+money0(g)+' ✎</button></div>'+
+   '<div class="gtop" style="margin-top:10px"><span class="gpct">'+Math.floor(pct)+'%</span><span style="color:var(--mu);font-size:13px">'+money0(sold)+' de '+money0(g)+'</span></div>'+
+   '<div class="gbar"><i style="width:0%" data-w="'+pct.toFixed(1)+'"></i></div><p>'+msg+'</p></div>';}
+ else if(all.length)h+='<div class="card goal"><div class="gtop"><h3 style="margin:0">🎯 Ponte una meta</h3><button type="button" class="gedit" id="goalEdit">Elegir ✎</button></div><p style="margin-top:8px">Elige cuánto quieres vender al mes y te mostramos cómo vas.</p></div>';
+ box.innerHTML=h;
+ requestAnimationFrame(function(){var i=box.querySelector(".gbar i");if(i)setTimeout(function(){i.style.width=i.dataset.w+"%";},60);});
+ if($("#goalEdit"))$("#goalEdit").onclick=function(){onboard(3);};
+ if($("#firstSale"))$("#firstSale").onclick=function(){form();};}
+
+/* Nota de venta: imagen para mandar al cliente por WhatsApp */
+function rr(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath();}
+function notaCanvas(o,H){H=H||1500;var c=cfg(),m=member()||{},biz=c.biz||m.name||"Mi negocio",W=1080,cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d");
+ var SER='Georgia,"Times New Roman",serif',SAN='system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+ var bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#17130b");bg.addColorStop(1,"#0b0a10");x.fillStyle=bg;x.fillRect(0,0,W,H);
+ var gd=x.createLinearGradient(80,0,W-80,0);gd.addColorStop(0,"#b8862f");gd.addColorStop(.45,"#f6d993");gd.addColorStop(.7,"#e2b04a");gd.addColorStop(1,"#fff0c4");
+ x.strokeStyle=gd;x.lineWidth=4;rr(x,40,40,W-80,H-80,36);x.stroke();
+ x.textAlign="center";x.fillStyle=gd;x.font="700 70px "+SER;x.fillText(biz.length>24?biz.slice(0,23)+"…":biz,W/2,170);
+ x.fillStyle="#b9ab8c";x.font="600 30px "+SAN;x.fillText("NOTA DE VENTA",W/2,225);
+ if(c.phone){x.font="500 28px "+SAN;x.fillText("WhatsApp "+c.phone,W/2,270);}
+ x.fillStyle="#3a3022";x.fillRect(110,305,W-220,2);
+ x.textAlign="left";var y=375;
+ function line(l,v,big,col){x.fillStyle="#b9ab8c";x.font="500 32px "+SAN;x.fillText(l,110,y);x.textAlign="right";x.fillStyle=col||"#f6efdd";x.font=(big?"700 44px ":"600 34px ")+SAN;x.fillText(v,W-110,y);x.textAlign="left";y+=big?78:64;}
+ var cr=o.created?new Date(o.created):new Date();
+ line("Folio",o.folio||"—");line("Fecha",cr.toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"}));line("Cliente",String(o.client||"").slice(0,26));
+ if(o.due)line("Entrega",new Date(o.due+"T12:00:00").toLocaleDateString("es-MX",{weekday:"short",day:"numeric",month:"long"}));
+ x.fillStyle="#3a3022";x.fillRect(110,y-20,W-220,2);y+=50;
+ x.fillStyle="#f6efdd";x.font="700 40px "+SAN;x.fillText(String(o.product||"").slice(0,30),110,y);y+=52;
+ var q=+o.qty||1,u=o.unitPrice!=null?+o.unitPrice:(+o.total||0)/q;x.fillStyle="#b9ab8c";x.font="500 32px "+SAN;x.fillText(q+" × "+money(u),110,y);
+ x.textAlign="right";x.fillStyle="#f6efdd";x.font="600 36px "+SAN;x.fillText(money(o.total),W-110,y);x.textAlign="left";y+=70;
+ x.fillStyle="#3a3022";x.fillRect(110,y-20,W-220,2);y+=60;
+ var bal=balance(o);line("Total",money(o.total),true);line(bal>0?"Anticipo":"Pagado",money(o.paid),false,"#4fd39a");
+ // caja de saldo
+ y+=10;x.fillStyle=bal>0?"#2a200d":"#0f2a1e";rr(x,110,y-60,W-220,120,26);x.fill();x.strokeStyle=bal>0?"#5a4a2e":"#1f6b4a";x.lineWidth=2;x.stroke();
+ x.fillStyle=bal>0?"#f5b84a":"#4fd39a";x.font="600 34px "+SAN;x.fillText(bal>0?"Saldo pendiente":"¡Pagado completo! ✓",150,y+12);
+ if(bal>0){x.textAlign="right";x.font="700 50px "+SAN;x.fillText(money(bal),W-150,y+16);x.textAlign="left";}
+ y+=140;x.textAlign="center";x.fillStyle="#f6efdd";x.font="italic 600 40px "+SER;x.fillText("¡Gracias por tu compra!",W/2,y+20);cv._end=y+20;
+ x.fillStyle="#8c8068";x.font="500 24px "+SAN;x.fillText("Hecho con Cruz Sublime · cruzsublim.com",W/2,H-90);
+ return cv;}
+function nota(o){var cv=notaCanvas(o);cv=notaCanvas(o,cv._end+190);var url=cv.toDataURL("image/png"),phone=String(o.phone||"").replace(/\D/g,"");if(phone.length===10)phone="52"+phone;
+ var name=("Nota "+(o.folio||"")+" "+(o.client||"")).replace(/[^\w\- áéíóúñÁÉÍÓÚÑ]/g,"").trim()+".png";
+ openSheet('<h3>🧾 Nota de venta</h3><p class="sub">Mándala a tu cliente por WhatsApp.</p><img class="notaimg" alt="Nota de venta" src="'+url+'">'+
+  '<div class="stack"><button type="button" class="btn-gold" id="nShare">📤 Compartir nota</button><button type="button" class="btn-ghost" id="nDl">⬇️ Guardar imagen</button><button type="button" class="btn-ghost" id="nBack">← Volver al pedido</button></div>');
+ function dl(){var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();}
+ $("#nDl").onclick=function(){dl();toast("Imagen guardada");};
+ $("#nBack").onclick=function(){detail(o.id);};
+ $("#nShare").onclick=function(){cv.toBlob(function(b){var f=null;try{f=new File([b],name,{type:"image/png"});}catch(e){}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:"Hola "+(o.client||"")+", aquí está tu nota de venta 🧾"}).catch(function(){});}
+  else{dl();if(phone)window.open("https://wa.me/"+phone+"?text="+encodeURIComponent("Hola "+(o.client||"")+", te mando tu nota de venta 🧾"),"_blank");toast("Imagen guardada: adjúntala en WhatsApp");}},"image/png");};}
 
 /* ---------- Instalar la app ---------- */
 function standalone(){return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;}
