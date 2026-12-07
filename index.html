@@ -6907,7 +6907,7 @@ document.addEventListener("DOMContentLoaded", function(){
       }
       self.onmessage=function(e){
         const {id,w,h,buf,p}=e.data,s=new Uint8ClampedArray(buf),N=w*h,ic=[0,0,0];
-        if(p.clean!==false&&p.ink!=="ink")p.unmixT=p.mode==="knock"?p.target:p.mode==="tone"?(p.invert?[0,0,0]:[255,255,255]):null;
+        if(p.clean!==false&&p.ink!=="ink")p.unmixT=p.mode==="knock"?p.target:(p.mode==="tone"&&p.invert)?[0,0,0]:null;
         const cov=new Float32Array(N),OY=p.oy||0,GH=p.gh||h;let small=0;
         const tr=p.target[0],tg=p.target[1],tb=p.target[2];
         const ss=(a,b,x)=>{if(b<=a)return x>=a?1:0;const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -7063,20 +7063,54 @@ document.addEventListener("DOMContentLoaded", function(){
     $("spWidth").addEventListener("input",()=>{if(!orig)return;clearTimeout(wTimer);wTimer=setTimeout(()=>{buildWork();st.show="orig";document.querySelectorAll("#spShow button").forEach(b=>b.classList.toggle("on",b.dataset.v==="orig"));draw();fit();info();changed();},300);});
     $("spZReal").onclick=()=>{if(!src)return;setZoom(96/Math.max(1,dpi()));status("Vista a tamaño real aproximado (depende de tu pantalla). Así se verán los puntos en la prenda.");};
     const lumHex=v=>{if(!/^#[0-9a-f]{6}$/i.test(v))return 1;const c=hex(v);return (.2126*c[0]+.7152*c[1]+.0722*c[2])/255;};
+    /* Automático DTF, como lo hacen los programas profesionales (MyHalftone, Photoshop, PrintFactory):
+       se quita el color de la playera (o el fondo) y SOLO las transiciones se vuelven puntos.
+       Los colores sólidos del diseño se quedan sólidos; nunca se trama toda la imagen. */
+    function autoRun(garment){
+      const W=orig.width,H=orig.height,d=orig.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W,H).data;
+      // 1) ¿Tiene transparencias?
+      let tr=0,semi=0,n=0;for(let k=3;k<d.length;k+=16){const a=d[k];n++;if(a<8)tr++;else if(a<248)semi++;}
+      const hasAlpha=(tr+semi)/n>.01&&!alphaFixed;
+      // 2) ¿El fondo es de un solo color? (se mira la orilla de la imagen)
+      const bw=Math.max(2,Math.round(Math.min(W,H)*.02)),pts=[];
+      for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){if(x>=bw&&x<W-bw&&y>=bw&&y<H-bw)continue;const k=(y*W+x)*4;if(d[k+3]>200)pts.push([d[k],d[k+1],d[k+2]]);}
+      let bg=null;
+      if(pts.length>20&&!hasAlpha){const m=[0,1,2].map(j=>pts.reduce((s,p)=>s+p[j],0)/pts.length);
+        const near=pts.filter(p=>Math.hypot(p[0]-m[0],p[1]-m[1],p[2]-m[2])<34).length/pts.length;if(near>.85)bg=m.map(v=>Math.round(v));}
+      const toHex=c=>"#"+c.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,"0")).join("");
+      const gHex=garment==="black"?"#000000":garment==="white"?"#ffffff":$("spBgColor").value,view=garment==="black"?"#111111":gHex;
+      // 3) Qué se quita: el fondo si es de un solo color; si no, el color de la playera
+      let target=gHex,why;
+      if(bg){target=toHex(bg);why="Quitamos el <b>fondo</b> ("+target+") y sus orillas se vuelven puntos.";}
+      else why="Quitamos el <b>"+(garment==="black"?"negro":garment==="white"?"blanco":"color de la playera")+"</b> del diseño para que se vea la tela, y las transiciones se vuelven puntos.";
+      st.mode="knock";paintModes();$("spTarget").value=target;
+      $("spRange").value=garment==="white"?8:10;$("spSoft").value=garment==="white"?18:20;
+      $("spKeepAlpha").checked=hasAlpha||!alphaFixed&&$("spKeepAlpha").checked;
+      st.lev=[0,1];syncLev();$("spContrast").value=100;$("spInvert").checked=false;
+      st.screen="am";paintScr();scrUI();st.shape="round";document.querySelectorAll("#spShape button").forEach(b=>b.classList.toggle("on",b.dataset.v==="round"));
+      $("spEdge").checked=true;$("spHard").checked=true;st.ink="orig";$("spInkRow").hidden=true;document.querySelectorAll("#spInkMode button").forEach(b=>b.classList.toggle("on",b.dataset.v==="orig"));
+      const cm=Math.max(2,Number($("spWidth").value)||28),od=origPx[0]/(cm/2.54),lpi=od>=200?55:45;
+      $("spLpi").value=lpi;$("spAngle").value=22.5;$("spMin").value=4;$("spSolid").value=94;
+      setBg(view);syncLabels();paintPre();info();
+      const nt=$("spAutoNote");nt.hidden=false;
+      nt.innerHTML="Listo para playera <b>"+(garment==="black"?"negra":garment==="white"?"blanca":"de color")+"</b>. "+why+(hasAlpha?" Las partes semitransparentes también se vuelven puntos sólidos.":"")+
+        " Los colores sólidos de tu diseño quedan intactos. Trama: <b>"+lpi+" LPI</b>, punto redondo a 22.5°."+
+        ' <button type="button" class="sp-auto-redo" style="background:none;border:0;color:#3fc3ee;font:600 12px inherit;padding:0;cursor:pointer;text-decoration:underline">Cambiar color de playera</button>';
+      nt.querySelector(".sp-auto-redo").onclick=askGarment;
+      run();
+    }
+    function askGarment(){
+      const nt=$("spAutoNote");nt.hidden=false;
+      nt.innerHTML='<b>¿De qué color es la playera?</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
+        '<button type="button" data-g="black" style="flex:1;padding:9px;border-radius:10px;border:1px solid #33415f;background:#000;color:#fff;font-weight:700;cursor:pointer">⚫ Negra / oscura</button>'+
+        '<button type="button" data-g="white" style="flex:1;padding:9px;border-radius:10px;border:1px solid #33415f;background:#fff;color:#111;font-weight:700;cursor:pointer">⚪ Blanca / clara</button>'+
+        '<button type="button" data-g="color" style="flex:1;padding:9px;border-radius:10px;border:1px solid #33415f;background:linear-gradient(90deg,#e66bc0,#3fc3ee);color:#fff;font-weight:700;cursor:pointer">🎨 De color</button></div>'+
+        '<small style="display:block;margin-top:6px;opacity:.8">«De color» usa el color que elijas en «Ver sobre» (el selector de color).</small>';
+      nt.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>autoRun(b.dataset.g));
+    }
     $("spAuto").addEventListener("click",()=>{
       if(!src){status("Primero sube una imagen.");return;}
-      const d=orig.getContext("2d",{willReadFrequently:true}).getImageData(0,0,orig.width,orig.height).data,hist=new Uint32Array(256),flat=!$("spKeepAlpha").checked;let n=0;
-      for(let k=0;k<d.length;k+=16){if(!flat&&d[k+3]<128)continue;hist[Math.round(.2126*d[k]+.7152*d[k+1]+.0722*d[k+2])]++;n++;}
-      let acc=0,lo=0,hi=255;for(let i=0;i<256;i++){acc+=hist[i];if(acc>=n*.005){lo=i;break;}}acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>=n*.005){hi=i;break;}}
-      if(hi-lo<40){lo=0;hi=255;}st.lev=[lo/255,hi/255];syncLev();$("spEdge").checked=true;
-      st.mode="tone";paintModes();st.screen="am";paintScr();scrUI();st.shape="round";document.querySelectorAll("#spShape button").forEach(b=>b.classList.toggle("on",b.dataset.v==="round"));
-      const dark=st.bg!=="checker"&&lumHex(st.bg)<.45;$("spInvert").checked=dark;
-      const cm=Math.max(2,Number($("spWidth").value)||28),od=origPx[0]/(cm/2.54),lpi=od>=200?55:45;
-      $("spLpi").value=lpi;$("spAngle").value=22.5;$("spContrast").value=115;$("spMin").value=4;$("spSolid").value=96;$("spHard").checked=true;
-      syncLabels();paintPre();info();
-      const nt=$("spAutoNote");nt.hidden=false;
-      nt.innerHTML="Listo: <b>"+lpi+" LPI</b>, punto redondo a 22.5°, niveles ajustados ("+lo+"–"+hi+"), contraste 115%, punto mínimo 4%"+(dark?", invertido para prenda oscura":"")+"."+(st.bg==="checker"?" <br>¿Prenda oscura? Elige «Ver sobre» negro y presiona otra vez.":"")+(alphaFixed?" <br>Corregimos transparencias raras de tu foto.":"");
-      run();});
+      if(st.bg==="#111111"||st.bg==="#000000")autoRun("black");else if(st.bg==="#ffffff")autoRun("white");else askGarment();});
     let origImg=null,lastSmall=0;
     ["spMinMM","spGapMM"].forEach(i=>$(i).addEventListener("input",()=>{$(i+"V").textContent=Number($(i).value).toFixed(2)+" mm";changed();}));
     function syncLev(){$("spLevLo").value=Math.round(st.lev[0]*255);$("spLevHi").value=Math.round(st.lev[1]*255);$("spLevLoV").textContent=$("spLevLo").value;$("spLevHiV").textContent=$("spLevHi").value;}
