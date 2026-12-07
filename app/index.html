@@ -387,6 +387,26 @@ function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"
 function today(){return ymd(new Date());}
 function cday(o){var t=Date.parse(o.created||"");return isNaN(t)?"":ymd(new Date(t));}
 function shortDate(s){var p=String(s||"").split("-");if(p.length<3)return s||"";return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("es-MX",{day:"numeric",month:"short"});}
+/* ---------- Sonido de caja (“ka-ching”) al registrar dinero ---------- */
+var _ac=null;
+function soundOn(){return ls("cs_cash_sound")!=="0";}
+function cash(){
+ if(!soundOn())return;
+ try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;_ac=_ac||new C();if(_ac.state==="suspended")_ac.resume();
+  var a=_ac,t=a.currentTime+.02,out=a.createGain();out.gain.value=.55;out.connect(a.destination);
+  // golpe del cajón
+  var nb=a.createBuffer(1,Math.floor(a.sampleRate*.06),a.sampleRate),d=nb.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+  var ns=a.createBufferSource();ns.buffer=nb;var bp=a.createBiquadFilter();bp.type="bandpass";bp.frequency.value=1800;bp.Q.value=.8;var ng=a.createGain();ng.gain.value=.9;ns.connect(bp);bp.connect(ng);ng.connect(out);ns.start(t);
+  // campanita doble: “ka-ching”
+  function bell(f,at,len,vol){[1,2.76,5.4].forEach(function(m,j){var o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f*m;
+   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol/(j*2+1),at+.006);g.gain.exponentialRampToValueAtTime(.0001,at+len/(j+1));o.connect(g);g.connect(out);o.start(at);o.stop(at+len+.05);});}
+  bell(1568,t+.07,.35,.35);bell(2093,t+.15,.9,.45);
+  // monedas
+  for(var k=0;k<5;k++){var o=a.createOscillator(),g=a.createGain(),at=t+.22+k*.055+Math.random()*.02;o.type="triangle";o.frequency.value=3200+Math.random()*1800;
+   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.08,at+.004);g.gain.exponentialRampToValueAtTime(.0001,at+.12);o.connect(g);g.connect(out);o.start(at);o.stop(at+.15);}
+ }catch(e){}
+ try{if(navigator.vibrate)navigator.vibrate([25,40,25]);}catch(e){}
+}
 function toast(t){var d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove();},1800);}
 function balance(o){return Math.max(0,(+o.total||0)-(+o.paid||0));}
 function active(o){return o.status!=="Entregado"&&o.status!=="Cancelado";}
@@ -513,8 +533,10 @@ function renderAccount(){var m=member();if(!m)return;var frac=m.trial||m.pending
   (m.trial?'<p style="margin:0;color:var(--mu);font-size:13px;line-height:1.5">Durante la prueba gratis tus pedidos se guardan solo en este celular. Con una membresía se respaldan en la nube y los ves también en la computadora.</p>':'');
  $("#acctBtns").innerHTML=(m.trial?'':(PACKS[m.key]?packsHtml(m,m.key,WA):'<a class="btn-gold" target="_blank" rel="noopener" href="'+esc(waRenew(m))+'">👑 Renovar membresía</a>'))+
   '<a class="btn-ghost" href="../" target="_blank" rel="noopener">🧰 Abrir mis herramientas</a>'+
+  '<button type="button" class="btn-ghost" id="sndBtn">'+(soundOn()?'🔔 Sonido de caja: activado':'🔕 Sonido de caja: apagado')+'</button>'+
   '<button type="button" class="btn-ghost" id="syncNow">☁️ Sincronizar ahora</button>'+
   '<button type="button" class="btn-ghost" id="out" style="color:var(--mu)">Cerrar sesión</button>';
+ $("#sndBtn").onclick=function(){if(soundOn()){lset("cs_cash_sound","0");toast("Sonido apagado");}else{ldel("cs_cash_sound");cash();toast("Sonido activado");}renderAccount();};
  $("#syncNow").onclick=function(){window.CSCloud.sync();toast("Sincronizando…");};
  $("#out").onclick=function(){if(confirm("¿Cerrar sesión en este dispositivo? Tus pedidos quedan respaldados en tu cuenta."))logout(false);};}
 
@@ -547,11 +569,11 @@ function form(o){var e=o||{},isNew=!o,due=e.due||today();
    total:Math.round(n("#fTotal")*100)/100,paid:Math.round(n("#fPaid")*100)/100,due:$("#fDue").value,status:$("#fStatus").value,notes:$("#fNotes").value.trim()};
   if(!d.client||!d.product||!d.due){$("#fErr").textContent="Completa cliente, producto y fecha de entrega.";return;}
   if(d.paid>d.total){$("#fErr").textContent="El anticipo no puede ser mayor que el total.";return;}
-  var list=orders();
+  var list=orders(),prevPaid=isNew?0:(+e.paid||0);
   if(isNew){var id=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2,10));
    list.push(window.CSCloud.touch(Object.assign(d,{id:id,folio:"CS-"+new Date().getFullYear()+"-"+String(Date.now()).slice(-8),created:new Date().toISOString()})));}
   else{var i=list.findIndex(function(x){return x.id===e.id;});if(i<0)return;list[i]=window.CSCloud.touch(Object.assign({},list[i],d));}
-  if(saveAll(list)){closeSheet();toast(isNew?"✓ Pedido guardado":"✓ Cambios guardados");render();}};
+  if(saveAll(list)){closeSheet();toast(isNew?"✓ Pedido guardado":"✓ Cambios guardados");if(isNew?(d.total>0||d.paid>0):d.paid>prevPaid)cash();render();}};
  if(isNew)setTimeout(function(){$("#fClient").focus();},250);}
 function detail(id){var o=orders().find(function(x){return x.id===id;});if(!o)return;var bal=balance(o);
  var phone=String(o.phone||"").replace(/\D/g,"");if(phone.length===10)phone="52"+phone;
@@ -567,8 +589,8 @@ function detail(id){var o=orders().find(function(x){return x.id===id;});if(!o)re
   (o.status!=="Cancelado"?'<button type="button" class="act full" id="dCancel" style="color:var(--mu)">Marcar como cancelado</button>':'')+'</div>');
  function upd(ch,t){var list=orders(),i=list.findIndex(function(x){return x.id===id;});if(i<0)return;list[i]=window.CSCloud.touch(Object.assign({},list[i],ch));if(saveAll(list)){toast(t);render();detail(id);}}
  $("#dSt").onclick=function(e){var b=e.target.closest("button");if(b)upd({status:b.getAttribute("data-s")},"Estado: "+b.getAttribute("data-s"));};
- if($("#dPayAll"))$("#dPayAll").onclick=function(){upd({paid:+o.total||0},"💵 Saldo cobrado");};
- if($("#dAbGo"))$("#dAbGo").onclick=function(){var v=Math.max(0,Number($("#dAb").value)||0);if(!v)return;upd({paid:Math.min(+o.total||0,Math.round(((+o.paid||0)+v)*100)/100)},"Abono de "+money(v)+" registrado");};
+ if($("#dPayAll"))$("#dPayAll").onclick=function(){cash();upd({paid:+o.total||0},"💵 Saldo cobrado");};
+ if($("#dAbGo"))$("#dAbGo").onclick=function(){var v=Math.max(0,Number($("#dAb").value)||0);if(!v)return;cash();upd({paid:Math.min(+o.total||0,Math.round(((+o.paid||0)+v)*100)/100)},"Abono de "+money(v)+" registrado");};
  $("#dEdit").onclick=function(){form(o);};
  if($("#dCancel"))$("#dCancel").onclick=function(){upd({status:"Cancelado"},"Pedido cancelado");};
  $("#dDel").onclick=function(){if(!confirm("¿Eliminar este pedido? Se borra también de tu cuenta."))return;window.CSCloud.markDeleted(id);saveAll(orders().filter(function(x){return x.id!==id;}));closeSheet();toast("Pedido eliminado");render();};}
