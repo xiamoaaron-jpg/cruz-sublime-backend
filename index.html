@@ -6886,8 +6886,28 @@ document.addEventListener("DOMContentLoaded", function(){
         for(let a=0;a<=Math.ceil(cell)+1;a++)for(let b=0;b<=Math.ceil(cell)+1;b++){const L=Math.hypot(a,b);if(L<2)continue;
           const da=Math.abs(Math.atan2(b,a)-t),cost=Math.abs(L-cell)/cell/.1+da/(10*Math.PI/180);if(!best||cost<best.c)best={a,b,c:cost};}
         return best;}
+      /* Color limpio del punto: el píxel original ya trae mezclado el color de la prenda (o la sombra).
+         Si el punto lleva ese color oscuro, en DTF se imprime con blanco debajo y se ve gris/plateado.
+         Aquí se separa la mezcla: el punto lleva el color real y la tela pone lo oscuro. */
+      function cleanInk(p,s,k,c,o){
+        const T=p.unmixT;if(!T||c>=.999){o[0]=s[k];o[1]=s[k+1];o[2]=s[k+2];return;}
+        let g=1/Math.max(c,.25);
+        for(let j=0;j<3;j++){const df=s[k+j]-T[j];if(df>0)g=Math.min(g,(255-T[j])/df);else if(df<0)g=Math.min(g,T[j]/-df);}
+        g=Math.max(1,g);for(let j=0;j<3;j++)o[j]=T[j]+(s[k+j]-T[j])*g;
+      }
+      /* Quita pixeles sueltos y líneas de 1 px: el polvo DTF no los fija y salen como “dientes”. */
+      function despeckle(out,w,h,k){
+        if(k<2)return;const N=w*h,S=new Uint32Array((w+1)*(h+1)),B=new Uint8Array(N),S2=new Uint32Array((w+1)*(h+1));
+        for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=out[(y*w+x)*4+3]?1:0;S[(y+1)*(w+1)+x+1]=S[y*(w+1)+x+1]+r;}}
+        const box=(A,x0,y0,x1,y1)=>A[y1*(w+1)+x1]-A[y0*(w+1)+x1]-A[y1*(w+1)+x0]+A[y0*(w+1)+x0];
+        for(let y=0;y+k<=h;y++)for(let x=0;x+k<=w;x++)if(box(S,x,y,x+k,y+k)===k*k)B[y*w+x]=1;
+        for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=B[y*w+x];S2[(y+1)*(w+1)+x+1]=S2[y*(w+1)+x+1]+r;}}
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!out[i*4+3])continue;
+          if(!box(S2,Math.max(0,x-k+1),Math.max(0,y-k+1),x+1,y+1))out[i*4+3]=0;}
+      }
       self.onmessage=function(e){
-        const {id,w,h,buf,p}=e.data,s=new Uint8ClampedArray(buf),N=w*h;
+        const {id,w,h,buf,p}=e.data,s=new Uint8ClampedArray(buf),N=w*h,ic=[0,0,0];
+        if(p.clean!==false&&p.ink!=="ink")p.unmixT=p.mode==="knock"?p.target:p.mode==="tone"?(p.invert?[0,0,0]:[255,255,255]):null;
         const cov=new Float32Array(N),OY=p.oy||0,GH=p.gh||h;let small=0;
         const tr=p.target[0],tg=p.target[1],tb=p.target[2];
         const ss=(a,b,x)=>{if(b<=a)return x>=a?1:0;const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
@@ -6934,10 +6954,11 @@ document.addEventListener("DOMContentLoaded", function(){
               const ccx=x0+d/2,ccy=y0+d/2,R2=(C>=1||d<3)?1e9:(d*.5642)*(d*.5642);
               for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*w+x,k=i*4;if(!p.flat&&s[k+3]<5)continue;
                 let mm=on&&((x+.5-ccx)*(x+.5-ccx)+(y+.5-ccy)*(y+.5-ccy)<=R2);if(prot&&prot[i])mm=cov[i]>=.5;if(!mm)continue;
-                if(p.ink==="ink"){out[k]=ink[0];out[k+1]=ink[1];out[k+2]=ink[2];}else{out[k]=s[k];out[k+1]=s[k+1];out[k+2]=s[k+2];}out[k+3]=255;}
+                if(p.ink==="ink"){out[k]=ink[0];out[k+1]=ink[1];out[k+2]=ink[2];}else{cleanInk(p,s,k,cov[i],ic);out[k]=ic[0];out[k+1]=ic[1];out[k+2]=ic[2];}out[k+3]=255;}
             }
             if(by%64===0)self.postMessage({id,progress:.35+.65*by/bh});
           }
+          if(p.clean!==false)despeckle(out,w,h,2);
           self.postMessage({id,done:true,small:0,buf:out.buffer},[out.buffer]);return;
         }
         // Mapa de umbrales por rango: cada forma reproduce exactamente el % de cobertura.
@@ -6983,9 +7004,10 @@ document.addEventListener("DOMContentLoaded", function(){
           if(prot&&prot[i])m=cov[i]>=.5?1:0;else if(C>=1||cov[i]>=p.solid)m=1;else if(C<=0)m=0;
           else{const t=tAt(fu,fv);m=p.hard?(t<C?1:0):Math.min(1,Math.max(0,(C-t)/soft+.5));}
           if(!m)continue;
-          if(p.ink==="ink"){out[k]=ink[0];out[k+1]=ink[1];out[k+2]=ink[2];}else{out[k]=s[k];out[k+1]=s[k+1];out[k+2]=s[k+2];}
+          if(p.ink==="ink"){out[k]=ink[0];out[k+1]=ink[1];out[k+2]=ink[2];}else{cleanInk(p,s,k,cov[i],ic);out[k]=ic[0];out[k+1]=ic[1];out[k+2]=ic[2];}
           out[k+3]=p.hard?255:Math.round(m*255);
         }if(y%256===0)self.postMessage({id,progress:.6+.4*y/h});}
+        if(p.clean!==false&&p.hard)despeckle(out,w,h,2);
         self.postMessage({id,done:true,small,buf:out.buffer},[out.buffer]);
       };
     }
