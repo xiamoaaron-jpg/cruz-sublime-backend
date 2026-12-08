@@ -105,6 +105,43 @@ RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 RESEND_FROM_EMAIL = "Cruz Sublime <acceso@cruzsublim.com>"
 stripe.api_key = STRIPE_SECRET
 
+def enviar_acceso_prueba(correo, codigo_prueba):
+    """Manda por correo el código de la prueba de 24 h con los pasos para entrar. Si falla, la prueba sigue activa."""
+    if not RESEND_API_KEY:
+        return False
+    c = escape(codigo_prueba); e = escape(correo)
+    html = f"""
+    <div style="font-family:Arial,sans-serif;background:#0b0907;color:#f2e6c8;padding:28px;border-radius:18px;max-width:520px;margin:auto">
+      <p style="text-align:center;color:#e2bd6a;font-weight:bold;letter-spacing:3px;font-size:12px;margin:0">PRUEBA GRATIS 24 HORAS</p>
+      <h1 style="text-align:center;color:#f6dc93;font-family:Georgia,serif;margin:6px 0 18px">¡Tu prueba está lista! 🎉</h1>
+      <p style="margin:0 0 6px;color:#d9c393;font-size:12px;font-weight:bold">1. CORREO ELECTRÓNICO</p>
+      <div style="background:#000;border:2px solid #6b5833;border-radius:12px;padding:12px;color:#fff;font-weight:bold">{e}</div>
+      <p style="margin:14px 0 6px;color:#d9c393;font-size:12px;font-weight:bold">2. CÓDIGO DE ACCESO</p>
+      <div style="background:#000;border:2px solid #e2bd6a;border-radius:12px;padding:12px;color:#ffe39a;font-family:Consolas,monospace;font-weight:bold;font-size:15px;word-break:break-all">{c}</div>
+      <p style="text-align:center;margin:22px 0 8px"><a href="https://cruzsublim.com" style="background:#d9a63f;color:#1b1407;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:12px;display:inline-block">Ir a cruzsublim.com →</a></p>
+      <ol style="color:#efe3c4;line-height:1.7;padding-left:20px">
+        <li>Entra a cruzsublim.com y toca <b>INICIAR SESIÓN</b>.</li>
+        <li>Escribe tu correo y pega tu código.</li>
+        <li>Toca <b>Entrar</b> ¡y listo!</li>
+      </ol>
+      <p style="color:#9c8c6a;font-size:12px;text-align:center">Tu prueba dura 24 horas. ¿Dudas? WhatsApp 56 6971 7042</p>
+    </div>"""
+    text = (f"Tu prueba gratis de Cruz Sublime está lista (24 horas).\n\nCorreo: {correo}\nCódigo de acceso: {codigo_prueba}\n\n"
+            "1. Entra a cruzsublim.com y toca INICIAR SESIÓN.\n2. Escribe tu correo y pega tu código.\n3. Toca Entrar.\n\n¿Dudas? WhatsApp 56 6971 7042")
+    try:
+        r = requests.post("https://api.resend.com/emails",
+                          headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
+                          json={"from": RESEND_FROM_EMAIL, "to": [correo],
+                                "subject": "Tu acceso de prueba - Cruz Sublime", "html": html, "text": text},
+                          timeout=10)
+        if r.status_code == 200:
+            return True
+        print("Error de Resend (prueba):", r.status_code, r.text[:300])
+    except Exception as ex:
+        print("Error al mandar acceso de prueba:", ex)
+    return False
+
+
 def enviar_codigo_verificacion(correo, codigo):
     if not RESEND_API_KEY:
         print("RESEND_API_KEY no está configurada.")
@@ -128,7 +165,8 @@ def enviar_codigo_verificacion(correo, codigo):
                     <h1 style="letter-spacing:6px;">{codigo}</h1>
                     <p>Si no solicitaste este código, ignora este mensaje.</p>
                 </div>
-                """
+                """,
+                "text": f"Bienvenido a Cruz Sublime.\n\nTu código de verificación es: {codigo}\n\nSi no solicitaste este código, ignora este mensaje."
             },
             timeout=15
         )
@@ -503,6 +541,7 @@ def register_free_trial():
         )
 
         conn.commit()
+        enviar_acceso_prueba(email, trial_code)
 
         return jsonify({
             "success": True,
@@ -1012,8 +1051,14 @@ def admin():
                     if expiry.tzinfo is None:
                         expiry = expiry.replace(tzinfo=timezone.utc)
                     is_active = trial_status == "active" and datetime.now(timezone.utc) < expiry
+                    mx = timezone(timedelta(hours=-6))  # CDMX (sin horario de verano desde 2022)
+                    created_dt = created_at if isinstance(created_at, datetime) else datetime.fromisoformat(str(created_at))
+                    if created_dt.tzinfo is None:
+                        created_dt = created_dt.replace(tzinfo=timezone.utc)
                     trials.append({"email": trial_email, "code": trial_code,
-                                   "created": str(created_at), "expires": str(expires_at),
+                                   "created": created_dt.astimezone(mx).strftime("%d/%m/%Y %H:%M"),
+                                   "expires": expiry.astimezone(mx).strftime("%d/%m/%Y %H:%M"),
+                                   "expires_iso": expiry.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                    "active": is_active})
                 # Intentos rechazados (últimos 30 días), en hora de CDMX, con el correo registrado del código.
                 c.execute("DELETE FROM login_attempts WHERE created_at < NOW() - INTERVAL '30 days'")
@@ -1152,11 +1197,12 @@ def admin():
     <h3>🎁 Pruebas gratuitas de 24 horas</h3>
     <p class="muted">Códigos generados automáticamente. Se muestran las últimas 500 solicitudes.</p>
     <div class="table-wrap"><table>
-      <tr><th>Correo</th><th>Código</th><th>Registrada (UTC)</th><th>Vence (UTC)</th><th>⏳ Tiempo restante</th><th>Estado</th><th>Copiar</th><th>Acción</th></tr>
+      <tr><th>Correo</th><th>Código</th><th>Registrada (CDMX)</th><th>Vence (CDMX)</th><th>⏳ Tiempo restante</th><th>Estado</th><th>Copiar</th><th>Acción</th></tr>
       {% for t in trials %}
       <tr><td>{{ t.email }}</td><td><code>{{ t.code }}</code></td><td>{{ t.created }}</td>
           <td>{{ t.expires }}</td>
-          <td><strong class="cs-admin-trial-timer" data-expiry="{{ t.expires }}" data-active="{{ '1' if t.active else '0' }}">Calculando...</strong></td>
+          <td><strong class="cs-admin-trial-timer" data-expiry="{{ t.expires_iso }}" data-active="{{ '1' if t.active else '0' }}">Calculando...</strong>
+              <div class="cs-trial-bar"><i></i></div></td>
           <td class="{{ 'active' if t.active else 'expired' }}">{{ '🟢 Activa' if t.active else '⛔ Vencida o inactiva' }}</td>
           <td><div class="copy-actions">
             <button type="button" class="small" data-copy="{{ t.code }}" onclick="csCopy(this)">📋 Código</button>
@@ -1196,7 +1242,7 @@ def admin():
     <script>
     function csConfirmExpired(form){
       var t=form.older.options[form.older.selectedIndex].text;
-      return confirm('¿Borrar las membresías vencidas ('+t+')'+(form.trials.checked?' y las pruebas gratis vencidas':'')+'?\n\nNo se puede deshacer.');
+      return confirm('¿Borrar las membresías vencidas ('+t+')'+(form.trials.checked?' y las pruebas gratis vencidas':'')+'?\\n\\nNo se puede deshacer.');
     }
     function csCopy(button){
       var value=button.dataset.copy;
@@ -1206,20 +1252,23 @@ def admin():
         navigator.clipboard.writeText(value).then(success).catch(function(){window.prompt('Copia este dato:',value)});
       }else{window.prompt('Copia este dato:',value)}
     }
+    /* barra de tiempo restante */
+    (function(){var st=document.createElement('style');st.textContent='.cs-trial-bar{height:5px;border-radius:9px;background:#222;margin-top:6px;overflow:hidden;min-width:120px}.cs-trial-bar i{display:block;height:100%;width:0;border-radius:9px;transition:width .5s}';document.head.appendChild(st);})();
     /* Temporizador visual de pruebas, sin cambiar códigos ni membresías. */
     (function(){
       function draw(){
         document.querySelectorAll('.cs-admin-trial-timer').forEach(function(el){
           if(el.dataset.active!=='1'){el.textContent='⛔ Vencida';return;}
-          var raw=el.dataset.expiry.trim();
-          // Las columnas TIMESTAMP de free_trials guardan UTC.
-          var until=Date.parse(raw.replace(' ','T')+(raw.includes('+')||raw.endsWith('Z')?'':'Z'));
+          var until=Date.parse(el.dataset.expiry.trim());
           if(!Number.isFinite(until)){el.textContent='Fecha no disponible';return;}
           var left=Math.max(0,Math.floor((until-Date.now())/1000));
-          if(!left){el.textContent='⛔ Vencida';return;}
+          var bar=el.parentNode.querySelector('.cs-trial-bar i');
+          if(!left){el.textContent='⛔ Vencida';if(bar)bar.style.width='0';return;}
           var hh=Math.floor(left/3600),mm=Math.floor(left%3600/60),ss=left%60;
-          el.textContent='⏳ '+[hh,mm,ss].map(function(v){return String(v).padStart(2,'0')}).join(':');
-          el.style.color=left<3600?'#ff9a9a':'#74e9ff';
+          el.textContent='⏳ '+hh+' h '+String(mm).padStart(2,'0')+' min '+String(ss).padStart(2,'0')+' s';
+          var color=left<3600?'#ff7a7a':(left<6*3600?'#ffc35a':'#4ade80');
+          el.style.color=color;
+          if(bar){bar.style.width=Math.min(100,left/864)+'%';bar.style.background=color;}
         });
       }
       draw();setInterval(draw,1000);

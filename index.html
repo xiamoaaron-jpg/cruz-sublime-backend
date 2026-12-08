@@ -1654,7 +1654,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
     <div class="status" id="gateMsg" role="status"></div>
     <div class="csl-help">
       <a href="https://wa.me/525669717042?text=%5BAYUDA%5D%20Hola%20Cruz%20Sublime%2C%20ya%20pagu%C3%A9%20y%20no%20encuentro%20mi%20c%C3%B3digo%20de%20acceso.%20Mi%20correo%20es%3A%20" target="_blank" rel="noopener noreferrer">¿Ya pagaste y no tienes tu código? Escríbenos al WhatsApp 56 6971 7042</a>
-      <small class="csl-wa-hint">Los códigos se envían por WhatsApp, no por correo.</small>
+      <small class="csl-wa-hint">Los códigos de membresía se envían por WhatsApp, no por correo.</small>
       <button type="button" onclick="document.getElementById('gate').style.display='none';var t=document.querySelector('[data-tab=plans]');if(t)t.click();">¿Aún no eres miembro? <b>Ver planes</b></button>
     </div>
     <button type="button" class="cs-gate-back" onclick="document.getElementById('gate').style.display='none'">← Volver al inicio</button>
@@ -10662,98 +10662,7 @@ draw();
 </script>
 </script>
 
-<script>
-
-document.getElementById("btnPruebaGratis")?.addEventListener("click", async function () {
-  const emailIngresado = prompt("🎁 Ingresa tu correo electrónico para solicitar tu prueba gratis de 24 horas:");
-
-  if (emailIngresado === null) return;
-
-  const email = emailIngresado.trim().toLowerCase();
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    alert("Por favor, escribe un correo electrónico válido.");
-    return;
-  }
-
-  const boton = this;
-  const textoOriginal = boton.textContent;
-  const API = "https://cruz-sublime-api.onrender.com";
-
-  boton.disabled = true;
-
-  try {
-    boton.textContent = "⌛ Enviando código al correo...";
-
-    const respuestaEnvio = await fetch(API + "/api/free-trial/request-code", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email })
-    });
-
-    const datosEnvio = await respuestaEnvio.json();
-
-    if (!respuestaEnvio.ok || !datosEnvio.success) {
-      alert(datosEnvio.message || "No se pudo enviar el correo.");
-      return;
-    }
-
-    const codigoIngresado = prompt(
-      "📩 Te enviamos un código de 6 dígitos a " + email +
-      "\n\nRevisa también tu carpeta de spam.\n\nEscribe el código recibido:"
-    );
-
-    if (codigoIngresado === null) return;
-
-    const codigo = codigoIngresado.trim();
-
-    if (!/^\d{6}$/.test(codigo)) {
-      alert("El código debe contener exactamente 6 dígitos.");
-      return;
-    }
-
-    boton.textContent = "⌛ Verificando correo...";
-
-    const respuestaVerificacion = await fetch(API + "/api/free-trial/verify-code", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, code: codigo })
-    });
-
-    const datosVerificacion = await respuestaVerificacion.json();
-
-    if (!respuestaVerificacion.ok || !datosVerificacion.success) {
-      alert(datosVerificacion.message || "No se pudo verificar el código.");
-      return;
-    }
-
-    boton.textContent = "⌛ Activando prueba gratis...";
-
-    const respuestaRegistro = await fetch(API + "/api/free-trial/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email })
-    });
-
-    const datosRegistro = await respuestaRegistro.json();
-
-    if (!respuestaRegistro.ok || !datosRegistro.success) {
-      alert(datosRegistro.message || "No se pudo activar la prueba.");
-      return;
-    }
-
-    window.csMostrarCodigoPrueba(datosRegistro.code, email);
-
-  } catch (error) {
-    console.error("Error de prueba gratuita:", error);
-    alert("No se pudo completar la solicitud. Revisa tu conexión e intenta nuevamente.");
-  } finally {
-    boton.disabled = false;
-    boton.textContent = textoOriginal;
-  }
-});
-
-</script>
+<!-- La prueba gratis ahora se abre en la ventana de 3 pasos (#csTF) -->
 
 <!-- CRUZ SUBLIME | RELOJ DE PRUEBA GRATUITA -->
 <style>
@@ -11031,207 +10940,251 @@ window.csRevisarPrueba = revisarPrueba;
 </script>
 <!-- FIN TEMPORIZADOR REAL -->
 
-<!-- CRUZ SUBLIME | VENTANA PARA COPIAR CÓDIGO -->
+<!-- CRUZ SUBLIME | PRUEBA GRATIS EN 3 PASOS (correo → código del correo → acceso listo) -->
 <style>
-#csTrialCodeModal[hidden] {
-  display: none !important;
-}
-
-
-#csTrialCodeModal {
-  position: fixed !important;
-  inset: 0 !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  box-sizing: border-box;
-  overflow-y: auto;
-  z-index: 2147483647 !important;
-  background: rgba(0, 0, 0, 0.85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-}
-
-
-#csTrialCodeModal .cs-tcm-card {
-  width: min(100%, 490px);
-  background: linear-gradient(145deg, #0c1c32, #241137);
-  border: 1px solid #55ddff;
-  border-radius: 20px;
-  padding: 25px;
-  box-shadow: 0 0 35px #00d4ff44;
-  color: #fff;
-  text-align: center;
-}
-
-#csTrialCodeModal h2 {
-  color: #7beaff;
-  font-size: 22px;
-  margin: 0 0 12px;
-}
-
-#csTrialCodeModal p {
-  font-size: 14px;
-  color: #d9d4ef;
-  line-height: 1.6;
-  margin: 9px 0;
-}
-
-#csTrialCodeModal input {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  background: #080f20;
-  color: #fff;
-  border: 1px solid #6cdfff;
-  border-radius: 10px;
-  padding: 14px 10px;
-  font: 700 16px monospace;
-  text-align: center;
-  user-select: text;
-  -webkit-user-select: text;
-  margin: 15px 0;
-}
-
-#csTrialCodeModal .cs-tcm-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-#csTrialCodeModal button {
-  border: 0;
-  border-radius: 11px;
-  padding: 13px 17px;
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
-  background: linear-gradient(90deg, #00b9e9, #f02d9b);
-}
-
-#csTrialCodeModal button.cs-tcm-close {
-  background: #31304b;
-  border: 1px solid #676188;
-}
-
-#csTrialCodeModal .cs-tcm-status {
-  min-height: 20px;
-  color: #8cf7d5;
-  font-size: 13px;
-  font-weight: 700;
-}
+#csTF[hidden]{display:none!important}
+#csTF{position:fixed!important;inset:0!important;z-index:2147483647!important;background:rgba(3,3,8,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:22px 14px;font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif}
+#csTF .tf-card{position:relative;width:min(100%,520px);margin:auto;background:radial-gradient(120% 70% at 50% 0%,#2a1d3f 0%,#120d1c 55%,#0a0810 100%);border:1px solid rgba(240,190,90,.55);border-radius:26px;padding:28px 24px 22px;color:#fff;text-align:center;box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 20px 70px rgba(0,0,0,.6),0 0 60px rgba(240,45,155,.18)}
+#csTF .tf-x{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer}
+#csTF .tf-steps{display:flex;justify-content:center;gap:8px;margin:0 0 16px}
+#csTF .tf-steps i{width:34px;height:6px;border-radius:9px;background:rgba(255,255,255,.15)}
+#csTF .tf-steps i.on{background:linear-gradient(90deg,#00c8ff,#f02d9b)}
+#csTF .tf-icon{font-size:58px;line-height:1;margin:2px 0 8px;filter:drop-shadow(0 6px 18px rgba(240,45,155,.45))}
+#csTF h2{margin:0 0 6px;font-size:26px;line-height:1.15;background:linear-gradient(90deg,#fff3cc,#f2c45a,#fff3cc);-webkit-background-clip:text;background-clip:text;color:transparent}
+#csTF .tf-sub{margin:0 0 16px;color:#d8d0ea;font-size:15px;line-height:1.5}
+#csTF .tf-sub b{color:#fff}
+#csTF .tf-perks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px;text-align:left}
+#csTF .tf-perks span{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:9px 10px;font-size:13px;color:#eee}
+#csTF label.tf-l{display:block;text-align:left;font-weight:800;font-size:13px;letter-spacing:.04em;color:#f2d58c;margin:0 0 7px 4px}
+#csTF input.tf-in{display:block;width:100%;box-sizing:border-box;background:#07060c;color:#fff;border:2px solid #5a4a2c;border-radius:14px;padding:15px 14px;font-size:17px;outline:none;transition:border-color .2s,box-shadow .2s}
+#csTF input.tf-in:focus{border-color:#f2c45a;box-shadow:0 0 0 4px rgba(242,196,90,.18)}
+#csTF input.tf-otp{font:800 34px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.42em;text-align:center;padding:14px 0 14px .42em}
+#csTF .tf-btn{display:block;width:100%;margin:14px 0 0;border:0;border-radius:15px;padding:16px;font-size:17px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(90deg,#00b9e9,#f02d9b);box-shadow:0 10px 26px rgba(240,45,155,.3)}
+#csTF .tf-btn[disabled]{opacity:.6;cursor:wait}
+#csTF .tf-btn.gold{background:linear-gradient(90deg,#f6dc93,#d9a63f,#f6dc93);color:#1b1407;box-shadow:0 10px 26px rgba(217,166,63,.35)}
+#csTF .tf-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#csTF .tf-row button{flex:1 1 140px;border-radius:13px;padding:12px 10px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18)}
+#csTF .tf-link{background:none;border:0;color:#9fdcff;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px}
+#csTF .tf-link[disabled]{color:#777;text-decoration:none;cursor:default}
+#csTF .tf-err{min-height:20px;margin:10px 0 0;color:#ff8fa8;font-size:14px;font-weight:700}
+#csTF .tf-ok{color:#8cf7d5}
+#csTF .tf-note{margin:12px 0 0;color:#a79fb9;font-size:12.5px;line-height:1.45}
+/* Aviso de spam */
+#csTF .tf-spam{margin:4px 0 16px;padding:14px;border-radius:16px;background:linear-gradient(145deg,rgba(255,196,64,.16),rgba(255,140,40,.08));border:2px solid rgba(255,196,64,.7);text-align:left;animation:tfPulse 2.4s ease-in-out infinite}
+@keyframes tfPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,196,64,.0)}50%{box-shadow:0 0 0 6px rgba(255,196,64,.12)}}
+#csTF .tf-spam h3{margin:0 0 8px;font-size:17px;color:#ffd76a}
+#csTF .tf-spam p{margin:0 0 10px;font-size:14px;line-height:1.45;color:#fff3d6}
+#csTF .tf-folders{display:flex;gap:8px}
+#csTF .tf-folders div{flex:1;border-radius:12px;padding:10px 8px;text-align:center;font-size:13px;font-weight:800;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:#bbb}
+#csTF .tf-folders div b{display:block;font-size:22px;margin-bottom:3px}
+#csTF .tf-folders div.hit{border:2px solid #ffd76a;color:#ffe9a8;background:rgba(255,215,106,.12);position:relative}
+#csTF .tf-folders div.hit::after{content:"¡Aquí!";position:absolute;top:-11px;right:-6px;background:#ffd76a;color:#1b1407;font-size:11px;font-weight:900;border-radius:9px;padding:2px 7px}
+#csTF .tf-from{font-size:12.5px;color:#e9dcc0;margin:10px 0 0}
+#csTF .tf-from code{color:#fff;background:rgba(0,0,0,.35);padding:1px 5px;border-radius:6px}
+/* Ejemplo de inicio de sesión */
+#csTF .tf-demo-t{margin:4px 0 10px;font-weight:900;color:#f2d58c;font-size:15px;letter-spacing:.03em}
+#csTF .tf-demo{position:relative;text-align:left;border-radius:20px;padding:20px 18px 18px;background:radial-gradient(120% 80% at 50% 0%,#2a2012 0%,#110d08 55%,#050403 100%);border:1px solid rgba(226,189,106,.6);box-shadow:0 0 30px rgba(226,189,106,.15)}
+#csTF .tf-demo .d-top{text-align:center;margin-bottom:12px}
+#csTF .tf-demo .d-top img{width:54px;height:54px;border-radius:50%;border:2px solid #e2bd6a;background:#0b0907;object-fit:contain}
+#csTF .tf-demo .d-top small{display:block;color:#e2bd6a;font-weight:800;letter-spacing:.18em;font-size:10px;margin-top:6px}
+#csTF .tf-demo .d-top strong{display:block;font:700 26px Georgia,serif;color:#f6dc93}
+#csTF .tf-demo .d-lab{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:#d9c393;margin:10px 0 5px}
+#csTF .tf-demo .d-lab em{font-style:normal;background:#f02d9b;color:#fff;border-radius:50%;width:19px;height:19px;display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+#csTF .tf-demo .d-in{border-radius:12px;background:#0a0908;border:2px solid #6b5833;padding:11px 12px;color:#fff;font-weight:700;font-size:14.5px;word-break:break-all;position:relative;overflow:hidden}
+#csTF .tf-demo .d-in.code{border-color:#e2bd6a;color:#ffe39a;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;letter-spacing:.04em}
+#csTF .tf-demo .d-in::after{content:"";position:absolute;right:10px;top:50%;width:2px;height:60%;transform:translateY(-50%);background:#f2c45a;animation:tfBlink 1s steps(1) infinite}
+@keyframes tfBlink{50%{opacity:0}}
+#csTF .tf-demo .d-go{margin-top:14px;border-radius:12px;padding:12px;text-align:center;font-weight:900;color:#1b1407;background:linear-gradient(90deg,#f6dc93,#d9a63f,#f6dc93);position:relative}
+#csTF .tf-demo .d-go::after{content:"👆";position:absolute;right:16px;bottom:-26px;font-size:30px;animation:tfTap 1.4s ease-in-out infinite}
+@keyframes tfTap{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+#csTF .tf-demo .d-steps{margin:22px 0 0;padding:0;list-style:none;font-size:13px;color:#efe3c4}
+#csTF .tf-demo .d-steps li{margin:5px 0}
+#csTF .tf-demo .d-steps b{color:#f6dc93}
+#csTF .tf-warn{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(240,45,155,.12);border:1px solid rgba(240,45,155,.45);font-size:13px;color:#ffd3ea;text-align:left}
+@media(max-width:420px){#csTF .tf-card{padding:24px 16px 18px}#csTF h2{font-size:23px}#csTF input.tf-otp{font-size:28px}#csTF .tf-perks span{font-size:12px;padding:8px}}
+@media(prefers-reduced-motion:reduce){#csTF *{animation:none!important}}
 </style>
 
-<div id="csTrialCodeModal" hidden
-     role="dialog"
-     aria-modal="true"
-     aria-labelledby="csTrialCodeTitle">
+<div id="csTF" hidden role="dialog" aria-modal="true" aria-labelledby="csTFTitle">
+  <div class="tf-card">
+    <button type="button" class="tf-x" data-tf-close aria-label="Cerrar">✕</button>
+    <div class="tf-steps" aria-hidden="true"><i></i><i></i><i></i></div>
 
-  <div class="cs-tcm-card">
+    <!-- Paso 1: correo -->
+    <section data-tf-step="1">
+      <div class="tf-icon">🎁</div>
+      <h2 id="csTFTitle">Prueba gratis 24 horas</h2>
+      <p class="tf-sub">Usa las herramientas de Cruz Sublime <b>sin pagar nada</b>. Solo confirma tu correo.</p>
+      <div class="tf-perks"><span>🎨 Herramientas DTF</span><span>☕ Mug Studio</span><span>✂️ Fondo de color</span><span>🧮 Calculadoras</span></div>
+      <label class="tf-l" for="csTFEmail">TU CORREO ELECTRÓNICO</label>
+      <input class="tf-in" id="csTFEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="tucorreo@gmail.com">
+      <button type="button" class="tf-btn" id="csTFSend">📩 Enviarme mi código</button>
+      <div class="tf-err" id="csTFErr1" role="alert"></div>
+      <p class="tf-note">Te mandaremos un código de 6 números para confirmar que el correo es tuyo.</p>
+    </section>
 
-    <h2 id="csTrialCodeTitle">
-      🎉 ¡Tu prueba está lista!
-    </h2>
+    <!-- Paso 2: código del correo -->
+    <section data-tf-step="2" hidden>
+      <div class="tf-icon">📬</div>
+      <h2>Revisa tu correo</h2>
+      <p class="tf-sub">Te enviamos un código de 6 números a<br><b id="csTFEmailShow"></b></p>
+      <div class="tf-spam">
+        <h3>⚠️ ¿No lo ves? Busca en SPAM</h3>
+        <p>El correo casi siempre llega a la carpeta <b>Spam</b> o <b>Correo no deseado</b>. Ábrela y búscalo ahí.</p>
+        <div class="tf-folders">
+          <div><b>📥</b>Recibidos</div>
+          <div class="hit"><b>🚫</b>Spam / No deseado</div>
+        </div>
+        <p class="tf-from">De: <code>acceso@cruzsublim.com</code><br>Asunto: <code>Tu código de verificación - Cruz Sublime</code></p>
+      </div>
+      <label class="tf-l" for="csTFOtp">CÓDIGO DE 6 NÚMEROS</label>
+      <input class="tf-in tf-otp" id="csTFOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+      <button type="button" class="tf-btn" id="csTFVerify">✅ Activar mi prueba</button>
+      <div class="tf-err" id="csTFErr2" role="alert"></div>
+      <div><button type="button" class="tf-link" id="csTFResend">Reenviar código</button> · <button type="button" class="tf-link" id="csTFBack">Cambiar correo</button></div>
+    </section>
 
-    <p>
-      Guarda este código. Lo necesitarás junto
-      con tu correo para ingresar a Cruz Sublime.
-    </p>
-
-    <input id="csTrialCodeValue"
-           type="text"
-           readonly
-           aria-label="Tu código de prueba gratuita"
-           autocomplete="off">
-
-    <p id="csTrialCodeEmail"></p>
-
-    <div class="cs-tcm-actions">
-      <button type="button" id="csTrialCopyCode">
-        📋 Copiar código
-      </button>
-
-      <button type="button"
-              class="cs-tcm-close"
-              id="csTrialCloseCode">
-        Cerrar
-      </button>
-    </div>
-
-    <p class="cs-tcm-status"
-       id="csTrialCopyStatus"
-       aria-live="polite"></p>
-
-    <p>
-      También puedes seleccionar el código
-      y copiarlo con Ctrl + C.
-    </p>
-
+    <!-- Paso 3: acceso listo -->
+    <section data-tf-step="3" hidden>
+      <div class="tf-icon">🎉</div>
+      <h2>¡Tu prueba está lista!</h2>
+      <p class="tf-sub">Tienes <b>24 horas</b>. Así vas a iniciar sesión:</p>
+      <div class="tf-demo-t">👇 EJEMPLO CON TUS DATOS</div>
+      <div class="tf-demo">
+        <div class="d-top"><img src="https://cruzsublim.com/static/logo-neon.png" alt=""><small>✦ ÁREA DE MIEMBROS ✦</small><strong>Iniciar sesión</strong></div>
+        <div class="d-lab"><em>1</em>CORREO ELECTRÓNICO</div>
+        <div class="d-in" id="csTFDemoEmail"></div>
+        <div class="d-lab"><em>2</em>CÓDIGO DE ACCESO</div>
+        <div class="d-in code" id="csTFDemoCode"></div>
+        <div class="d-go">Entrar a mis herramientas →</div>
+        <ul class="d-steps">
+          <li>① Toca <b>“INICIAR SESIÓN”</b> en cruzsublim.com</li>
+          <li>② Escribe tu <b>correo</b> y pega tu <b>código</b></li>
+          <li>③ Toca <b>“Entrar”</b> ¡y listo!</li>
+        </ul>
+      </div>
+      <button type="button" class="tf-btn gold" id="csTFEnter">🚀 Entrar ahora con mi prueba</button>
+      <div class="tf-row">
+        <button type="button" id="csTFCopy">📋 Copiar código</button>
+        <button type="button" id="csTFSave">⬇️ Guardar imagen</button>
+      </div>
+      <div class="tf-err tf-ok" id="csTFMsg3" role="status"></div>
+      <div class="tf-warn">📌 Guarda tu código: también te lo mandamos por correo (revisa <b>Spam</b>). Si cambias de celular o computadora lo vas a necesitar.</div>
+    </section>
   </div>
 </div>
 
 <script>
-(function () {
-  "use strict";
-
-  const modal = document.getElementById("csTrialCodeModal");
-  const campo = document.getElementById("csTrialCodeValue");
-  const estado = document.getElementById("csTrialCopyStatus");
-
-  window.csMostrarCodigoPrueba = function (codigo, email) {
-    campo.value = String(codigo || "");
-
-    document.getElementById("csTrialCodeEmail")
-      .textContent = "📧 " + String(email || "");
-
-    estado.textContent = "";
-    modal.hidden = false;
-
-    campo.focus();
-    campo.select();
+(function(){
+  var API="https://cruz-sublime-api.onrender.com";
+  var box=document.getElementById("csTF");if(!box)return;
+  var $=function(id){return document.getElementById(id);};
+  var state={email:"",code:""},resendTimer=null;
+  function step(n){
+    box.querySelectorAll("[data-tf-step]").forEach(function(s){s.hidden=s.getAttribute("data-tf-step")!==String(n);});
+    box.querySelectorAll(".tf-steps i").forEach(function(d,i){d.classList.toggle("on",i<n);});
+    box.scrollTop=0;
+    setTimeout(function(){var f=n===1?$("csTFEmail"):n===2?$("csTFOtp"):null;if(f)f.focus();},80);
+  }
+  function open(n){if(box.parentNode!==document.body||box.nextElementSibling)document.body.appendChild(box);box.hidden=false;document.documentElement.style.overflow="hidden";step(n||1);}
+  function close(){box.hidden=true;document.documentElement.style.overflow="";}
+  box.querySelectorAll("[data-tf-close]").forEach(function(b){b.onclick=close;});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!box.hidden)close();});
+  function busy(btn,on,text){if(on){btn.dataset.t=btn.textContent;btn.textContent=text;btn.disabled=true;}else{btn.textContent=btn.dataset.t||btn.textContent;btn.disabled=false;}}
+  async function post(path,body){
+    var r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    var d={};try{d=await r.json();}catch(e){}
+    return {ok:r.ok&&d.success,d:d};
+  }
+  function cooldown(){
+    var b=$("csTFResend"),left=60;b.disabled=true;clearInterval(resendTimer);
+    b.textContent="Reenviar código ("+left+")";
+    resendTimer=setInterval(function(){left--;if(left<=0){clearInterval(resendTimer);b.disabled=false;b.textContent="Reenviar código";}else b.textContent="Reenviar código ("+left+")";},1000);
+  }
+  async function sendCode(btn,errEl){
+    var email=$("csTFEmail").value.trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){errEl.textContent="Escribe un correo válido, por ejemplo: tunombre@gmail.com";return false;}
+    errEl.textContent="";busy(btn,true,"⌛ Enviando… (puede tardar hasta 1 minuto)");
+    try{
+      var res=await post("/api/free-trial/request-code",{email:email});
+      if(!res.ok){errEl.textContent=res.d.message||"No se pudo enviar el correo. Intenta de nuevo.";return false;}
+      state.email=email;$("csTFEmailShow").textContent=email;cooldown();return true;
+    }catch(e){errEl.textContent="Sin conexión. Revisa tu internet e intenta de nuevo.";return false;}
+    finally{busy(btn,false);}
+  }
+  $("csTFSend").onclick=async function(){if(await sendCode(this,$("csTFErr1"))){$("csTFOtp").value="";$("csTFErr2").textContent="";step(2);}};
+  $("csTFEmail").addEventListener("keydown",function(e){if(e.key==="Enter")$("csTFSend").click();});
+  $("csTFResend").onclick=async function(){
+    var err=$("csTFErr2");
+    if(await sendCode(this,err)){err.className="tf-err tf-ok";err.textContent="✓ Te mandamos un código nuevo. Revisa también Spam.";}
+    else err.className="tf-err";
   };
-
-  document.getElementById("csTrialCopyCode")
-    .addEventListener("click", async function () {
-
-      campo.focus();
-      campo.select();
-
-      try {
-        if (!navigator.clipboard || !window.isSecureContext) {
-          throw new Error("Usar copia alternativa");
-        }
-
-        await navigator.clipboard.writeText(campo.value);
-
-        estado.textContent =
-          "✓ Código copiado. ¡Ya puedes pegarlo!";
-
-      } catch (error) {
-        let copiado = false;
-
-        try {
-          copiado = document.execCommand("copy");
-        } catch (e) {}
-
-        estado.textContent = copiado
-          ? "✓ Código copiado. ¡Ya puedes pegarlo!"
-          : "Código seleccionado: presiona Ctrl + C.";
-      }
-    });
-
-  document.getElementById("csTrialCloseCode")
-    .addEventListener("click", function () {
-      modal.hidden = true;
-    });
-
+  $("csTFBack").onclick=function(){step(1);};
+  $("csTFOtp").addEventListener("input",function(){this.value=this.value.replace(/\D/g,"").slice(0,6);if(this.value.length===6)$("csTFVerify").click();});
+  $("csTFOtp").addEventListener("keydown",function(e){if(e.key==="Enter")$("csTFVerify").click();});
+  $("csTFVerify").onclick=async function(){
+    var err=$("csTFErr2"),code=$("csTFOtp").value.trim(),btn=this;err.className="tf-err";
+    if(btn.disabled)return;
+    if(!/^\d{6}$/.test(code)){err.textContent="El código tiene 6 números. Revisa tu correo (y Spam).";return;}
+    err.textContent="";busy(btn,true,"⌛ Verificando…");
+    try{
+      var v=await post("/api/free-trial/verify-code",{email:state.email,code:code});
+      if(!v.ok){err.textContent=v.d.message||"Código incorrecto. Revisa que sea el más reciente.";return;}
+      btn.textContent="⌛ Activando tu prueba…";
+      var r=await post("/api/free-trial/register",{email:state.email});
+      if(!r.ok){err.textContent=r.d.message||"No se pudo activar la prueba.";return;}
+      window.csMostrarCodigoPrueba(r.d.code,state.email);
+    }catch(e){err.textContent="Sin conexión. Revisa tu internet e intenta de nuevo.";}
+    finally{busy(btn,false);}
+  };
+  // Paso 3
+  window.csMostrarCodigoPrueba=function(codigo,email){
+    state.code=String(codigo||"");state.email=String(email||state.email||"");
+    $("csTFDemoEmail").textContent=state.email;$("csTFDemoCode").textContent=state.code;$("csTFMsg3").textContent="";
+    try{localStorage.setItem("cs_trial_last",JSON.stringify({email:state.email,code:state.code}));}catch(e){}
+    open(3);
+  };
+  $("csTFCopy").onclick=async function(){
+    var m=$("csTFMsg3");
+    try{await navigator.clipboard.writeText(state.code);m.textContent="✓ Código copiado. Ya puedes pegarlo.";}
+    catch(e){window.prompt("Copia tu código:",state.code);}
+  };
+  $("csTFEnter").onclick=function(){
+    var u=$("userInput"),c=$("codeInput"),go=$("btnUnlock"),g=$("gate");
+    close();
+    if(!u||!c||!g){return;}
+    u.value=state.email;c.value=state.code;
+    ["input","change"].forEach(function(t){u.dispatchEvent(new Event(t,{bubbles:true}));c.dispatchEvent(new Event(t,{bubbles:true}));});
+    g.style.display="flex";
+    setTimeout(function(){if(go)go.click();},350);
+  };
+  $("csTFSave").onclick=function(){
+    var W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d");
+    var g=x.createRadialGradient(W/2,200,40,W/2,600,1000);g.addColorStop(0,"#2a2012");g.addColorStop(.5,"#110d08");g.addColorStop(1,"#040303");x.fillStyle=g;x.fillRect(0,0,W,H);
+    function rr(a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+    function fit(t,font,max,s){do{x.font=font.replace("%",s);s-=2;}while(x.measureText(t).width>max&&s>16);}
+    rr(40,40,W-80,H-80,44);x.strokeStyle="rgba(226,189,106,.7)";x.lineWidth=3;x.stroke();
+    x.textAlign="center";x.fillStyle="#e2bd6a";x.font="800 26px system-ui,Arial";x.fillText("✦  PRUEBA GRATIS 24 HORAS  ✦",W/2,150);
+    x.fillStyle="#f6dc93";x.font="700 92px Georgia,serif";x.fillText("Iniciar sesión",W/2,260);
+    x.fillStyle="#efe3c4";x.font="500 32px system-ui,Arial";x.fillText("Escribe estos datos en cruzsublim.com",W/2,320);
+    function field(y,label,val,code){x.textAlign="left";x.fillStyle="#d9c393";x.font="800 26px system-ui,Arial";x.fillText(label,126,y);
+      rr(120,y+18,W-240,code?120:110,24);x.fillStyle="#0a0908";x.fill();x.lineWidth=code?4:2.5;x.strokeStyle=code?"#e2bd6a":"#6b5833";x.stroke();
+      x.textAlign="center";x.fillStyle=code?"#ffe39a":"#fff";fit(val,code?"800 %px ui-monospace,Menlo,Consolas,monospace":"600 %px system-ui,Arial",W-310,code?52:44);x.fillText(val,W/2,y+18+(code?78:70));}
+    field(420,"1  CORREO ELECTRÓNICO",state.email,false);field(610,"2  CÓDIGO DE ACCESO",state.code,true);
+    rr(120,800,W-240,104,24);var b=x.createLinearGradient(120,0,W-120,0);b.addColorStop(0,"#f6dc93");b.addColorStop(.5,"#d9a63f");b.addColorStop(1,"#f6dc93");x.fillStyle=b;x.fill();
+    x.fillStyle="#1b1407";x.font="800 40px system-ui,Arial";x.fillText("Entrar a mis herramientas  →",W/2,866);
+    var steps=["Entra a cruzsublim.com","Toca “INICIAR SESIÓN”","Escribe tu correo y tu código","Toca “Entrar” ¡y listo!"];
+    x.textAlign="left";steps.forEach(function(t,i){var y=1000+i*56;x.fillStyle="#e2bd6a";x.beginPath();x.arc(170,y-11,21,0,7);x.fill();x.fillStyle="#1b1407";x.textAlign="center";x.font="800 24px system-ui,Arial";x.fillText(String(i+1),170,y-2);x.textAlign="left";x.fillStyle="#f2e6c8";x.font="500 32px system-ui,Arial";x.fillText(t,210,y);});
+    x.textAlign="center";x.fillStyle="#9c8c6a";x.font="500 24px system-ui,Arial";x.fillText("Válida 24 horas · ¿Dudas? WhatsApp 56 6971 7042",W/2,1265);
+    var a=document.createElement("a");a.href=cv.toDataURL("image/png");a.download="mi-acceso-cruz-sublime.png";document.body.appendChild(a);a.click();a.remove();
+    $("csTFMsg3").textContent="✓ Imagen guardada en tus descargas.";
+  };
+  // Botón "Prueba gratis"
+  var trigger=$("btnPruebaGratis");
+  if(trigger)trigger.addEventListener("click",function(){$("csTFErr1").textContent="";open(1);});
 })();
 </script>
-<!-- FIN VENTANA PARA COPIAR CÓDIGO -->
+<!-- FIN PRUEBA GRATIS EN 3 PASOS -->
 
 <script>
 /* Cruz Sublime · Mejora en la nube (planes basico, medio y anual) */
