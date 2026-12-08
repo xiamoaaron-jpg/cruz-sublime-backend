@@ -262,7 +262,8 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(110px + var(--sb))}
   <button type="button" class="btn-gold" id="lGo">Entrar <span aria-hidden="true">→</span></button>
   <p class="msg" id="lMsg" role="status"></p>
   <div class="help">
-    <a href="https://wa.me/525669717042?text=Hola%20Cruz%20Sublime%2C%20no%20encuentro%20mi%20c%C3%B3digo%20de%20acceso" target="_blank" rel="noopener">¿No encuentras tu código? <b>Escríbenos</b></a>
+    <a href="https://wa.me/525669717042?text=%5BAYUDA%5D%20Hola%20Cruz%20Sublime%2C%20ya%20pagu%C3%A9%20y%20no%20encuentro%20mi%20c%C3%B3digo%20de%20acceso.%20Mi%20correo%20es%3A%20" target="_blank" rel="noopener">¿No tienes tu código? <b>Escríbenos al 56 6971 7042</b></a>
+  <small style="display:block;opacity:.7;font-size:12px;margin-top:-2px">Los códigos se envían por WhatsApp, no por correo.</small>
     <a href="../" target="_blank" rel="noopener">¿Aún no eres miembro? <b>Ver planes</b></a>
   </div>
   <div class="banner install" id="installL" hidden style="margin-top:18px"></div>
@@ -454,7 +455,7 @@ function member(){var m=null;try{m=JSON.parse(ls(CK)||"null");}catch(e){}
 async function verify(code,user,quiet){
  var ctrl=typeof AbortController==="function"?new AbortController():null,cut=ctrl?setTimeout(function(){ctrl.abort();},75000):null;
  var wake=quiet?null:setTimeout(function(){$("#lMsg").className="msg info";$("#lMsg").textContent="Despertando el servidor, puede tardar hasta 1 minuto… no cierres la app.";},4000);
- try{var r=await fetch(API+"/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,user:user}),signal:ctrl?ctrl.signal:undefined});
+ try{var r=await fetch(API+"/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,user:user,source:"app",installed:!!((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone)}),signal:ctrl?ctrl.signal:undefined});
   return await r.json();}
  catch(e){return {valid:false,network:true,message:(e&&e.name==="AbortError")?"El servidor tardó demasiado. Intenta de nuevo.":"Sin conexión. Revisa tu internet e intenta de nuevo."};}
  finally{clearTimeout(wake);if(cut)clearTimeout(cut);}}
@@ -494,11 +495,11 @@ function daysTxt(m){return m.trial?"Prueba":m.pending?"…":m.ms<=0?"Vence hoy":
 var PACKS={basico:[{m:1,p:55},{m:3,p:149,pop:true},{m:6,p:279}],medio:[{m:1,p:99},{m:3,p:269,pop:true,note:"Canva Pro se renueva cada mes"}]};
 function packsHtml(m,key,wa){var list=PACKS[key];if(!list)return "";var base=list[0].p;
  return '<div class="cspk"><div class="cspk-t">Elige cuánto tiempo renovar</div>'+list.map(function(k){var full=base*k.m,save=full-k.p;
-  var txt="Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi plan "+m.plan+" por "+k.m+(k.m===1?" mes":" meses")+" ($"+k.p+").";
+  var txt="[RENOVACIÓN] Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi plan "+m.plan+" por "+k.m+(k.m===1?" mes":" meses")+" ($"+k.p+").";
   return '<a class="cspk-o'+(k.pop?" pop":"")+'" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+wa+'?text='+encodeURIComponent(txt)+'">'+(k.pop?'<span class="cspk-b">MÁS POPULAR</span>':'')+
    '<span class="cspk-l"><b>'+k.m+(k.m===1?" mes":" meses")+'</b><small>'+(save>0?"Ahorras $"+save:"Pago mensual")+(k.note?" · "+k.note:"")+'</small></span>'+
    '<span class="cspk-r">'+(save>0?'<s>$'+full+'</s>':'')+'<b>$'+k.p+'</b></span></a>';}).join("")+'<div class="cspk-f">Te llevamos a WhatsApp para confirmar tu pago. Conservas tu mismo código y correo.</div></div>';}
-function waRenew(m){return "https://wa.me/"+WA+"?text="+encodeURIComponent("Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi membresía "+m.plan+".");}
+function waRenew(m){return "https://wa.me/"+WA+"?text="+encodeURIComponent("[RENOVACIÓN] Hola Cruz Sublime 👑, soy "+m.name+" ("+m.email+"). Quiero renovar mi membresía "+m.plan+".");}
 function renderTop(){var m=member();if(!m)return;var frac=m.trial||m.pending?1:m.ms/(m.total*86400000);
  document.body.classList.toggle("warn",!!m.warn);
  $("#chip").innerHTML='<span class="ring">'+ringSvg(15,3,frac)+'<span class="in">👑</span></span><b>'+esc(daysTxt(m))+'</b>';

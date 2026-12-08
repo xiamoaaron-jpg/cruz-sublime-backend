@@ -171,6 +171,10 @@ def init_db():
         try:
             c.execute("ALTER TABLE codes ADD COLUMN IF NOT EXISTS email TEXT")
             c.execute("ALTER TABLE codes ADD COLUMN IF NOT EXISTS username TEXT")
+            # App del celular: primera y última vez que el cliente la abrió, y si la tiene instalada.
+            c.execute("ALTER TABLE codes ADD COLUMN IF NOT EXISTS app_first_seen TIMESTAMPTZ")
+            c.execute("ALTER TABLE codes ADD COLUMN IF NOT EXISTS app_last_seen TIMESTAMPTZ")
+            c.execute("ALTER TABLE codes ADD COLUMN IF NOT EXISTS app_installed BOOLEAN NOT NULL DEFAULT FALSE")
         except:
             pass
         c.execute('''CREATE TABLE IF NOT EXISTS usages (
@@ -637,20 +641,87 @@ def admin_delete():
     conn = get_conn()
     if not conn:
         return "DB no disponible", 500
+    deleted = []
     try:
-        c = conn.cursor()
-        c.execute("DELETE FROM codes WHERE code = %s", (code,))
-        c.execute("DELETE FROM usages WHERE code = %s", (code,))
+        with conn.cursor() as c:
+            # Busca igual aunque el código se haya guardado con minúsculas o espacios.
+            c.execute("DELETE FROM codes WHERE UPPER(TRIM(code)) = %s RETURNING code", (code,))
+            deleted = [r[0] for r in c.fetchall()]
+            if deleted:
+                c.execute("DELETE FROM usages WHERE UPPER(TRIM(code)) = %s", (code,))
         conn.commit()
     except Exception as e:
-        print("Delete error:", e)
+        conn.rollback()
+        app.logger.exception("Error al eliminar código")
+        return _admin_msg("No se pudo eliminar", f"<p>{escape(code)}</p><p style='color:#fb7185'>Motivo: {escape(str(e))[:300]}</p>"), 500
     finally:
         conn.close()
+    if not deleted:
+        return _admin_msg("Ese código ya no existe", f"<p>{escape(code)}</p><p>Recarga el panel para ver la lista actualizada.</p>"), 404
+    for real in deleted:
+        try:
+            _canva_release(real)
+        except Exception:
+            app.logger.exception("Error al liberar lugar de Canva")
+    return redirect(url_for("admin"))
+
+
+def _admin_msg(title, body):
+    return f'''<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+    <body style="font-family:Arial;background:#111;color:#eee;padding:40px;text-align:center"><h2>{escape(title)}</h2>{body}
+    <p><a href="/admin" style="color:#3b82f6">Volver al panel</a></p></body></html>'''
+
+
+@app.route("/admin/delete-expired", methods=["POST"])
+def admin_delete_expired():
+    """Borra de un jalón las membresías vencidas (y, si se pide, las pruebas gratis vencidas)."""
+    denied = _admin_post_guard()
+    if denied: return denied
     try:
-        _canva_release(code)
-    except Exception:
-        app.logger.exception("Error al liberar lugar de Canva")
-    return f'<html><body style="font-family:Arial;background:#111;color:#eee;padding:40px;text-align:center"><h2>Código eliminado</h2><p>{escape(code)}</p><a href="/admin" style="color:#3b82f6">Volver al panel</a></body></html>'
+        older = int(request.form.get("older", 0))
+        if older not in (0, 7, 30): raise ValueError()
+    except (ValueError, TypeError):
+        return "Opción inválida", 400
+    with_trials = request.form.get("trials") == "1"
+    conn = get_conn()
+    if not conn:
+        return "Base de datos no disponible", 503
+    limit = datetime.now() - timedelta(days=older)
+    gone, trials_gone, skipped = [], 0, 0
+    try:
+        with conn.cursor() as c:
+            c.execute("SELECT code, days, created_at FROM codes FOR UPDATE")
+            for code, days, created_at in c.fetchall():
+                try:
+                    expires = datetime.strptime(str(created_at).strip(), "%Y-%m-%d %H:%M:%S") + timedelta(days=int(days))
+                except (ValueError, TypeError):
+                    skipped += 1
+                    continue
+                if expires <= limit:
+                    gone.append(code)
+            if gone:
+                c.execute("DELETE FROM usages WHERE code = ANY(%s)", (gone,))
+                c.execute("DELETE FROM codes WHERE code = ANY(%s)", (gone,))
+            if with_trials:
+                c.execute("""DELETE FROM free_trials
+                             WHERE expires_at <= (NOW() AT TIME ZONE 'UTC') - %s * INTERVAL '1 day'
+                                OR status <> 'active'""", (older,))
+                trials_gone = c.rowcount
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        app.logger.exception("Error al borrar vencidos")
+        return _admin_msg("No se pudieron borrar los vencidos", f"<p style='color:#fb7185'>Motivo: {escape(str(e))[:300]}</p><p>No se borró nada.</p>"), 500
+    finally:
+        conn.close()
+    for code in gone:
+        try:
+            _canva_release(code)
+        except Exception:
+            app.logger.exception("Error al liberar lugar de Canva")
+    extra = f"<p>Pruebas gratis borradas: <b>{trials_gone}</b></p>" if with_trials else ""
+    aviso = f"<p class='muted'>{skipped} código(s) tienen una fecha que no se pudo leer y no se tocaron.</p>" if skipped else ""
+    return _admin_msg("Limpieza lista ✅", f"<p>Membresías vencidas borradas: <b>{len(gone)}</b></p>{extra}{aviso}")
 
 
 @app.route("/admin/set-username", methods=["POST"])
@@ -770,6 +841,110 @@ def admin_delete_trial():
     return redirect(url_for("admin"))
 
 
+ACCESS_CARD_JS = r"""<script>
+/* Tarjeta de acceso: imagen tipo "Iniciar sesión" con el correo y el código del cliente, lista para mandar por WhatsApp. */
+(function(){
+  var PLAN={basico:"Básico",medio:"Medio",anual:"Anual",premium_vip:"Premium VIP"};
+  var LOGO="https://cruzsublim.com/static/logo-neon.png", logoImg=null, logoTried=false;
+  function loadLogo(cb){
+    if(logoTried){cb();return;}
+    logoTried=true; var im=new Image(), done=false; im.crossOrigin="anonymous";
+    function fin(ok){if(done)return;done=true;if(ok)logoImg=im;cb();}
+    im.onload=function(){fin(true);}; im.onerror=function(){fin(false);};
+    setTimeout(function(){fin(false);},6000); im.src=LOGO;
+  }
+  function rr(x,c,y,w,h,r){x.beginPath();x.moveTo(c+r,y);x.arcTo(c+w,y,c+w,y+h,r);x.arcTo(c+w,y+h,c,y+h,r);x.arcTo(c,y+h,c,y,r);x.arcTo(c,y,c+w,y,r);x.closePath();}
+  function fit(x,text,font,max,size){var s=size;do{x.font=font.replace("%",s);s-=2;}while(x.measureText(text).width>max&&s>18);return s+2;}
+  function fmtDate(raw){var m=String(raw||"").match(/(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"/"+m[2]+"/"+m[1]:"";}
+  function draw(d){
+    var W=1080,H=1610,cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d");
+    var gold="#e2bd6a",soft="#d9c393";
+    var bg=x.createRadialGradient(W/2,260,60,W/2,700,1100);bg.addColorStop(0,"#2a2012");bg.addColorStop(.45,"#110d08");bg.addColorStop(1,"#040303");
+    x.fillStyle=bg;x.fillRect(0,0,W,H);
+    // marco
+    rr(x,40,40,W-80,H-80,46);x.lineWidth=3;x.strokeStyle="rgba(226,189,106,.65)";x.stroke();
+    rr(x,56,56,W-112,H-112,38);x.lineWidth=1;x.strokeStyle="rgba(226,189,106,.25)";x.stroke();
+    x.textAlign="center";x.textBaseline="alphabetic";
+    // escudo con logo
+    var cx=W/2,cy=200;x.save();x.shadowColor="rgba(226,189,106,.45)";x.shadowBlur=50;
+    x.beginPath();x.arc(cx,cy,92,0,Math.PI*2);var cg=x.createRadialGradient(cx-30,cy-30,10,cx,cy,92);cg.addColorStop(0,"#2b2112");cg.addColorStop(1,"#0b0907");x.fillStyle=cg;x.fill();x.restore();
+    x.beginPath();x.arc(cx,cy,92,0,Math.PI*2);x.lineWidth=3;x.strokeStyle=gold;x.stroke();
+    if(logoImg){var s=150;x.drawImage(logoImg,cx-s/2,cy-s/2,s,s);}else{x.fillStyle=gold;x.font="700 64px Georgia,serif";x.fillText("CS",cx,cy+22);}
+    x.fillStyle=gold;x.font="800 24px system-ui,Segoe UI,Arial,sans-serif";x.fillText("✦  Á R E A   D E   M I E M B R O S  ✦",cx,350);
+    var tg=x.createLinearGradient(260,0,820,0);tg.addColorStop(0,"#fff3cc");tg.addColorStop(.5,"#e2b04a");tg.addColorStop(1,"#fff3cc");
+    x.fillStyle=tg;x.font="700 88px 'Cormorant Garamond',Georgia,serif";x.fillText("Iniciar sesión",cx,440);
+    var hello="¡Hola"+(d.user?", "+d.user:"")+"! Tu membresía "+(PLAN[d.plan]||d.plan||"")+" ya está activa.";
+    x.fillStyle="#efe3c4";fit(x,hello,"500 %px system-ui,Segoe UI,Arial,sans-serif",W-200,34);x.fillText(hello,cx,505);
+    x.fillStyle="#bfae88";x.font="400 28px system-ui,Segoe UI,Arial,sans-serif";x.fillText("Escribe estos datos exactamente como aparecen aquí:",cx,553);
+    // campos
+    var L=120,FW=W-240;
+    function field(y,label,value,isCode){
+      x.textAlign="left";x.fillStyle=soft;x.font="800 25px system-ui,Segoe UI,Arial,sans-serif";x.fillText(label,L+6,y);
+      rr(x,L,y+18,FW,isCode?128:112,26);x.fillStyle="#0a0908";x.fill();x.lineWidth=isCode?4:2.5;x.strokeStyle=isCode?gold:"#6b5833";x.stroke();
+      x.fillStyle=isCode?"#ffe39a":"#ffffff";
+      var max=FW-70,font=isCode?"800 %px ui-monospace,Menlo,Consolas,monospace":"600 %px system-ui,Segoe UI,Arial,sans-serif";
+      var txt=isCode?value.split("").join(" "):value;
+      fit(x,txt,font,max,isCode?70:46);x.textAlign="center";x.fillText(txt,cx,y+18+(isCode?88:72));
+    }
+    field(640,"CORREO ELECTRÓNICO",d.email||"—",false);
+    field(830,"CÓDIGO DE ACCESO",d.code||"",true);
+    // botón Entrar
+    var by=1010;rr(x,L,by,FW,108,26);var bgd=x.createLinearGradient(L,0,L+FW,0);bgd.addColorStop(0,"#f6dc93");bgd.addColorStop(.5,"#d9a63f");bgd.addColorStop(1,"#f6dc93");
+    x.fillStyle=bgd;x.fill();x.fillStyle="#1b1407";x.textAlign="center";x.font="800 40px system-ui,Segoe UI,Arial,sans-serif";x.fillText("Entrar a mis herramientas  →",cx,by+68);
+    x.font="56px system-ui,Apple Color Emoji,Segoe UI Emoji,sans-serif";x.fillText("👆",L+FW-70,by+150);
+    // pasos
+    var sy=1180;rr(x,L,sy,FW,250,26);x.fillStyle="rgba(226,189,106,.08)";x.fill();x.lineWidth=1.5;x.strokeStyle="rgba(226,189,106,.4)";x.stroke();
+    var steps=["Entra a cruzsublim.com","Toca el botón “INICIAR SESIÓN”","Escribe tu correo y tu código de arriba","Toca “Entrar” y ¡listo!"];
+    x.textAlign="left";
+    steps.forEach(function(t,i){var yy=sy+62+i*52;x.beginPath();x.arc(L+52,yy-10,20,0,Math.PI*2);x.fillStyle=gold;x.fill();
+      x.fillStyle="#1b1407";x.textAlign="center";x.font="800 24px system-ui,Segoe UI,Arial,sans-serif";x.fillText(String(i+1),L+52,yy-2);
+      x.textAlign="left";x.fillStyle="#f2e6c8";x.font="500 31px system-ui,Segoe UI,Arial,sans-serif";x.fillText(t,L+90,yy);});
+    // pie
+    x.textAlign="center";
+    var foot=(d.expires?"Vigente hasta el "+fmtDate(d.expires)+"   ·   ":"")+"📱 App: cruzsublim.com/app";
+    x.fillStyle="#cdbf9f";fit(x,foot,"600 %px system-ui,Segoe UI,Arial,sans-serif",W-200,28);x.fillText(foot,cx,1488);
+    x.fillStyle="#9c8c6a";x.font="500 24px system-ui,Segoe UI,Arial,sans-serif";x.fillText("Guarda esta imagen · ¿Dudas? WhatsApp 56 6971 7042",cx,1532);
+    return cv;
+  }
+  function fileName(d){return "acceso-cruz-sublime-"+String(d.code||"codigo").replace(/[^A-Za-z0-9-]/g,"")+".png";}
+  function modal(d){
+    var old=document.getElementById("csCardModal");if(old)old.remove();
+    var m=document.createElement("div");m.id="csCardModal";
+    m.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto";
+    m.innerHTML='<div style="background:#111;border:1px solid #333;border-radius:16px;padding:16px;max-width:440px;width:100%;text-align:center;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#eee">'+
+      '<div id="csCardImg" style="min-height:120px;color:#aaa">Creando imagen…</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px">'+
+      '<button type="button" id="csCardShare" style="background:#25d366;color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:800;cursor:pointer">📤 Compartir imagen</button>'+
+      '<button type="button" id="csCardDl" style="background:linear-gradient(90deg,#3b82f6,#ec4899);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:800;cursor:pointer">⬇️ Descargar imagen</button>'+
+      '<a id="csCardCode" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#1f2937;color:#fff;border-radius:10px;padding:11px 14px;font-weight:800;text-decoration:none">💬 Mandar el código solo</a>'+
+      '<button type="button" id="csCardClose" style="background:#333;color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer">Cerrar</button></div>'+
+      '<p style="color:#999;font-size:12px;margin:10px 0 0">“Mandar el código solo” abre WhatsApp con un mensaje que trae solo el código, para que el cliente lo deje presionado y lo copie fácil.</p></div>';
+    document.body.appendChild(m);
+    m.addEventListener("click",function(e){if(e.target===m)m.remove();});
+    document.getElementById("csCardClose").onclick=function(){m.remove();};
+    document.getElementById("csCardCode").href="https://wa.me/?text="+encodeURIComponent(d.code||"");
+    loadLogo(function(){
+      var cv;try{cv=draw(d);}catch(e){document.getElementById("csCardImg").textContent="No se pudo crear la imagen.";return;}
+      var url;try{url=cv.toDataURL("image/png");}catch(e){logoImg=null;cv=draw(d);url=cv.toDataURL("image/png");}
+      document.getElementById("csCardImg").innerHTML='<img alt="Imagen de acceso" style="width:100%;border-radius:10px;display:block" src="'+url+'">';
+      function blob(cb){cv.toBlob(function(b){cb(b);},"image/png");}
+      function download(){var a=document.createElement("a");a.href=url;a.download=fileName(d);document.body.appendChild(a);a.click();a.remove();}
+      document.getElementById("csCardDl").onclick=download;
+      var share=document.getElementById("csCardShare");
+      share.onclick=function(){blob(function(b){
+        var f=b&&typeof File==="function"?new File([b],fileName(d),{type:"image/png"}):null;
+        if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Tu acceso a Cruz Sublime"}).catch(function(){});}
+        else{download();alert("Tu navegador no deja compartir directo. La imagen se descargó: adjúntala en WhatsApp.");}
+      });};
+    });
+  }
+  window.csAccessCard=modal;
+  window.csCardFrom=function(el){modal({code:el.dataset.code,email:el.dataset.email,user:el.dataset.user,plan:el.dataset.plan,expires:el.dataset.expires});};
+})();
+</script>
+"""
+
+
 @app.route("/admin")
 def admin():
     from urllib.parse import quote
@@ -784,15 +959,17 @@ def admin():
                 c.execute("""
                     SELECT c.code, c.plan, c.days, c.created_at, c.email,
                            MIN(u.used_at) AS first_used,
-                           COUNT(u.id) AS access_count, c.username
+                           COUNT(u.id) AS access_count, c.username,
+                           to_char(c.app_last_seen AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY HH24:MI'),
+                           c.app_installed
                     FROM codes c
                     LEFT JOIN usages u ON u.code = c.code
-                    GROUP BY c.code, c.plan, c.days, c.created_at, c.email, c.username
+                    GROUP BY c.code, c.plan, c.days, c.created_at, c.email, c.username, c.app_last_seen, c.app_installed
                     ORDER BY c.created_at DESC
                 """)
                 rows = c.fetchall()
                 now = datetime.now()
-                for code, plan, days, created_at, email, first_used, count, username in rows:
+                for code, plan, days, created_at, email, first_used, count, username, app_seen, app_installed in rows:
                     created = datetime.strptime(str(created_at), "%Y-%m-%d %H:%M:%S")
                     expires = created + timedelta(days=int(days))
                     remaining = max(0, (expires.date() - now.date()).days)
@@ -816,7 +993,13 @@ def admin():
                         "email": email or "—", "first_used": first_use,
                         "used": bool(first_use), "count": count,
                         "remaining": remaining, "status": status, "css": css,
-                        "whatsapp": "https://wa.me/?text=" + quote(message)
+                        "whatsapp": "https://wa.me/?text=" + quote(message),
+                        "app_seen": app_seen, "app_installed": bool(app_installed),
+                        "app_invite": "https://wa.me/?text=" + quote(
+                            "Hola" + (" " + username if username else "") + ", te saludamos de Cruz Sublime 👑. "
+                            "Ya puedes llevar tus pedidos, ventas y abonos desde tu celular con nuestra app. "
+                            "Ábrela aquí: https://cruzsublim.com/app/ y entra con tu mismo correo y código. "
+                            "En el menú del navegador toca \"Agregar a pantalla de inicio\" para instalarla.")
                     })
                 c.execute('SELECT id, code, "user", plan, used_at FROM usages ORDER BY used_at DESC LIMIT 50')
                 usages = c.fetchall()
@@ -906,13 +1089,29 @@ def admin():
       <span>Total de códigos: <b>{{ codes|length }}</b></span>
       <span>Ya utilizados: <b>{{ codes|selectattr('used')|list|length }}</b></span>
       <span>Sin utilizar: <b>{{ codes|rejectattr('used')|list|length }}</b></span>
+      <span>Con la app: <b>{{ codes|selectattr('app_seen')|list|length }}</b></span>
+      <span>Vencidos: <b>{{ codes|selectattr('css','equalto','expired')|list|length }}</b></span>
       {% if canva %}<span>Canva Pro este periodo: <b>{{ canva.left }} de {{ canva.total }}</b> libres · se renueva el {{ canva.resets_at[:10] }}</span>{% endif %}
     </div>
     <h3>Membresías y vencimientos</h3>
+    {% set n_exp = codes|selectattr('css','equalto','expired')|list|length %}
+    <form class="generator" action="/admin/delete-expired" method="post" onsubmit="return csConfirmExpired(this)"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <b>🗑️ Limpiar vencidos</b>
+      <label>Borrar membresías vencidas hace
+        <select name="older">
+          <option value="0">cualquier tiempo ({{ n_exp }})</option>
+          <option value="7">más de 7 días</option>
+          <option value="30">más de 30 días</option>
+        </select>
+      </label>
+      <label title="Si borras una prueba, ese correo podrá pedir otra prueba gratis."><input type="checkbox" name="trials" value="1"> También pruebas gratis vencidas</label>
+      <button type="submit" class="danger small">Borrar vencidos</button>
+    </form>
+    <p class="muted">Se borra el código, su historial de accesos y su lugar de Canva. Los pedidos que el cliente guardó en la app no se tocan. Si después renueva, se le genera un código nuevo.</p>
     <div class="table-wrap"><table>
       <tr><th>Código</th><th>Usuario</th><th>Plan</th><th>Correo</th><th>Inicio administrativo</th>
           <th>Primer ingreso</th><th>Uso</th><th>Vence</th><th>Días restantes</th>
-          <th>Estado</th><th>Recordatorio</th><th>Copiar</th><th>Renovar</th><th>Acción</th></tr>
+          <th>Estado</th><th>📱 App</th><th>Recordatorio</th><th>Copiar</th><th>Renovar</th><th>Acción</th></tr>
       {% for c in codes %}
       <tr>
         <td><b>{{ c.code }}</b></td>
@@ -926,10 +1125,13 @@ def admin():
         <td>{% if c.used %}<span class="used">✅ Usado</span>{% else %}<span class="unused">⚪ Sin usar</span>{% endif %}</td>
         <td>{{ c.expires }}</td><td>{{ c.remaining }}</td>
         <td class="{{ c.css }}">{{ c.status }}</td>
+        <td>{% if c.app_seen %}<span class="used">{{ '✅ Instalada' if c.app_installed else '🌐 En navegador' }}</span><br><span class="muted">{{ c.app_seen }}</span>
+            {% else %}<span class="unused">❌ No la ha abierto</span><br><a href="{{ c.app_invite }}" target="_blank" rel="noopener noreferrer">Invitar ↗</a>{% endif %}</td>
         <td><a href="{{ c.whatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></td>
         <td><div class="copy-actions">
           <button type="button" class="small" data-copy="{{ c.code }}" onclick="csCopy(this)">📋 Código</button>
           {% if c.email != '—' %}<button type="button" class="small" data-copy="{{ c.email }}" onclick="csCopy(this)">📧 Correo</button>{% endif %}
+          <button type="button" class="small" data-code="{{ c.code }}" data-email="{{ c.email if c.email != '—' else '' }}" data-user="{{ c.username }}" data-plan="{{ c.plan }}" data-expires="{{ c.expires }}" onclick="csCardFrom(this)">🖼️ Imagen</button>
         </div></td>
         <td><form class="renew-form" action="/admin/renew" method="post" onsubmit="return confirm('¿Renovar ' + this.days.value + ' días a {{ c.code }}? Conserva el mismo código, correo y usuario.')"><input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="code" value="{{ c.code }}">
@@ -944,7 +1146,7 @@ def admin():
           <button type="submit" class="danger small">Eliminar</button>
         </form></td>
       </tr>
-      {% else %}<tr><td colspan="14">Todavía no hay códigos.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="15">Todavía no hay códigos.</td></tr>{% endfor %}
     </table></div>
     <p class="muted">WhatsApp abre un mensaje preparado; tú eliges al destinatario y lo envías manualmente.</p>
     <h3>🎁 Pruebas gratuitas de 24 horas</h3>
@@ -992,6 +1194,10 @@ def admin():
       {% else %}<tr><td colspan="5">Sin accesos registrados.</td></tr>{% endfor %}
     </table></div>
     <script>
+    function csConfirmExpired(form){
+      var t=form.older.options[form.older.selectedIndex].text;
+      return confirm('¿Borrar las membresías vencidas ('+t+')'+(form.trials.checked?' y las pruebas gratis vencidas':'')+'?\n\nNo se puede deshacer.');
+    }
     function csCopy(button){
       var value=button.dataset.copy;
       var original=button.textContent;
@@ -1019,6 +1225,7 @@ def admin():
       draw();setInterval(draw,1000);
     })();
     </script>
+    """ + ACCESS_CARD_JS + """
     </body></html>
     """
     try:
@@ -1073,14 +1280,22 @@ def admin_generate():
         except Exception:
             app.logger.exception("Error en contador Canva")
             canva_msg = "<p style='color:#fbbf24'>Canva Pro: no se pudo actualizar el contador. El código sí se guardó.</p>"
+    card_btn = "" if error_msg else (
+        '<p><button type="button" id="csCardBtn" style="background:#25d366;color:#fff;border:0;border-radius:10px;'
+        'padding:13px 18px;font-size:16px;font-weight:800;cursor:pointer"'
+        f' data-code="{escape(code)}" data-email="{escape(email)}" data-user="{escape(username)}" data-plan="{escape(plan)}"'
+        f' data-expires="{(datetime.now() + timedelta(days=days)).strftime("%Y-%m-%d")}"'
+        ' onclick="csCardFrom(this)">🖼️ Imagen de acceso para el cliente</button></p>')
     return f"""
-    <html><body style="font-family:Arial;background:#111;color:#eee;padding:40px;text-align:center">
+    <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Arial;background:#111;color:#eee;padding:40px;text-align:center">
     <h2>{"No se pudo guardar el código" if error_msg else "Código generado"}</h2>
     {"<p style='font-size:28px;font-weight:bold;color:#ec4899'>" + code + "</p>" if not error_msg else ""}
     <p>Usuario: <b>{escape(username)}</b> · Plan: {plan} · Días: {days}</p>
     {"<p style='color:#e63946'>No se pudo guardar el código. Revisa los logs.</p>" if error_msg else "<p style='color:#10b981'>Guardado correctamente</p>"}
     {canva_msg}
+    {card_btn}
     <a href="/admin" style="color:#3b82f6">Volver al panel</a>
+    """ + ("" if error_msg else ACCESS_CARD_JS + "<script>setTimeout(function(){var b=document.getElementById('csCardBtn');if(b)csCardFrom(b);},150);</script>") + """
     </body></html>
     """
 
@@ -1233,6 +1448,10 @@ def _secure_verify():
                     c.execute("UPDATE codes SET email=%s WHERE code=%s AND (email IS NULL OR email='')", (email, code))
                     c.execute("SELECT email FROM codes WHERE code=%s", (code,))
                     row = c.fetchone()
+                    if submitted.get("source") == "app" and row and row[0] and row[0].lower() == email:
+                        c.execute("""UPDATE codes SET app_first_seen = COALESCE(app_first_seen, NOW()),
+                                     app_last_seen = NOW(), app_installed = (app_installed OR %s)
+                                     WHERE code = %s""", (bool(submitted.get("installed")), code))
                 conn.commit()
                 if row and row[0] and row[0].lower() == email:
                     data["token"] = _signer().dumps({"code": code, "email": email})

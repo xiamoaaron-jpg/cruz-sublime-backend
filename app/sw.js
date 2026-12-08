@@ -1,6 +1,6 @@
 /* Cruz Sublime · App de pedidos. Guarda la app para abrirla aunque no haya internet.
    Solo atiende archivos de esta carpeta; la API y el resto del sitio van directo a la red. */
-const CACHE = "cs-app-v4";
+const CACHE = "cs-app-v5";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "../icon-192.png", "../icon-512.png", "../apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
