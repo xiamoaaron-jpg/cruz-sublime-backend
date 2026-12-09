@@ -4887,7 +4887,7 @@ window.addEventListener('message',function(e){var f=document.getElementById('csP
           </div>
           <div class="mp-box">
             <p class="mp-step"><b>I</b>Tu imagen</p>
-            <label class="mp-drop" for="vipBgFile"><input id="vipBgFile" type="file" accept="image/png,image/jpeg,image/webp"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 32V10M15 19l9-9 9 9"/><path d="M8 32v6a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2v-6"/></svg><span><b id="rvFileName">Subir imagen</b><small id="rvFileInfo">PNG, JPG o WEBP · las pesadas se optimizan solas</small></span></label>
+            <label class="mp-drop" for="vipBgFile"><input id="vipBgFile" type="file" accept="image/png,image/jpeg,image/webp"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 32V10M15 19l9-9 9 9"/><path d="M8 32v6a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2v-6"/></svg><span><b id="rvFileName">Sube o arrastra tu imagen</b><small id="rvFileInfo">PNG, JPG o WEBP · las pesadas se optimizan solas</small></span></label>
           </div>
           <div class="mp-box">
             <p class="mp-step"><b>II</b>Quitar fondo</p>
@@ -4968,6 +4968,13 @@ window.addEventListener('message',function(e){var f=document.getElementById('csP
 #vipStudioInner .mp-modes em{grid-column:2;justify-self:start;font-style:normal;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#1d1406;background:linear-gradient(110deg,#c9973f,#f4dfa6);border-radius:20px;padding:4px 9px;font-weight:700;white-space:nowrap}
 #vipStudioInner .mp-hidden{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
 #vipStudioInner .mp-note{margin:0;color:var(--mu);font-size:12px;line-height:1.5}
+#vipStudioInner .mp-history{margin-top:12px;border-top:1px solid rgba(214,174,98,.35);padding-top:10px}
+#vipStudioInner .mp-history-t{margin:0 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#b8893a}
+#vipStudioInner .mp-history ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#vipStudioInner .mp-history li{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid rgba(214,174,98,.35);border-radius:12px;padding:7px 10px;font-size:12.5px}
+#vipStudioInner .mp-history li span{display:flex;flex-direction:column;min-width:0}
+#vipStudioInner .mp-history li small{opacity:.75;font-size:11px}
+#vipStudioInner .mp-history li button{flex:none;border:1px solid #c9973f;background:linear-gradient(110deg,#c9973f,#f4dfa6);color:#1d1406;border-radius:20px;padding:6px 11px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
 #vipStudioInner .mp-center{text-align:center;margin-top:10px}
 #vipStudioInner .mp-go{width:100%;border:0;border-radius:40px;padding:16px;cursor:pointer;font:inherit;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#1d1406;background:linear-gradient(110deg,#a8782d,#f6e2ac 45%,#c9973f 70%,#f0d390);background-size:200% 100%;box-shadow:0 10px 30px rgba(201,151,63,.35),inset 0 1px 0 #fff8;transition:background-position .5s,transform .2s}
 #vipStudioInner .mp-go:hover:not(:disabled){background-position:100% 0;transform:translateY(-1px)}
@@ -5032,7 +5039,7 @@ window.addEventListener('message',function(e){var f=document.getElementById('csP
         <section class="mp-side cs-vip-tools" aria-label="Herramientas Premium">
           <div class="mp-box">
             <p class="mp-step"><b>I</b>Tu imagen</p>
-            <label class="mp-drop" for="vipFile"><input id="vipFile" type="file" accept="image/png,image/jpeg,image/webp"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 32V10M15 19l9-9 9 9"/><path d="M8 32v6a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2v-6"/></svg><span><b id="mpFileName">Subir imagen</b><small id="mpFileInfo">PNG, JPG o WebP · las pesadas se optimizan solas</small></span></label>
+            <label class="mp-drop" for="vipFile"><input id="vipFile" type="file" accept="image/png,image/jpeg,image/webp"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 32V10M15 19l9-9 9 9"/><path d="M8 32v6a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2v-6"/></svg><span><b id="mpFileName">Sube o arrastra tu imagen</b><small id="mpFileInfo">PNG, JPG o WebP · las pesadas se optimizan solas</small></span></label>
           </div>
           <div class="mp-box">
             <p class="mp-step"><b>II</b>Tipo de mejora</p>
@@ -5054,6 +5061,7 @@ window.addEventListener('message',function(e){var f=document.getElementById('csP
             </div>
             <a id="vipDownload" class="mp-dl" download="cruz-sublime-premium.png" style="display:none">⬇ Descargar resultado</a>
             <p class="mp-note">Los créditos se reservan mientras se procesa y solo se descuentan si la mejora termina correctamente.</p>
+            <div id="vipHistory" class="mp-history" hidden><p class="mp-history-t">Tus mejoras recientes</p><ul></ul></div>
           </div>
         </section>
         <section class="mp-view cs-vip-output" aria-label="Original y resultado">
@@ -9173,17 +9181,57 @@ body > *:not(#cs-galaxy-portal) {
  });
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  async function waitForJob(jobId,t){
-   for(let i=0;i<60;i++){
-     await sleep(3000);
-     const r=await fetch(api+'/api/vip/jobs/'+encodeURIComponent(jobId),{headers:{Authorization:'Bearer '+t}});
-     const d=await r.json();
-     if(d.status==='completed'&&d.image)return d.image;
-     if(d.status==='failed'){sessionStorage.removeItem('cs_vip_pending_job');throw new Error(d.error||'La mejora no se completó');}
+   // Replicate puede tardar varios minutos cuando el modelo está "dormido" (la primera del día).
+   // Esperamos hasta 12 minutos, sin rendirnos por un fallo de red, y renovamos la sesión si vence.
+   const start=Date.now();let fails=0;
+   while(Date.now()-start<12*60*1000){
+     const secs=Math.round((Date.now()-start)/1000);
+     await sleep(secs<60?3000:5000);
+     let r,d;
+     try{
+       r=await fetch(api+'/api/vip/jobs/'+encodeURIComponent(jobId),{headers:{Authorization:'Bearer '+t}});
+       d=await r.json();fails=0;
+     }catch(err){if(++fails>20)break;setMessage('Reconectando con el servidor… tu mejora sigue en proceso.');continue;}
+     if(r.status===401){try{sessionStorage.removeItem('cruz_member_token');}catch(e){}const nt=await ensureToken();if(nt){t=nt;continue;}throw new Error('Tu sesión venció. Vuelve a entrar con tu código; tu imagen aparecerá en «Tus mejoras recientes».');}
+     if(d.status==='completed'&&d.image){clearPending();return d.image;}
+     if(d.status==='failed'){clearPending();throw new Error(d.error||'La mejora no se completó; tu crédito se devolvió.');}
      if(!r.ok&&r.status!==202)throw new Error(d.error||'Error al consultar el trabajo');
-     setMessage('Replicate está mejorando tu imagen… '+Math.round((i+1)*3)+' segundos.');
+     const s2=Math.round((Date.now()-start)/1000);
+     setMessage(s2<90?'La IA está mejorando tu imagen…':'El modelo de IA está arrancando en Replicate (pasa con la primera mejora del día). Puede tardar de 3 a 6 minutos; no cierres esta página.');
    }
-   throw new Error('La imagen sigue en proceso. No vuelvas a enviarla; consulta el estado antes de repetir para evitar cobros duplicados.');
+   throw new Error('Tu imagen sigue en proceso en Replicate. No necesitas volver a enviarla: en cuanto termine aparecerá en «Tus mejoras recientes», aquí abajo.');
  }
+ const PENDING='cs_vip_pending_job';
+ function clearPending(){try{localStorage.removeItem(PENDING);sessionStorage.removeItem(PENDING);}catch(e){}}
+ function showResult(url){showImage('vipResult',url);$('vipDownload').href=url;$('vipDownload').style.display='inline-block';}
+ // Tus mejoras recientes: recupera cualquier imagen aunque la página se haya cerrado o haya tardado.
+ let historyTimer=null;
+ async function loadHistory(){
+   const box=$('vipHistory');if(!box||!isVip())return;
+   const t=await ensureToken();if(!t)return;
+   let d;try{const r=await fetch(api+'/api/vip/history',{headers:{Authorization:'Bearer '+t}});if(!r.ok)return;d=await r.json();}catch(e){return;}
+   const jobs=(d.jobs||[]);
+   if(d.credits)$('vipBalance').textContent='👑 Créditos disponibles: '+d.credits.left+' de '+d.credits.max;
+   if(!jobs.length){box.hidden=true;return;}
+   box.hidden=false;
+   const when=m=>m<1?'Hace un momento':m<60?'Hace '+m+' min':'Hace '+Math.floor(m/60)+' h';
+   const list=box.querySelector('ul');list.innerHTML='';
+   jobs.forEach(j=>{
+     const li=document.createElement('li');
+     const cr=j.credits+(j.credits===1?' crédito':' créditos');
+     let st;
+     if(j.status==='completed')st=j.image?'✅ Lista':'✅ Entregada (el enlace ya venció)';
+     else if(j.status==='failed')st='↩ No se completó · crédito devuelto';
+     else st='⏳ En proceso';
+     li.innerHTML='<span><b></b><small></small></span>';
+     li.querySelector('b').textContent=st;li.querySelector('small').textContent=when(j.minutes_ago)+' · '+(j.status==='failed'?'sin costo':cr);
+     if(j.image){const b=document.createElement('button');b.type='button';b.textContent='Ver y descargar';b.addEventListener('click',()=>{showResult(j.image);setMessage('Imagen recuperada. Ya puedes descargarla.');});li.appendChild(b);}
+     list.appendChild(li);
+   });
+   clearTimeout(historyTimer);
+   if(jobs.some(j=>j.status==='processing')&&!running)historyTimer=setTimeout(loadHistory,15000);
+ }
+ window.csVipHistory=loadHistory;
  // Descarga real: el atributo download no funciona con enlaces externos de Replicate.
  // Convertimos la imagen en un archivo local (blob) antes de descargarla.
  $('vipDownload').addEventListener('click',async e=>{
@@ -9237,17 +9285,16 @@ body > *:not(#cs-galaxy-portal) {
    iniciarTemporizadorVIP();
    try{
      const image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('No se pudo leer la imagen'));reader.readAsDataURL(file);});
-     const pendingJob=sessionStorage.getItem('cs_vip_pending_job');
-     if(pendingJob){setMessage('Consultando la mejora anterior para evitar un doble cobro…');const previous=await waitForJob(pendingJob,t);showImage('vipResult',previous);$('vipDownload').href=previous;$('vipDownload').style.display='inline-block';sessionStorage.removeItem('cs_vip_pending_job');setMessage('¡Imagen recuperada!');return;}
      const jobId=crypto.randomUUID();
-     sessionStorage.setItem('cs_vip_pending_job',jobId);
+     try{localStorage.setItem(PENDING,jobId);}catch(e){}
+     setMessage('Enviando tu imagen…');
      const r=await fetch(api+'/api/vip/upscale',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({image,job_id:jobId,mode:$('vipMode').value})});
      const d=await r.json();
-     if(!r.ok&&r.status!==202)throw new Error(d.error||'No se pudo procesar la imagen');
+     if(!r.ok&&r.status!==202){clearPending();throw new Error(d.error||'No se pudo procesar la imagen');}
      const result=d.image||(r.status===202||['pending','processing','uncertain','reserved'].includes(d.status)?await waitForJob(jobId,t):null);
      if(!result)throw new Error('Replicate no devolvió una imagen');
-     sessionStorage.removeItem('cs_vip_pending_job');
-     showImage('vipResult',result);$('vipDownload').href=result;$('vipDownload').style.display='inline-block';
+     clearPending();
+     showResult(result);
      setMessage('¡Imagen mejorada! Ya puedes descargarla.');
    }catch(e){setMessage(e.message||'No se pudo completar la mejora.');}
    
@@ -9257,10 +9304,11 @@ finally{
   btn.disabled=false;
   vipMode.disabled=false;
   balance();
+  loadHistory();
 }
  });
- document.addEventListener('DOMContentLoaded',balance);
- document.addEventListener('click',e=>{if(e.target.closest('[data-tab="premium"]'))balance();});
+ document.addEventListener('DOMContentLoaded',()=>{balance();loadHistory();});
+ document.addEventListener('click',e=>{if(e.target.closest('[data-tab="premium"]')){balance();loadHistory();}});
  window.addEventListener('focus',balance);
 })();
 </script>
@@ -11291,6 +11339,8 @@ window.csRevisarPrueba = revisarPrueba;
   async function refresh(){
     const t=await token();
     if(!t){$('cloudLeft').textContent='inicia sesión con tu código';return;}
+    // Premium VIP usa su propio Mejorador Premium: no preguntamos este saldo (evita el error 403 en consola).
+    try{if((localStorage.getItem('cruz_sublime_plan')||'')==='premium_vip'){$('cloudCard').style.display='none';return;}}catch(e){}
     try{
       const r=await fetch(API+'/api/cloud/credits',{headers:{Authorization:'Bearer '+t}});
       const d=await r.json();
@@ -14767,5 +14817,106 @@ body.csm-on:not(.csm-prices) #csNav .tab[data-tab="plans"]::after{display:none!i
 })();
 </script>
 <!-- FIN MODO MIEMBRO -->
+<style>
+/* Arrastrar y soltar imágenes en cualquier herramienta */
+.cs-drop-hot{outline:3px dashed #d9a63f!important;outline-offset:4px!important;background-color:rgba(217,166,63,.10)!important;border-radius:14px;transition:outline-color .15s}
+</style>
+<script>
+/* Cruz Sublime · arrastrar imágenes y nombres de descarga sin "(1)", "(2)". */
+(function(){
+  /* ---------- 1) Arrastrar y soltar en cualquier herramienta ---------- */
+  function isFileDrag(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'Files')>-1;}
+  function visible(el){return !!(el.offsetParent||el.getClientRects().length)||el.type==='file';}
+  function pickInput(start){
+    // Busca el contenedor más cercano al punto donde se soltó que tenga un selector de archivo.
+    for(var el=start;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement){
+      if(el.matches&&el.matches('input[type=file]'))return el;
+      var list=el.querySelectorAll?el.querySelectorAll('input[type=file]'):[];
+      if(!list.length)continue;
+      if(el.closest&&el.closest('.panel:not(.active)'))return null;
+      var main=null;
+      for(var i=0;i<list.length;i++){var inp=list[i];if(inp.disabled)continue;if(!main)main=inp;if(!inp.hasAttribute('hidden')&&!/json/.test(inp.accept||'')){main=inp;break;}}
+      return main;
+    }
+    return null;
+  }
+  function zoneOf(inp){return inp.closest('label')||document.querySelector('label[for="'+inp.id+'"]')||inp.closest('.mp-box,.card,.box,.drop,.upload')||inp.parentElement;}
+  var hot=null;
+  function setHot(z){if(hot===z)return;if(hot)hot.classList.remove('cs-drop-hot');hot=z;if(hot)hot.classList.add('cs-drop-hot');}
+  function accepts(inp,f){
+    var a=(inp.accept||'').toLowerCase().split(',').map(function(s){return s.trim();}).filter(Boolean);
+    if(!a.length)return true;
+    var name=(f.name||'').toLowerCase(),type=(f.type||'').toLowerCase();
+    return a.some(function(x){if(x[0]==='.')return name.slice(-x.length)===x;if(x.slice(-2)==='/*')return type.indexOf(x.slice(0,-1))===0;return type===x;});
+  }
+  document.addEventListener('dragover',function(e){
+    if(!isFileDrag(e))return;
+    e.preventDefault(); // evita que el navegador abra la imagen en otra pestaña
+    var inp=pickInput(e.target);
+    if(e.dataTransfer)e.dataTransfer.dropEffect=inp?'copy':'none';
+    setHot(inp?zoneOf(inp):null);
+  });
+  document.addEventListener('dragleave',function(e){if(!e.relatedTarget)setHot(null);});
+  document.addEventListener('drop',function(e){
+    if(!isFileDrag(e))return;
+    var already=e.defaultPrevented; // si la herramienta ya maneja el arrastre, no lo repetimos
+    e.preventDefault();setHot(null);
+    if(already)return;
+    var inp=pickInput(e.target);if(!inp)return;
+    var files=Array.prototype.filter.call(e.dataTransfer.files||[],function(f){return accepts(inp,f);});
+    if(!files.length){try{alert('Ese archivo no es compatible aquí. Usa una imagen PNG, JPG o WebP.');}catch(_){}return;}
+    try{
+      var dt=new DataTransfer();(inp.multiple?files:files.slice(0,1)).forEach(function(f){dt.items.add(f);});
+      inp.files=dt.files;
+    }catch(err){return;}
+    inp.dispatchEvent(new Event('input',{bubbles:true}));
+    inp.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  window.addEventListener('dragend',function(){setHot(null);});
+
+  /* ---------- 2) Descargas con nombre propio, sin "(1)", "(2)" ---------- */
+  // El navegador agrega (1), (2)… cuando el archivo ya existe en Descargas.
+  // Cada descarga lleva la fecha y la hora en palabras, así nunca se repite el nombre.
+  var MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var used={};
+  function stamp(){
+    var d=new Date(),h=d.getHours(),ap=h<12?'am':'pm',h12=h%12||12,p=function(n){return String(n).padStart(2,'0');};
+    return d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear()+' '+h12+'.'+p(d.getMinutes())+'.'+p(d.getSeconds())+' '+ap;
+  }
+  function niceName(raw){
+    raw=String(raw||'').trim()||'Cruz Sublime';
+    var m=raw.match(/^(.*?)(\.[A-Za-z0-9]{2,5})?$/),base=m[1],ext=m[2]||'';
+    base=base.replace(/[_-]?\d{10,14}(?=$|[_ -])/g,'')                 // quita números largos (Date.now)
+             .replace(/[_-]?\d{8}[_-]?\d{4,6}(?=$|[_ -])/g,'')         // quita sellos tipo 20261208_225503
+             .replace(/[_]+/g,' ').replace(/\s*-\s*$/,'').replace(/\s{2,}/g,' ').trim();
+    if(!/cruz\s*sublim/i.test(base))base='Cruz Sublime '+base;
+    base=base.replace(/^cruz[ -]sublime/i,'Cruz Sublime').trim();
+    var name=base+' - '+stamp(),out=name+ext,k=0;
+    while(used[out]){k++;out=name+' '+'abcdefghij'.charAt(k-1)+ext;}
+    used[out]=1;return out;
+  }
+  function fix(a){
+    if(!a||a.tagName!=='A'||!a.hasAttribute('download')||a.dataset.csNamed==='1')return;
+    var h=a.getAttribute('href')||'';if(!h||h==='#')return;
+    a.download=niceName(a.getAttribute('download'));a.dataset.csNamed='1';
+    setTimeout(function(){if(a.isConnected){a.dataset.csNamed='';}},1500);
+  }
+  var origClick=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){
+    var keep=this.getAttribute('download');
+    try{fix(this);}catch(e){}
+    var r=origClick.apply(this,arguments);
+    // Los botones que se quedan en la página recuperan su nombre base para la próxima descarga.
+    if(this.isConnected&&keep!==null){var self=this;setTimeout(function(){self.setAttribute('download',keep);},0);}
+    return r;
+  };
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest&&e.target.closest('a[download]');
+    if(!a||e.defaultPrevented)return;
+    var keep=a.getAttribute('download');fix(a);
+    setTimeout(function(){a.setAttribute('download',keep);a.dataset.csNamed='';},0);
+  },true);
+})();
+</script>
 </body>
 </html>

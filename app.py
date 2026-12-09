@@ -1540,12 +1540,113 @@ def _vip_status(member):
         return {"max":VIP_UPSCALE_CREDIT_LIMIT,"used":used,"left":max(0,VIP_UPSCALE_CREDIT_LIMIT-used)}
     finally: conn.close()
 
+def _vip_output_url(prediction):
+    out = prediction.get("output")
+    if isinstance(out, list):
+        out = out[0] if out else None
+    if isinstance(out, dict):
+        out = out.get("image") or out.get("url")
+    return out if isinstance(out, str) and out.startswith("http") else None
+
+def _vip_check_job(job_id, status, prediction_id, age_seconds):
+    """Pone al día un trabajo pendiente del Mejorador Premium consultando Replicate.
+    Así ningún crédito se queda apartado para siempre:
+      - Terminó bien  -> 'completed' (se cobra y se guarda el resultado).
+      - Falló         -> 'failed' (el crédito regresa solo).
+      - Sin id de Replicate tras 10 min, o sigue corriendo tras 30 min -> se cancela y se devuelve.
+    Regresa (status, image_url)."""
+    if status not in ("reserved", "uncertain"):
+        return status, None
+    if not prediction_id:
+        if age_seconds > 600:
+            _job_update(job_id, "failed")
+            return "failed", None
+        return status, None
+    if not REPLICATE_TOKEN:
+        return status, None
+    try:
+        r = requests.get("https://api.replicate.com/v1/predictions/" + prediction_id,
+                         headers={"Authorization": "Bearer " + REPLICATE_TOKEN}, timeout=12)
+        r.raise_for_status()
+        p = r.json()
+    except Exception:
+        return status, None
+    state = p.get("status")
+    if state == "succeeded":
+        out = _vip_output_url(p)
+        if out:
+            _job_update(job_id, "completed", out)
+            return "completed", out
+        _job_update(job_id, "failed")
+        return "failed", None
+    if state in ("failed", "canceled", "aborted"):
+        _job_update(job_id, "failed")
+        return "failed", None
+    if age_seconds > 1800:
+        try:
+            requests.post("https://api.replicate.com/v1/predictions/" + prediction_id + "/cancel",
+                          headers={"Authorization": "Bearer " + REPLICATE_TOKEN}, timeout=12)
+        except Exception:
+            pass
+        _job_update(job_id, "failed")
+        return "failed", None
+    return "processing", None
+
+def _vip_reconcile(member, limit=8):
+    """Revisa los trabajos pendientes de este miembro antes de mostrar o cobrar créditos."""
+    conn = get_conn()
+    if not conn:
+        return
+    try:
+        with conn.cursor() as c:
+            c.execute("""SELECT job_id, status, prediction_id, EXTRACT(EPOCH FROM (NOW() - created_at))
+                         FROM vip_credit_jobs WHERE code=%s AND status IN ('reserved','uncertain')
+                         ORDER BY created_at DESC LIMIT %s""", (member["code"], limit))
+            rows = c.fetchall()
+    except Exception:
+        rows = []
+    finally:
+        conn.close()
+    for job_id, status, prediction_id, age in rows:
+        try:
+            _vip_check_job(job_id, status, prediction_id, float(age or 0))
+        except Exception:
+            app.logger.exception("No se pudo conciliar el trabajo VIP")
+
 @app.route("/api/vip/credits", methods=["GET"])
 def vip_credits():
     member = _member()
     if not member: return jsonify(error="Acceso no autorizado"), 401
     if member["plan"] != VIP_PLAN: return jsonify(error="Solo Premium VIP"), 403
+    _vip_reconcile(member)
     return jsonify(_vip_status(member))
+
+@app.route("/api/vip/history", methods=["GET"])
+def vip_history():
+    """Últimas mejoras del día: así el cliente recupera una imagen aunque haya cerrado la página.
+    Los enlaces de Replicate duran 1 hora, por eso solo se entrega la imagen de trabajos recientes."""
+    member = _member()
+    if not member or member["plan"] != VIP_PLAN:
+        return jsonify(error="Acceso no autorizado"), 401
+    _vip_reconcile(member)
+    conn = get_conn()
+    if not conn:
+        return jsonify(error="Base de datos no disponible"), 503
+    try:
+        with conn.cursor() as c:
+            c.execute("""SELECT job_id, status, credit_cost, result, EXTRACT(EPOCH FROM (NOW() - created_at))
+                         FROM vip_credit_jobs WHERE code=%s AND created_at > NOW() - INTERVAL '24 hours'
+                         ORDER BY created_at DESC LIMIT 12""", (member["code"],))
+            rows = c.fetchall()
+    finally:
+        conn.close()
+    jobs = []
+    for job_id, status, cost, result, age in rows:
+        age = float(age or 0)
+        jobs.append({"job_id": job_id, "status": "processing" if status in ("reserved", "uncertain") else status,
+                     "credits": cost, "minutes_ago": int(age // 60),
+                     "image": result if status == "completed" and result and age < 3300 else None})
+    return jsonify(jobs=jobs, credits=_vip_status(member))
 
 def _reserve(member, job_id, credit_cost=1):
     conn = get_conn()
@@ -2017,6 +2118,8 @@ def _process_trial(kind):
     job_id = str(data.get("job_id", ""))
     try: uuid.UUID(job_id)
     except (ValueError,AttributeError): return jsonify(error="Se requiere job_id UUID para evitar doble cobro"), 400
+    # Antes de apartar, libera los créditos de trabajos viejos que fallaron o se quedaron colgados.
+    _vip_reconcile(member)
     reservation, error = _reserve(member, job_id, credit_cost)
     if error: return jsonify(error=error), 402 if error == "Créditos agotados" else 503
     state, prior_result = reservation
@@ -2106,41 +2209,24 @@ def vip_job_status(job_id):
         return jsonify(error="Base de datos no disponible"), 503
     try:
         with conn.cursor() as c:
-            c.execute("SELECT status,result,prediction_id FROM vip_credit_jobs WHERE job_id=%s AND code=%s", (job_id, member["code"]))
+            c.execute("""SELECT status,result,prediction_id,EXTRACT(EPOCH FROM (NOW() - created_at))
+                         FROM vip_credit_jobs WHERE job_id=%s AND code=%s""", (job_id, member["code"]))
             job = c.fetchone()
     finally:
         conn.close()
     if not job:
         return jsonify(error="Trabajo no encontrado"), 404
-    status, result, prediction_id = job
+    status, result, prediction_id, age = job
     if status == "completed":
         return jsonify(status="completed", image=result, credits=_vip_status(member))
     if status == "failed":
-        return jsonify(status="failed", credits=_vip_status(member))
-    if not prediction_id:
-        return jsonify(status="uncertain", message="Se requiere revisión manual para evitar cobro duplicado", credits=_vip_status(member)), 202
-    if not REPLICATE_TOKEN:
-        return jsonify(error="Replicate no configurado"), 503
-    try:
-        response = requests.get("https://api.replicate.com/v1/predictions/" + prediction_id,
-            headers={"Authorization": "Bearer " + REPLICATE_TOKEN}, timeout=12)
-        response.raise_for_status()
-        prediction = response.json()
-        state = prediction.get("status")
-        if state == "succeeded":
-            output = prediction.get("output")
-            if isinstance(output, list):
-                output = output[0] if output else None
-            if not isinstance(output, str):
-                return jsonify(status="uncertain", message="Formato de resultado no reconocido"), 202
-            _job_update(job_id, "completed", output)
-            return jsonify(status="completed", image=output, credits=_vip_status(member))
-        if state in ("failed", "canceled"):
-            _job_update(job_id, "failed")
-            return jsonify(status="failed", credits=_vip_status(member))
-        return jsonify(status="processing", credits=_vip_status(member)), 202
-    except requests.RequestException:
-        return jsonify(status="uncertain", message="Replicate no respondió; vuelve a consultar"), 202
+        return jsonify(status="failed", error="La mejora no se completó; tu crédito se devolvió", credits=_vip_status(member))
+    status, image = _vip_check_job(job_id, status, prediction_id, float(age or 0))
+    if status == "completed":
+        return jsonify(status="completed", image=image, credits=_vip_status(member))
+    if status == "failed":
+        return jsonify(status="failed", error="La mejora no se completó; tu crédito se devolvió", credits=_vip_status(member))
+    return jsonify(status="processing", credits=_vip_status(member)), 202
 
 
 # ===== REMOVEDOR VIP: 50 créditos INDEPENDIENTES del Mejorador =====
