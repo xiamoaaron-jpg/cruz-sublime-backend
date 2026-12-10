@@ -150,6 +150,10 @@ button{cursor:pointer}
 .btns button{height:34px;border-radius:9px;border:1px solid var(--ln2);background:#1a1611;font-size:13px;font-weight:600}
 .btns button:hover{border-color:var(--ln)}
 .btns .del{color:#f0a598}
+.bgbox{display:grid;gap:8px;border:1px solid var(--ln2);border-radius:12px;padding:10px;background:#120f0b}
+.chk2{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.chk2 input{width:17px;height:17px;accent-color:var(--g)}
+.chk2 i{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,.35);margin-left:auto}
 </style>
     <aside class="col r" aria-label="Estampados">
       <section class="add">
@@ -163,6 +167,10 @@ button{cursor:pointer}
         <h2>Ajustes del estampado</h2>
         <div class="row2"><label class="fld">Horizontal (cm del centro)<input type="number" id="pX" step="0.1"></label><label class="fld">Vertical (cm desde arriba)<input type="number" id="pY" step="0.1"></label></div>
         <div class="row2"><label class="fld">Ancho (cm)<input type="number" id="pW" step="0.1" min="1"></label><label class="fld">Alto (cm)<input type="number" id="pH" step="0.1" min="1"></label></div>
+        <div class="bgbox" id="bgBox"><label class="chk2"><input type="checkbox" id="bgOn"> Quitar fondo de la imagen <i id="bgSw" title="Color de fondo detectado"></i></label>
+          <label class="fld" id="bgTolL">Tolerancia del fondo <span id="oT"></span><input type="range" id="bgTol" min="8" max="120" step="1"></label>
+          <label class="chk2" id="bgHolesL"><input type="checkbox" id="bgHoles"> Quitar también huecos encerrados</label>
+          <p class="hint" id="bgMsg"></p></div>
         <label class="fld">Rotación <span id="oR">0°</span><input type="range" id="pR" min="-180" max="180" step="1"></label>
         <label class="fld">Opacidad <span id="oO">100%</span><input type="range" id="pO" min="5" max="100" step="1"></label>
         <div class="btns"><button id="cH">Centrar horizontal</button><button id="cV">Centrar vertical</button><button id="bDup">Duplicar</button><button id="bReset">Restablecer</button><button class="del" id="bDel" style="grid-column:1/-1">Eliminar estampado</button></div>
@@ -296,15 +304,59 @@ async function sniff(blob){const b=new Uint8Array(await blob.slice(0,12).arrayBu
   if(b[0]===0xff&&b[1]===0xd8&&b[2]===0xff)return'image/jpeg';
   if(b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50)return'image/webp';
   return null;}
+/* ---------- fondo liso de la imagen del cliente (JPG con fondo blanco, etc.) ---------- */
+// Se detecta el color del borde; si casi todo el borde es de un solo color y no hay transparencia, es fondo.
+function detectBg(bmp){
+  const s=Math.min(1,400/Math.max(bmp.width,bmp.height)),w=Math.max(2,Math.round(bmp.width*s)),h=Math.max(2,Math.round(bmp.height*s));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
+  const px=[];for(let x=0;x<w;x++){px.push(x,(h-1)*w+x);}for(let y=1;y<h-1;y++){px.push(y*w,y*w+w-1);}
+  let transp=0;const rs=[],gs=[],bs=[];for(const i of px){if(d[i*4+3]<240)transp++;rs.push(d[i*4]);gs.push(d[i*4+1]);bs.push(d[i*4+2]);}
+  if(transp>px.length*.05)return null;
+  const med=a=>a.sort((x,y)=>x-y)[a.length>>1],bg=[med(rs),med(gs),med(bs)];
+  let near=0;for(const i of px){if(Math.abs(d[i*4]-bg[0])+Math.abs(d[i*4+1]-bg[1])+Math.abs(d[i*4+2]-bg[2])<45)near++;}
+  return near>px.length*.6?bg:null;
+}
+// Quita el fondo conectado con la orilla (como la varita mágica) con borde suave y sin halo del color del fondo.
+function removeBg(img,bg,tol,holes){
+  const w=img.width,h=img.height,d=img.data,n=w*h,dist=new Float32Array(n);
+  for(let i=0;i<n;i++){const r=d[i*4]-bg[0],g=d[i*4+1]-bg[1],b=d[i*4+2]-bg[2];dist[i]=Math.sqrt(r*r+g*g+b*b);}
+  const seen=new Uint8Array(n),q=new Int32Array(n);let qh=0,qt=0;
+  const push=i=>{if(!seen[i]&&dist[i]<tol*2){seen[i]=1;q[qt++]=i;}};
+  for(let x=0;x<w;x++){push(x);push((h-1)*w+x);}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1);}
+  while(qh<qt){const i=q[qh++];if(dist[i]>=tol)continue;const x=i%w,y=(i/w)|0;if(x>0)push(i-1);if(x<w-1)push(i+1);if(y>0)push(i-w);if(y<h-1)push(i+w);}
+  if(holes){ // huecos encerrados grandes del mismo color (entre brazos, letras, etc.)
+    const lab=new Int32Array(n),minA=n*.002;let id=0;
+    for(let s0=0;s0<n;s0++){if(seen[s0]||lab[s0]||dist[s0]>=tol*.6)continue;id++;let a=0,b=0;q[0]=s0;lab[s0]=id;let t=1;
+      while(b<t){const i=q[b++];a++;const x=i%w,y=(i/w)|0;for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(j>=0&&!lab[j]&&!seen[j]&&dist[j]<tol*.6){lab[j]=id;q[t++]=j;}}
+      if(a>=minA)for(let k=0;k<t;k++)seen[q[k]]=1;}
+  }
+  for(let i=0;i<n;i++){if(!seen[i])continue;const t=i*4;
+    if(dist[i]<tol){d[t+3]=0;continue;}
+    const a=Math.min(1,(dist[i]-tol)/tol);if(a>=1)continue;
+    for(let c=0;c<3;c++)d[t+c]=Math.max(0,Math.min(255,(d[t+c]-bg[c]*(1-a))/a));d[t+3]=Math.round(d[t+3]*a);}
+  // limpia pixeles sueltos del borde que quedaron casi transparentes
+  return img;
+}
+const bgOpts=id=>(P.bg&&P.bg[id])||null;
+function bgKey(o){return o.tol+(o.holes?'h':'');}
+const procBusy=new Set();
+function artImage(id){ // la imagen que se estampa: con o sin fondo, según el ajuste de la capa
+  const a=assets.get(id),o=bgOpts(id);if(!a||!o||!o.on||!a.bg)return a&&a.bmp;
+  const k=bgKey(o);if(a.proc[k])return a.proc[k];
+  if(!procBusy.has(id+k)){procBusy.add(id+k);setTimeout(()=>{try{const c=document.createElement('canvas');c.width=a.bmp.width;c.height=a.bmp.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(a.bmp,0,0);
+    g.putImageData(removeBg(g.getImageData(0,0,c.width,c.height),a.bg,o.tol,o.holes),0,0);a.proc[k]=c;a.proc._last=c;}catch(e){}procBusy.delete(id+k);requestRender();clearTimeout(thumbT);thumbT=setTimeout(renderThumbs,200);},0);}
+  return a.proc._last||a.bmp;
+}
 async function addAsset(blob,fname,forceId){
   const id=forceId||uid();const bmp0=await createImageBitmap(blob);
   const s=Math.min(1,PREVIEW_MAX/Math.max(bmp0.width,bmp0.height));let bmp=bmp0;
   if(s<1){bmp=await createImageBitmap(bmp0,{resizeWidth:Math.round(bmp0.width*s),resizeHeight:Math.round(bmp0.height*s),resizeQuality:'high'});}
   const tc=document.createElement('canvas'),ts=Math.min(1,80/Math.max(bmp.width,bmp.height));tc.width=Math.max(1,Math.round(bmp.width*ts));tc.height=Math.max(1,Math.round(bmp.height*ts));tc.getContext('2d').drawImage(bmp,0,0,tc.width,tc.height);
-  assets.set(id,{blob,bmp,name:String(fname||'Imagen').slice(0,60),w:bmp0.width,h:bmp0.height,thumb:tc.toDataURL()});
+  assets.set(id,{blob,bmp,name:String(fname||'Imagen').slice(0,60),w:bmp0.width,h:bmp0.height,thumb:tc.toDataURL(),bg:detectBg(bmp),proc:{}});
   if(bmp!==bmp0)bmp0.close&&bmp0.close();
   return id;
 }
+let bgNotice=false;
 async function addFiles(files){
   let added=0;
   for(const f of files){
@@ -313,13 +365,14 @@ async function addFiles(files){
     const t=await sniff(f);if(!t){toast(`“${f.name}” no es PNG, JPG ni WebP`);continue;}
     try{
       const id=await addAsset(f,f.name);const a=assets.get(id),c=curCal();
+      if(a.bg){P.bg=P.bg||{};P.bg[id]={on:true,tol:42,holes:false};bgNotice=true;}
       const ar=a.h/a.w,s=Math.min(.72,.92*(c.zh*cvH())/(c.zw*cvW())/ar);
       const l={id:uid(),asset:id,u:.5,v:0,s:Math.max(.08,s),rot:0,op:1,hidden:false};
       l.v=Math.min(.5,(l.s*ar*(c.zw*cvW())/(c.zh*cvH()))/2+.04);
       layers().push(l);P.sel[P.view]=l.id;added++;
     }catch(e){toast(`No se pudo leer “${f.name}”`);}
   }
-  if(added){commit();toast(added===1?'Estampado agregado':`${added} estampados agregados`);}
+  if(added){commit();toast(bgNotice?'Estampado agregado. Quitamos el fondo liso de la imagen; puedes ajustarlo en “Fondo de la imagen”.':(added===1?'Estampado agregado':`${added} estampados agregados`));bgNotice=false;}
 }
 
 /* ---------- fotografías, máscaras y pliegues ---------- */
@@ -384,7 +437,7 @@ function drawArt(e,list,limit){ // todas las capas visibles, recortadas a la zon
   const z=artRect(e,limit),W=Math.ceil(z.w),H=Math.ceil(z.h);if(art.width!==W||art.height!==H){art.width=W;art.height=H;}
   ag.clearRect(0,0,W,H);
   for(const l of list){if(l.hidden)continue;const a=assets.get(l.asset);if(!a)continue;const g=layerGeom(l,e);
-    ag.save();ag.globalAlpha=l.op;ag.translate(g.cx-z.x,g.cy-z.y);ag.rotate(g.rot);ag.imageSmoothingQuality='high';ag.drawImage(a.bmp,-g.w/2,-g.h/2,g.w,g.h);ag.restore();}
+    ag.save();ag.globalAlpha=l.op;ag.translate(g.cx-z.x,g.cy-z.y);ag.rotate(g.rot);ag.imageSmoothingQuality='high';ag.drawImage(artImage(l.asset),-g.w/2,-g.h/2,g.w,g.h);ag.restore();}
   return z;
 }
 function compose(target,e,list,realism,limit){if(limit===undefined)limit=P.limit!==false;
@@ -511,6 +564,11 @@ function renderProps(){
   if(!l||!cur)return;const g=layerGeom(l,cur),c=cmPerPx(),z=zoneRect(cur);const f=v=>Math.round(v*10)/10;
   const set=(id,v)=>{const el=$(id);if(document.activeElement!==el)el.value=v;};
   set('pX',f((g.cx-z.x-z.w/2)*c));set('pY',f((g.cy-g.h/2-z.y)*c));set('pW',f(g.w*c));set('pH',f(g.h*c));set('pR',l.rot);set('pO',Math.round(l.op*100));
+  const a=assets.get(l.asset),o=bgOpts(l.asset);
+  if(a&&a.bg){$('bgOn').disabled=false;$('bgOn').checked=!!(o&&o.on);$('bgSw').style.background=`rgb(${a.bg.join(',')})`;$('bgSw').hidden=false;
+    $('bgTolL').hidden=$('bgHolesL').hidden=!(o&&o.on);if(o){set('bgTol',o.tol);$('oT').textContent=o.tol;$('bgHoles').checked=!!o.holes;}
+    $('bgMsg').textContent=o&&o.on?'Si se come partes del diseño, baja la tolerancia; si queda borde del fondo, súbela.':'Esta imagen tiene un fondo de color liso.';}
+  else{$('bgOn').disabled=true;$('bgOn').checked=false;$('bgSw').hidden=true;$('bgTolL').hidden=$('bgHolesL').hidden=true;$('bgMsg').textContent='Esta imagen ya tiene fondo transparente o su fondo no es de un solo color.';}
   $('oR').textContent=l.rot+'°';$('oO').textContent=Math.round(l.op*100)+'%';
 }
 function propInput(id,fn){const el=$(id);el.addEventListener('input',()=>{const l=selLayer();if(!l||!cur||el.value==='')return;const v=parseFloat(el.value);if(!isFinite(v))return;fn(l,v);renderProps();requestRender();});el.addEventListener('change',commit);}
@@ -520,6 +578,10 @@ propInput('pW',(l,v)=>{const z=zoneRect(cur);l.s=Math.max(.03,v/cmPerPx()/z.w);}
 propInput('pH',(l,v)=>{const z=zoneRect(cur),a=assets.get(l.asset);l.s=Math.max(.03,v/cmPerPx()*a.w/a.h/z.w);});
 propInput('pR',(l,v)=>{l.rot=Math.round(v);});
 propInput('pO',(l,v)=>{l.op=Math.max(.05,Math.min(1,v/100));});
+function bgSet(fn){const l=selLayer();if(!l)return;const a=assets.get(l.asset);if(!a||!a.bg)return;P.bg=P.bg||{};const o=P.bg[l.asset]=Object.assign({on:false,tol:42,holes:false},P.bg[l.asset]);fn(o);renderProps();requestRender();}
+$('bgOn').addEventListener('change',e=>{bgSet(o=>o.on=e.target.checked);commit();});
+$('bgHoles').addEventListener('change',e=>{bgSet(o=>o.holes=e.target.checked);commit();});
+$('bgTol').addEventListener('input',e=>bgSet(o=>o.tol=+e.target.value));$('bgTol').addEventListener('change',commit);
 const act=(id,fn)=>$(id).addEventListener('click',()=>{const l=selLayer();if(!l)return;fn(l);commit();});
 act('cH',l=>{l.u=.5;});act('cV',l=>{l.v=.5;});
 act('bReset',l=>{const a=assets.get(l.asset),z=zoneRect(cur),ar=a.h/a.w;l.rot=0;l.op=1;l.u=.5;l.s=Math.min(.72,.92*z.h/z.w/ar);l.v=Math.min(.5,l.s*ar*z.w/z.h/2+.04);});
@@ -594,6 +656,9 @@ async function exportPrint(v){
   for(const l of list){const a=assets.get(l.asset),gm=layerGeom(l,e);let src=a.bmp;
     // para imprimir se usa la imagen original completa, no la vista previa
     if(a.w*a.h<=40e6&&Math.max(a.w,a.h)>Math.max(a.bmp.width,a.bmp.height)){try{src=await createImageBitmap(a.blob);}catch(err){}}
+    const bo=bgOpts(l.asset);
+    if(bo&&bo.on&&a.bg){const mx=4800,f=Math.min(1,mx/Math.max(src.width,src.height)),cc=document.createElement('canvas');cc.width=Math.round(src.width*f);cc.height=Math.round(src.height*f);const gg=cc.getContext('2d',{willReadFrequently:true});gg.drawImage(src,0,0,cc.width,cc.height);
+      gg.putImageData(removeBg(gg.getImageData(0,0,cc.width,cc.height),a.bg,bo.tol,bo.holes),0,0);if(src!==a.bmp&&src.close)src.close();src=cc;}
     g.save();g.globalAlpha=l.op;g.translate((gm.cx-z.x)*sc,(gm.cy-z.y)*sc);g.rotate(gm.rot);g.imageSmoothingQuality='high';g.drawImage(src,-gm.w*sc/2,-gm.h*sc/2,gm.w*sc,gm.h*sc);g.restore();if(src!==a.bmp&&src.close)src.close();}
   return{blob:await withDpi(await toBlob(c),DPI),file:`Cruz Sublime - Archivo de impresion - ${name(MODELS,P.model)} - ${VIEWS[v]} - ${cmW}x${cmH} cm 300 dpi.png`,note:`${W} × ${H} px · ${cmW} × ${cmH} cm a ${DPI} dpi, fondo transparente.`+(P.limit===false?' Sin límite de zona: el archivo mide lo que ocupan tus diseños.':'')};
 }
