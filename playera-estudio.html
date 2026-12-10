@@ -71,7 +71,9 @@ button{cursor:pointer}
 .center{display:grid;grid-template-rows:44px minmax(0,1fr) 112px;min-height:0;background:radial-gradient(90% 80% at 50% 40%,#211b14,#0b0907)}
 .vbar{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--ln2)}
 .vbar .grp{display:flex;align-items:center;gap:4px;background:#14110d;border:1px solid var(--ln2);border-radius:10px;padding:3px}
-.vbar button{height:30px;min-width:30px;padding:0 9px;border:0;border-radius:8px;background:none;font-size:13px;font-weight:600}
+.vbar button{height:30px;min-width:30px;padding:0 9px;border:0;border-radius:8px;background:none;font-size:13px;font-weight:600;white-space:nowrap}
+.vbar label{white-space:nowrap}
+@media(max-width:1560px){.vbar .lbl-t{display:none}}
 .vbar button:hover{background:#221c15}
 .vbar button[aria-pressed=true]{background:#2a2218;color:var(--g2)}
 .vbar output{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;color:var(--mu);font-size:13px}
@@ -104,9 +106,9 @@ button{cursor:pointer}
           <button id="zOut" title="Alejar (−)" aria-label="Alejar">−</button><output id="zVal">100%</output><button id="zIn" title="Acercar (+)" aria-label="Acercar">+</button>
         </div>
         <div class="grp"><button id="fitShirt" aria-pressed="true" title="Encuadrar la playera">Playera</button><button id="fitAll" aria-pressed="false" title="Ver la foto completa (0)">Foto completa</button></div>
-        <div class="grp"><button id="tGuides" aria-pressed="true" title="Guías inteligentes de alineación">Guías</button><button id="tZone" aria-pressed="true" title="Mostrar la zona imprimible">Zona imprimible</button></div>
+        <div class="grp"><button id="tGuides" aria-pressed="true" title="Guías inteligentes de alineación">Guías</button><button id="tZone" aria-pressed="true" title="Mostrar la zona imprimible">Zona imprimible</button><button id="tLimit" aria-pressed="true" title="Activado: el estampado se recorta a la zona imprimible. Desactivado: puedes ponerlo en cualquier parte de la playera.">Limitar a la zona</button></div>
         <span class="sp"></span>
-        <label class="hint" for="realism" style="display:flex;align-items:center;gap:8px">Pliegues sobre el estampado <input id="realism" type="range" min="0" max="100" value="75" style="width:110px;accent-color:var(--g)"></label>
+        <label class="hint" for="realism" title="Pliegues sobre el estampado" style="display:flex;align-items:center;gap:8px"><span>Pliegues</span> <input id="realism" type="range" min="0" max="100" value="75" style="width:110px;accent-color:var(--g)"></label>
       </div>
       <div class="stage" id="stage">
         <div class="world" id="world"><canvas id="cv"></canvas><canvas id="ov"></canvas></div>
@@ -244,7 +246,7 @@ if(isHandheld()){$('block').classList.add('on');$('app').setAttribute('aria-hidd
 
 /* ---------- proyecto e historial ---------- */
 const assets=new Map(); // id -> {blob,bmp,name,w,h,thumb}
-const fresh=()=>({v:1,model:'mujer',color:'blanco',view:'frente',realism:75,sides:{frente:[],espalda:[]},sel:{frente:null,espalda:null}});
+const fresh=()=>({v:1,model:'mujer',color:'blanco',view:'frente',realism:75,limit:true,sides:{frente:[],espalda:[]},sel:{frente:null,espalda:null}});
 let P=fresh();
 const undo=[],redo=[];let lastSnap=JSON.stringify(P);
 function commit(){const s=JSON.stringify(P);if(s===lastSnap)return;undo.push(lastSnap);if(undo.length>80)undo.shift();redo.length=0;lastSnap=s;afterChange();}
@@ -327,12 +329,18 @@ function boxBlur(src,w,h,r){const out=new Float32Array(w*h),tmp=new Float32Array
   for(let y=0;y<h;y++){let s=0,o=y*w;for(let x=-r;x<=r;x++)s+=src[o+Math.min(w-1,Math.max(0,x))];for(let x=0;x<w;x++){tmp[o+x]=s/d;s+=src[o+Math.min(w-1,x+r+1)]-src[o+Math.max(0,x-r)];}}
   for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=tmp[Math.min(h-1,Math.max(0,y))*w+x];for(let y=0;y<h;y++){out[y*w+x]=s/d;s+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x];}}
   return out;}
+function maskBox(mimg,W,H){ // rectángulo que ocupa la tela en la foto
+  const w=mimg.naturalWidth,h=mimg.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(mimg,0,0);
+  const d=g.getImageData(0,0,w,h).data;let a=w,b=h,e=0,f=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4]>8){if(x<a)a=x;if(x>e)e=x;if(y<b)b=y;if(y>f)f=y;}
+  return{x0:a*W/w,y0:b*H/h,x1:(e+1)*W/w,y1:(f+1)*H/h};
+}
 async function getPhoto(m,v,c){
   const key=`${m}/${v}/${c}`;if(cache.has(key)){const e=cache.get(key);cache.delete(key);cache.set(key,e);return e;}
   const [img,mimg]=await Promise.all([loadImg(`${BASE}imagenes/${key}.webp`),loadImg(`${BASE}mascaras/${key}.png`)]);
   const k=cal(m,v,c),W=img.naturalWidth,H=img.naturalHeight,M=24;
-  // se trabaja solo la zona imprimible (más un margen): ahí se calculan máscara, sombras y desplazamiento
-  const x0=Math.max(0,Math.floor(k.zx*W)-M),y0=Math.max(0,Math.floor(k.zy*H)-M),x1=Math.min(W,Math.ceil((k.zx+k.zw)*W)+M),y1=Math.min(H,Math.ceil((k.zy+k.zh)*H)+M),bw=x1-x0,bh=y1-y0;
+  // se trabaja toda la playera (zona imprimible + resto de la tela): ahí se calculan máscara, sombras y desplazamiento
+  const mb=maskBox(mimg,W,H);
+  const x0=Math.max(0,Math.floor(Math.min(k.zx*W,mb.x0))-M),y0=Math.max(0,Math.floor(Math.min(k.zy*H,mb.y0))-M),x1=Math.min(W,Math.ceil(Math.max((k.zx+k.zw)*W,mb.x1))+M),y1=Math.min(H,Math.ceil(Math.max((k.zy+k.zh)*H,mb.y1))+M),bw=x1-x0,bh=y1-y0;
   const c2=document.createElement('canvas');c2.width=bw;c2.height=bh;const g=c2.getContext('2d',{willReadFrequently:true});
   g.drawImage(img,x0,y0,bw,bh,0,0,bw,bh);const px=g.getImageData(0,0,bw,bh).data;
   g.clearRect(0,0,bw,bh);g.imageSmoothingQuality='high';g.drawImage(mimg,x0*mimg.naturalWidth/W,y0*mimg.naturalHeight/H,bw*mimg.naturalWidth/W,bh*mimg.naturalHeight/H,0,0,bw,bh);
@@ -371,17 +379,18 @@ const cv=$('cv'),ctx=cv.getContext('2d'),ov=$('ov'),octx=ov.getContext('2d');
 const art=document.createElement('canvas'),ag=art.getContext('2d',{willReadFrequently:true});
 function zoneRect(e){const k=e.k;return{x:k.zx*e.W,y:k.zy*e.H,w:k.zw*e.W,h:k.zh*e.H};}
 function layerGeom(l,e){const z=zoneRect(e),a=assets.get(l.asset),w=l.s*z.w,h=w*a.h/a.w;return{cx:z.x+l.u*z.w,cy:z.y+l.v*z.h,w,h,rot:l.rot*Math.PI/180};}
-function drawArt(e,list){ // todas las capas visibles, recortadas a la zona imprimible
-  const z=zoneRect(e),W=Math.ceil(z.w),H=Math.ceil(z.h);if(art.width!==W||art.height!==H){art.width=W;art.height=H;}
+function artRect(e,limit){return limit?zoneRect(e):{x:e.x0,y:e.y0,w:e.bw,h:e.bh};}
+function drawArt(e,list,limit){ // todas las capas visibles, recortadas a la zona imprimible o a toda la playera
+  const z=artRect(e,limit),W=Math.ceil(z.w),H=Math.ceil(z.h);if(art.width!==W||art.height!==H){art.width=W;art.height=H;}
   ag.clearRect(0,0,W,H);
   for(const l of list){if(l.hidden)continue;const a=assets.get(l.asset);if(!a)continue;const g=layerGeom(l,e);
     ag.save();ag.globalAlpha=l.op;ag.translate(g.cx-z.x,g.cy-z.y);ag.rotate(g.rot);ag.imageSmoothingQuality='high';ag.drawImage(a.bmp,-g.w/2,-g.h/2,g.w,g.h);ag.restore();}
   return z;
 }
-function compose(target,e,list,realism){
+function compose(target,e,list,realism,limit){if(limit===undefined)limit=P.limit!==false;
   target.drawImage(e.img,0,0);
   if(!list.some(l=>!l.hidden&&assets.has(l.asset)))return;
-  const z=drawArt(e,list),zx=Math.floor(z.x),zy=Math.floor(z.y),aw=art.width,ah=art.height;
+  const z=drawArt(e,list,limit),zx=Math.floor(z.x),zy=Math.floor(z.y),aw=art.width,ah=art.height;
   const ad=ag.getImageData(0,0,aw,ah).data,k=realism/100;
   const out=target.getImageData(zx,zy,aw,ah),o=out.data;
   for(let y=0;y<ah;y++){const py=zy+y-e.y0;if(py<1||py>=e.bh-1)continue;
@@ -410,6 +419,7 @@ new ResizeObserver(()=>{if(cur)fit(viewMode||'shirt');}).observe(stage);
 $('zIn').onclick=()=>zoomAt(1.2,stage.clientWidth/2,stage.clientHeight/2);$('zOut').onclick=()=>zoomAt(1/1.2,stage.clientWidth/2,stage.clientHeight/2);
 $('fitShirt').onclick=()=>fit('shirt');$('fitAll').onclick=()=>fit('all');
 $('tGuides').onclick=()=>{guides.on=!guides.on;$('tGuides').setAttribute('aria-pressed',guides.on);};
+$('tLimit').onclick=()=>{P.limit=!(P.limit!==false);syncPickers();commit();toast(P.limit?'Estampado limitado a la zona imprimible':'Límite desactivado: puedes poner el estampado en cualquier parte de la playera');};
 $('tZone').onclick=()=>{guides.zone=!guides.zone;$('tZone').setAttribute('aria-pressed',guides.zone);drawOverlay();};
 const HS=()=>9/Z; // tamaño de las agarraderas en píxeles de foto
 function corners(g){const c=Math.cos(g.rot),s=Math.sin(g.rot);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[g.cx+a*g.w/2*c-b*g.h/2*s,g.cy+a*g.w/2*s+b*g.h/2*c]);}
@@ -473,7 +483,7 @@ $('colors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if
 function setView(v){if(P.view===v)return;P.view=v;guides.lines=[];syncPickers();loadPhoto();renderPanel();markDirty();}
 $('sideF').onclick=()=>setView('frente');$('sideB').onclick=()=>setView('espalda');
 function syncPickers(){document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===P.model));document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===P.color));
-  $('sideF').setAttribute('aria-pressed',P.view==='frente');$('sideB').setAttribute('aria-pressed',P.view==='espalda');$('sideName').textContent=P.view;$('realism').value=P.realism;}
+  $('sideF').setAttribute('aria-pressed',P.view==='frente');$('sideB').setAttribute('aria-pressed',P.view==='espalda');$('sideName').textContent=P.view;$('realism').value=P.realism;$('tLimit').setAttribute('aria-pressed',P.limit!==false);}
 const ICON={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></svg>',up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg>',dn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'};
 function renderPanel(){
   const list=layers(),ul=$('layers');ul.textContent='';
@@ -574,13 +584,18 @@ async function exportMock(which){
 }
 async function exportPrint(v){
   const list=P.sides[v].filter(l=>!l.hidden&&assets.has(l.asset));if(!list.length)throw new Error(`No hay estampados visibles en la ${VIEWS[v].toLowerCase()}.`);
-  const k=cal(P.model,v,P.color),W=Math.round(k.cmW/2.54*DPI),H=Math.round(k.cmH/2.54*DPI),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  const e={k,W:k.w,H:k.h},z=zoneRect(e),sc=W/z.w;
+  const k=cal(P.model,v,P.color),e={k,W:k.w,H:k.h},zz=zoneRect(e),cmpx=k.cmW/zz.w;let z=zz,cmW=k.cmW,cmH=k.cmH;
+  if(P.limit===false){ // sin límite: el archivo mide lo que ocupan los diseños
+    const pts=list.flatMap(l=>corners(layerGeom(l,e)));const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
+    z={x:x0,y:y0,w:x1-x0,h:y1-y0};cmW=Math.round(z.w*cmpx*10)/10;cmH=Math.round(z.h*cmpx*10)/10;}
+  const W=Math.max(1,Math.round(cmW/2.54*DPI)),H=Math.max(1,Math.round(cmH/2.54*DPI));
+  if(W*H>60e6)throw new Error('El área es demasiado grande para un solo archivo. Reduce el tamaño de los diseños.');
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),sc=W/z.w;
   for(const l of list){const a=assets.get(l.asset),gm=layerGeom(l,e);let src=a.bmp;
     // para imprimir se usa la imagen original completa, no la vista previa
     if(a.w*a.h<=40e6&&Math.max(a.w,a.h)>Math.max(a.bmp.width,a.bmp.height)){try{src=await createImageBitmap(a.blob);}catch(err){}}
     g.save();g.globalAlpha=l.op;g.translate((gm.cx-z.x)*sc,(gm.cy-z.y)*sc);g.rotate(gm.rot);g.imageSmoothingQuality='high';g.drawImage(src,-gm.w*sc/2,-gm.h*sc/2,gm.w*sc,gm.h*sc);g.restore();if(src!==a.bmp&&src.close)src.close();}
-  return{blob:await withDpi(await toBlob(c),DPI),file:`Cruz Sublime - Archivo de impresion - ${name(MODELS,P.model)} - ${VIEWS[v]} - ${k.cmW}x${k.cmH} cm 300 dpi.png`,note:`${W} × ${H} px · ${k.cmW} × ${k.cmH} cm a ${DPI} dpi, fondo transparente.`};
+  return{blob:await withDpi(await toBlob(c),DPI),file:`Cruz Sublime - Archivo de impresion - ${name(MODELS,P.model)} - ${VIEWS[v]} - ${cmW}x${cmH} cm 300 dpi.png`,note:`${W} × ${H} px · ${cmW} × ${cmH} cm a ${DPI} dpi, fondo transparente.`+(P.limit===false?' Sin límite de zona: el archivo mide lo que ocupan tus diseños.':'')};
 }
 let lastUrl=null;
 function deliver(r){if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=URL.createObjectURL(r.blob);const a=$('prevDl');a.href=lastUrl;a.download=r.file;$('prevImg').src=lastUrl;$('prevNote').textContent=r.note+' Si la descarga no empezó sola, usa “Descargar de nuevo”.';$('prev').classList.add('on');
