@@ -142,6 +142,59 @@ def enviar_acceso_prueba(correo, codigo_prueba):
     return False
 
 
+# Responder a la invitación llega a este correo (cámbialo con la variable INVITE_REPLY_TO en Render).
+INVITE_REPLY_TO = os.environ.get("INVITE_REPLY_TO", "cruzsublim@gmail.com")
+WA_VENTAS = "527201520366"  # WhatsApp de paquetes (55, 99, 499 y 280)
+
+
+def enviar_invitacion_prueba(correo):
+    """Invita a quien ya usó su prueba de 24 h a activar una membresía, y le pregunta qué podemos mejorar."""
+    if not RESEND_API_KEY:
+        return False, "Falta RESEND_API_KEY en Render."
+    wa = ("https://wa.me/" + WA_VENTAS + "?text=" +
+          requests.utils.quote(f"[MEMBRESÍA] Hola, probé Cruz Sublime con el correo {correo} y quiero activar mi membresía."))
+    html = f"""
+    <div style="font-family:Arial,sans-serif;background:#0b0907;color:#f2e6c8;padding:28px;border-radius:18px;max-width:540px;margin:auto">
+      <p style="text-align:center;color:#e2bd6a;font-weight:bold;letter-spacing:3px;font-size:12px;margin:0">CRUZ SUBLIME</p>
+      <h1 style="text-align:center;color:#f6dc93;font-family:Georgia,serif;margin:6px 0 16px">¡Gracias por probarnos! 👑</h1>
+      <p style="line-height:1.6;margin:0 0 12px">Hola, vimos que hace poco sacaste tu <b>prueba gratis de 24 horas</b> en Cruz Sublime. Esperamos que las herramientas te hayan servido.</p>
+      <p style="line-height:1.6;margin:0 0 16px">Si quieres seguir usándolas, activa tu membresía y conserva todo en un solo lugar:</p>
+      <table style="width:100%;border-collapse:collapse;margin:0 0 18px;color:#efe3c4;font-size:14px">
+        <tr><td style="padding:8px;border-bottom:1px solid #3a2f1c">Básico</td><td style="padding:8px;border-bottom:1px solid #3a2f1c;text-align:right;color:#ffe39a;font-weight:bold">$55 al mes</td></tr>
+        <tr><td style="padding:8px;border-bottom:1px solid #3a2f1c">Medio (incluye Canva Pro)</td><td style="padding:8px;border-bottom:1px solid #3a2f1c;text-align:right;color:#ffe39a;font-weight:bold">$99 al mes</td></tr>
+        <tr><td style="padding:8px;border-bottom:1px solid #3a2f1c">Anual</td><td style="padding:8px;border-bottom:1px solid #3a2f1c;text-align:right;color:#ffe39a;font-weight:bold">$499 al año</td></tr>
+        <tr><td style="padding:8px">Premium VIP</td><td style="padding:8px;text-align:right;color:#ffe39a;font-weight:bold">$280 por 30 días</td></tr>
+      </table>
+      <p style="text-align:center;margin:0 0 10px"><a href="https://cruzsublim.com/#panel-plans" style="background:#d9a63f;color:#1b1407;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:12px;display:inline-block">Ver membresías →</a></p>
+      <p style="text-align:center;margin:0 0 20px"><a href="{wa}" style="color:#7ee0a1;font-weight:bold;text-decoration:none">💬 Activarla por WhatsApp (720 152 0366)</a></p>
+      <div style="background:#16120c;border:1px solid #6b5833;border-radius:12px;padding:14px">
+        <p style="margin:0;line-height:1.6"><b>¿Algo no te convenció?</b> Queremos escucharte. Responde este correo y cuéntanos qué te faltó o qué no funcionó como esperabas; lo leemos personalmente.</p>
+      </div>
+      <p style="color:#9c8c6a;font-size:12px;text-align:center;margin-top:18px">Recibes este correo porque pediste una prueba gratis en cruzsublim.com.</p>
+    </div>"""
+    text = ("¡Gracias por probar Cruz Sublime!\n\n"
+            "Vimos que hace poco sacaste tu prueba gratis de 24 horas. Si quieres seguir usando las herramientas, activa tu membresía:\n"
+            "- Básico: $55 al mes\n- Medio (incluye Canva Pro): $99 al mes\n- Anual: $499 al año\n- Premium VIP: $280 por 30 días\n\n"
+            f"Ver membresías: https://cruzsublim.com\nActivarla por WhatsApp: {wa}\n\n"
+            "¿Algo no te convenció? Queremos escucharte: responde este correo y cuéntanos qué te faltó.\n\n"
+            "Recibes este correo porque pediste una prueba gratis en cruzsublim.com.")
+    payload = {"from": RESEND_FROM_EMAIL, "to": [correo],
+               "subject": "¿Seguimos? Tu prueba de Cruz Sublime terminó 👑", "html": html, "text": text}
+    if INVITE_REPLY_TO:
+        payload["reply_to"] = INVITE_REPLY_TO
+    try:
+        r = requests.post("https://api.resend.com/emails",
+                          headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"},
+                          json=payload, timeout=10)
+        if r.status_code == 200:
+            return True, ""
+        print("Error de Resend (invitación):", r.status_code, r.text[:300])
+        return False, f"Resend respondió {r.status_code}: {r.text[:200]}"
+    except Exception as ex:
+        print("Error al mandar invitación:", ex)
+        return False, "No se pudo conectar con Resend."
+
+
 def enviar_codigo_verificacion(correo, codigo):
     if not RESEND_API_KEY:
         print("RESEND_API_KEY no está configurada.")
@@ -234,6 +287,11 @@ def init_db():
             expires_at TIMESTAMP NOT NULL,
             status TEXT NOT NULL DEFAULT 'active'
         )''')
+        try:
+            # Cuándo se le mandó al correo la invitación a activar su membresía (desde el panel).
+            c.execute("ALTER TABLE free_trials ADD COLUMN IF NOT EXISTS invited_at TIMESTAMPTZ")
+        except Exception:
+            pass
         c.execute("""
             CREATE TABLE IF NOT EXISTS trial_email_verifications (
                 id SERIAL PRIMARY KEY,
@@ -880,6 +938,86 @@ def admin_delete_trial():
     return redirect(url_for("admin"))
 
 
+def _trial_invite_candidates(c, code=None):
+    """Pruebas vencidas cuyo correo todavía no tiene membresía. Con code, solo esa prueba."""
+    c.execute("ALTER TABLE free_trials ADD COLUMN IF NOT EXISTS invited_at TIMESTAMPTZ")
+    sql = """SELECT t.code, t.email, t.invited_at FROM free_trials t
+             WHERE t.expires_at < NOW() AT TIME ZONE 'UTC'
+               AND NOT EXISTS (SELECT 1 FROM codes m WHERE LOWER(TRIM(m.email)) = LOWER(TRIM(t.email)))"""
+    if code:
+        c.execute(sql + " AND t.code = %s", (code,))
+    else:
+        c.execute(sql + " AND t.invited_at IS NULL ORDER BY t.expires_at DESC LIMIT 40")
+    return c.fetchall()
+
+
+@app.route("/admin/invite-trial", methods=["POST"])
+def admin_invite_trial():
+    denied = _admin_post_guard()
+    if denied: return denied
+    trial_code = request.form.get("code", "").strip().upper()
+    if not trial_code.startswith("TRIAL-") or len(trial_code) > 100:
+        return "Código de prueba no válido", 400
+    conn = get_conn()
+    if not conn:
+        return "Base de datos no disponible", 503
+    try:
+        with conn.cursor() as c:
+            rows = _trial_invite_candidates(c, trial_code)
+            if not rows:
+                conn.commit()
+                return _admin_msg("No se mandó", "<p>Esa prueba todavía está activa, ya no existe o ese correo ya tiene membresía.</p>")
+            _, email, _ = rows[0]
+            ok, err = enviar_invitacion_prueba(email)
+            if ok:
+                c.execute("UPDATE free_trials SET invited_at = NOW() WHERE code = %s", (trial_code,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Error al invitar prueba")
+        return "No se pudo mandar la invitación", 500
+    finally:
+        conn.close()
+    if not ok:
+        return _admin_msg("No se mandó la invitación", f"<p>{escape(err)}</p>")
+    return redirect(url_for("admin") + "#pruebas")
+
+
+@app.route("/admin/invite-trials-all", methods=["POST"])
+def admin_invite_trials_all():
+    denied = _admin_post_guard()
+    if denied: return denied
+    conn = get_conn()
+    if not conn:
+        return "Base de datos no disponible", 503
+    sent, failed, last_err = [], 0, ""
+    try:
+        with conn.cursor() as c:
+            for trial_code, email, _ in _trial_invite_candidates(c):
+                ok, err = enviar_invitacion_prueba(email)
+                if ok:
+                    c.execute("UPDATE free_trials SET invited_at = NOW() WHERE code = %s", (trial_code,))
+                    conn.commit()
+                    sent.append(email)
+                else:
+                    failed += 1; last_err = err
+                    if failed >= 3:  # si Resend falla varias veces seguidas, se detiene
+                        break
+                time.sleep(0.6)  # Resend permite 2 correos por segundo
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Error al invitar pruebas")
+    finally:
+        conn.close()
+    body = f"<p>Invitaciones enviadas: <b>{len(sent)}</b></p>"
+    if sent:
+        body += "<p style='color:#aaa'>" + "<br>".join(escape(e) for e in sent) + "</p>"
+    if failed:
+        body += f"<p style='color:#f87171'>No se pudieron mandar: {failed}. {escape(last_err)}</p>"
+    return _admin_msg("Invitaciones a pruebas vencidas", body)
+
+
 ACCESS_CARD_JS = r"""<script>
 /* Tarjeta de acceso: imagen tipo "Iniciar sesión" con el correo y el código del cliente, lista para mandar por WhatsApp. */
 (function(){
@@ -991,6 +1129,7 @@ def admin():
     if denied: return denied
     conn = get_conn()
     codes, usages, trials, attempts = [], [], [], []
+    trials_to_invite = 0
     if conn:
         try:
             with conn.cursor() as c:
@@ -1042,11 +1181,14 @@ def admin():
                     })
                 c.execute('SELECT id, code, "user", plan, used_at FROM usages ORDER BY used_at DESC LIMIT 50')
                 usages = c.fetchall()
-                c.execute("SELECT email, code, created_at, expires_at, status FROM free_trials ORDER BY created_at DESC LIMIT 500")
+                c.execute("ALTER TABLE free_trials ADD COLUMN IF NOT EXISTS invited_at TIMESTAMPTZ")
+                c.execute("""SELECT t.email, t.code, t.created_at, t.expires_at, t.status, t.invited_at,
+                                    EXISTS (SELECT 1 FROM codes m WHERE LOWER(TRIM(m.email)) = LOWER(TRIM(t.email)))
+                             FROM free_trials t ORDER BY t.created_at DESC LIMIT 500""")
                 trial_rows = c.fetchall()
                 from datetime import timezone
                 trials = []
-                for trial_email, trial_code, created_at, expires_at, trial_status in trial_rows:
+                for trial_email, trial_code, created_at, expires_at, trial_status, invited_at, is_member in trial_rows:
                     expiry = expires_at if isinstance(expires_at, datetime) else datetime.fromisoformat(str(expires_at))
                     if expiry.tzinfo is None:
                         expiry = expiry.replace(tzinfo=timezone.utc)
@@ -1059,7 +1201,9 @@ def admin():
                                    "created": created_dt.astimezone(mx).strftime("%d/%m/%Y %H:%M"),
                                    "expires": expiry.astimezone(mx).strftime("%d/%m/%Y %H:%M"),
                                    "expires_iso": expiry.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                   "active": is_active})
+                                   "active": is_active, "member": bool(is_member),
+                                   "invited": (invited_at.astimezone(mx).strftime("%d/%m/%Y %H:%M") if isinstance(invited_at, datetime) else "")})
+                trials_to_invite = sum(1 for t in trials if not t["active"] and not t["member"] and not t["invited"])
                 # Intentos rechazados (últimos 30 días), en hora de CDMX, con el correo registrado del código.
                 c.execute("DELETE FROM login_attempts WHERE created_at < NOW() - INTERVAL '30 days'")
                 c.execute("""
@@ -1194,10 +1338,15 @@ def admin():
       {% else %}<tr><td colspan="15">Todavía no hay códigos.</td></tr>{% endfor %}
     </table></div>
     <p class="muted">WhatsApp abre un mensaje preparado; tú eliges al destinatario y lo envías manualmente.</p>
-    <h3>🎁 Pruebas gratuitas de 24 horas</h3>
+    <h3 id="pruebas">🎁 Pruebas gratuitas de 24 horas</h3>
     <p class="muted">Códigos generados automáticamente. Se muestran las últimas 500 solicitudes.</p>
+    <form action="/admin/invite-trials-all" method="post" style="margin:6px 0 12px" onsubmit="return confirm('¿Mandar la invitación por correo a las pruebas vencidas que todavía no la tienen ({{ trials_to_invite }})? Se mandan hasta 40 por vez.')">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="small" {{ 'disabled' if not trials_to_invite }}>✉️ Invitar a todas las vencidas sin invitar ({{ trials_to_invite }})</button>
+      <span class="muted">Les llega un correo invitándolas a activar su membresía y preguntando si algo no les convenció. No se manda a quien ya es miembro.</span>
+    </form>
     <div class="table-wrap"><table>
-      <tr><th>Correo</th><th>Código</th><th>Registrada (CDMX)</th><th>Vence (CDMX)</th><th>⏳ Tiempo restante</th><th>Estado</th><th>Copiar</th><th>Acción</th></tr>
+      <tr><th>Correo</th><th>Código</th><th>Registrada (CDMX)</th><th>Vence (CDMX)</th><th>⏳ Tiempo restante</th><th>Estado</th><th>Copiar</th><th>Invitar</th><th>Acción</th></tr>
       {% for t in trials %}
       <tr><td>{{ t.email }}</td><td><code>{{ t.code }}</code></td><td>{{ t.created }}</td>
           <td>{{ t.expires }}</td>
@@ -1208,12 +1357,20 @@ def admin():
             <button type="button" class="small" data-copy="{{ t.code }}" onclick="csCopy(this)">📋 Código</button>
             <button type="button" class="small" data-copy="{{ t.email }}" onclick="csCopy(this)">📧 Correo</button>
           </div></td>
+          <td>{% if t.member %}<span class="active">✅ Ya es miembro</span>
+              {% elif t.active %}<span class="muted">En prueba</span>
+              {% else %}{% if t.invited %}<span class="muted">📨 Invitada {{ t.invited }}</span><br>{% endif %}
+              <form action="/admin/invite-trial" method="post" style="margin-top:4px" onsubmit="return confirm('{{ '¿Volver a mandar' if t.invited else '¿Mandar' }} la invitación por correo a esta persona?')">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <input type="hidden" name="code" value="{{ t.code }}">
+                <button type="submit" class="small">✉️ {{ 'Reenviar' if t.invited else 'Invitar' }}</button>
+              </form>{% endif %}</td>
           <td><form action="/admin/delete-trial" method="post" onsubmit="return confirm('¿Eliminar esta prueba gratuita? Su código dejará de funcionar y el correo podrá solicitar otra prueba. Esta acción no se puede deshacer.')">
             <input type="hidden" name="csrf" value="{{ csrf }}">
             <input type="hidden" name="code" value="{{ t.code }}">
             <button type="submit" class="danger small">🗑️ Eliminar</button>
           </form></td></tr>
-      {% else %}<tr><td colspan="8">Todavía no hay pruebas gratuitas registradas.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="9">Todavía no hay pruebas gratuitas registradas.</td></tr>{% endfor %}
     </table></div>
     <h3>🚫 Intentos de ingreso rechazados</h3>
     <p class="muted">Aquí ves por qué un cliente no pudo entrar: correo distinto, código mal escrito, vencido, etc. Hora de CDMX · se conservan 30 días.</p>
@@ -1281,7 +1438,7 @@ def admin():
         canva = _canva_status()
     except Exception:
         canva = None
-    return render_template_string(html, codes=codes, usages=usages, trials=trials, attempts=attempts, csrf=session["admin_csrf"], canva=canva)
+    return render_template_string(html, codes=codes, usages=usages, trials=trials, trials_to_invite=trials_to_invite, attempts=attempts, csrf=session["admin_csrf"], canva=canva)
 
 @app.route("/admin/generate", methods=["POST"])
 def admin_generate():
@@ -2433,18 +2590,21 @@ def _init_catalog():
         print("Catalog init:", type(e).__name__)
 _init_catalog()
 
+# La tienda en línea viene incluida desde el paquete Medio ($99): Medio, Anual y Premium VIP.
+STORE_PLANS = ("medio", "anual", VIP_PLAN)
+
 def _cat_member():
     member = _member()
     if not member:
-        return None, (jsonify(error="Inicia sesión con tu código Premium VIP"), 401)
-    if member["plan"] != VIP_PLAN:
-        return None, (jsonify(error="El catálogo es exclusivo de Premium VIP"), 403)
+        return None, (jsonify(error="Inicia sesión con tu correo y tu código para usar tu tienda"), 401)
+    if member["plan"] not in STORE_PLANS:
+        return None, (jsonify(error="Mi Tienda está incluida desde el paquete Medio de $99"), 403)
     return member, None
 
 def _cat_owner_active(owner):
-    """El catálogo se ve mientras el dueño tenga algún código Premium VIP vigente (también al renovar)."""
-    rows = _cloud_db(lambda c: (c.execute("SELECT days,created_at FROM codes WHERE LOWER(email)=%s AND plan=%s",
-                                          (owner, VIP_PLAN)), c.fetchall())[1])
+    """La tienda se ve mientras el dueño tenga algún código vigente de un plan con tienda (también al renovar)."""
+    rows = _cloud_db(lambda c: (c.execute("SELECT days,created_at FROM codes WHERE LOWER(email)=%s AND plan = ANY(%s)",
+                                          (owner, list(STORE_PLANS))), c.fetchall())[1])
     now = datetime.now()
     for days, created in rows or []:
         try:
@@ -2476,7 +2636,10 @@ def _cat_clean(data):
         "name": _cat_s(biz.get("name"), 60), "slogan": _cat_s(biz.get("slogan"), 100),
         "phone": re.sub(r"\D", "", str(biz.get("phone") or ""))[:15],
         "logo": _cat_img(biz.get("logo")), "accent": accent if re.match(r"^#[0-9a-fA-F]{6}$", accent) else "#c9973f",
-        "note": _cat_s(biz.get("note"), 400), "delivery": _cat_s(biz.get("delivery"), 120)},
+        "note": _cat_s(biz.get("note"), 400), "delivery": _cat_s(biz.get("delivery"), 120),
+        # Cómo se paga el anticipo (datos de transferencia, etc.), porcentaje y horas que dura un apartado sin confirmar.
+        "pay": _cat_s(biz.get("pay"), 400), "deposit": _cat_int(biz.get("deposit"), 50, 0, 100),
+        "hold": _cat_int(biz.get("hold"), 2, 1, 48)},
         "products": []}
     seen = set()
     for p in (data.get("products") if isinstance(data.get("products"), list) else [])[:CAT_MAX_PRODUCTS]:
@@ -2494,11 +2657,45 @@ def _cat_clean(data):
             "id": pid, "name": _cat_s(p.get("name"), 80), "price": max(0.0, min(price, 1_000_000.0)),
             "desc": _cat_s(p.get("desc"), 500), "cat": _cat_s(p.get("cat"), 40),
             "sizes": _cat_list(p.get("sizes"), 20, 16), "colors": _cat_list(p.get("colors"), 20, 24),
-            "img": _cat_img(p.get("img")), "on": p.get("on") is not False, "star": bool(p.get("star"))})
+            "img": _cat_img(p.get("img")), "on": p.get("on") is not False, "star": bool(p.get("star")),
+            # listo = ya hecho (entrega inmediata, se aparta); pedido = se manda a hacer.
+            "kind": "listo" if p.get("kind") == "listo" else "pedido",
+            "stock": _cat_int(p.get("stock"), 1, 0, 9999), "days": _cat_int(p.get("days"), 3, 0, 120),
+            "imgs": [i for i in (_cat_img(x) for x in (p.get("imgs") if isinstance(p.get("imgs"), list) else [])[:4]) if i],
+            "video": _cat_video(p.get("video")), "opts": _cat_opts(p.get("opts"))})
     return clean
 
+def _cat_int(value, default, low, high):
+    try:
+        v = int(float(value))
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(v, high))
+
+CAT_VIDEO_RE = re.compile(r'^https://[A-Za-z0-9.-]+/[^\s"\'<>]{1,400}$')
+def _cat_video(value):
+    """Enlace https a un video (mp4/webm o de Bunny). Se muestra en la tienda en bucle y sin sonido."""
+    value = str(value or "").strip()
+    return value if CAT_VIDEO_RE.match(value) else ""
+
+def _cat_opts(values):
+    """Opciones para comparar (ej. Algodón $220 vs Dry-fit $250), cada una con su precio y detalle."""
+    out = []
+    for o in (values if isinstance(values, list) else [])[:6]:
+        if not isinstance(o, dict):
+            continue
+        name = _cat_s(o.get("n"), 40)
+        if not name:
+            continue
+        try:
+            price = round(float(o.get("p") or 0), 2)
+        except (TypeError, ValueError):
+            price = 0.0
+        out.append({"n": name, "p": max(0.0, min(price, 1_000_000.0)), "d": _cat_s(o.get("d"), 160)})
+    return out
+
 def _cat_refs(clean):
-    refs = {clean["biz"]["logo"]} | {p["img"] for p in clean["products"]}
+    refs = {clean["biz"]["logo"]} | {p["img"] for p in clean["products"]} | {i for p in clean["products"] for i in p.get("imgs", [])}
     refs.discard("")
     return refs
 
@@ -2639,7 +2836,11 @@ def cat_public_data(slug):
         _cloud_db(lambda c: c.execute("UPDATE vip_catalogs SET views=views+1 WHERE slug=%s", (slug.lower(),)))
     except Exception:
         pass
-    resp = jsonify(slug=slug.lower(), data=_cat_json.loads(row[1]))
+    try:
+        held = _cloud_db(lambda c: _store_state(c, slug.lower()))
+    except Exception:
+        held = {}
+    resp = jsonify(slug=slug.lower(), data=_cat_json.loads(row[1]), held=held)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -2651,6 +2852,284 @@ def cat_public_order(slug):
             _cloud_db(lambda c: c.execute("UPDATE vip_catalogs SET orders=orders+1 WHERE slug=%s", (slug,)))
         except Exception:
             pass
+    return jsonify(ok=True)
+
+# ===================== Mi Tienda: apartados y pedidos con anticipo =====================
+# Al confirmar en la tienda se crea una solicitud con folio. Los productos "listo" quedan
+# "en proceso de apartado" unas horas (biz.hold) mientras el cliente manda su anticipo.
+# El dueño la confirma en su panel (pasa a "Apartado" y se crea el pedido en su app),
+# la marca entregada (se descuentan las piezas) o la cancela.
+STORE_FOLIO_RE = re.compile(r'^[A-Z0-9]{6}$')
+
+def _init_store():
+    def work(c):
+        c.execute("""CREATE TABLE IF NOT EXISTS store_requests (
+            folio TEXT PRIMARY KEY, slug TEXT NOT NULL, owner TEXT NOT NULL, data TEXT NOT NULL,
+            client TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
+            total NUMERIC(12,2) NOT NULL DEFAULT 0, deposit NUMERIC(12,2) NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'pendiente',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), expires_at TIMESTAMPTZ NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        c.execute("CREATE INDEX IF NOT EXISTS store_requests_owner ON store_requests(owner, created_at DESC)")
+        c.execute("CREATE INDEX IF NOT EXISTS store_requests_slug ON store_requests(slug, status)")
+    try:
+        _cloud_db(work)
+    except Exception as e:
+        print("Store init:", type(e).__name__)
+_init_store()
+
+def _store_held(c, slug):
+    """Piezas comprometidas por producto: apartados confirmados y apartados en proceso que no han vencido."""
+    c.execute("""SELECT data FROM store_requests WHERE slug=%s AND
+                 (status='confirmado' OR (status='pendiente' AND expires_at > NOW()))""", (slug,))
+    held = {}
+    for (data,) in c.fetchall():
+        try:
+            items = _cat_json.loads(data).get("items") or []
+        except Exception:
+            continue
+        for it in items:
+            if it.get("kind") == "listo":
+                held[it.get("id")] = held.get(it.get("id"), 0) + int(it.get("qty") or 0)
+    return held
+
+def _store_state(c, slug):
+    """Por producto listo: piezas libres y si hay apartados (para mostrar 'Apartado')."""
+    c.execute("""SELECT data, status FROM store_requests WHERE slug=%s AND
+                 (status='confirmado' OR (status='pendiente' AND expires_at > NOW()))""", (slug,))
+    out = {}
+    for data, status in c.fetchall():
+        try:
+            items = _cat_json.loads(data).get("items") or []
+        except Exception:
+            continue
+        for it in items:
+            if it.get("kind") != "listo":
+                continue
+            s = out.setdefault(it.get("id"), {"held": 0, "paid": 0})
+            s["held"] += int(it.get("qty") or 0)
+            if status == "confirmado":
+                s["paid"] += int(it.get("qty") or 0)
+    return out
+
+@app.route("/api/catalog/<slug>/state", methods=["GET"])
+def store_public_state(slug):
+    slug = str(slug or "").lower()
+    if not CAT_SLUG_RE.match(slug):
+        return jsonify(held={})
+    try:
+        held = _cloud_db(lambda c: _store_state(c, slug))
+    except Exception:
+        held = {}
+    resp = jsonify(held=held)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+def _store_folio():
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "".join(secrets.choice(alphabet) for _ in range(6))
+
+@app.route("/api/catalog/<slug>/request", methods=["POST"])
+@limiter.limit("6/10 minutes;30/day")
+def store_public_request(slug):
+    slug = str(slug or "").lower()
+    try:
+        row = _cat_public_row(slug)
+    except Exception:
+        return jsonify(error="La tienda no está disponible por ahora, intenta en un momento."), 503
+    if not row:
+        return jsonify(error="Esta tienda no está disponible."), 404
+    owner, data = row[0], _cat_json.loads(row[1])
+    biz = data.get("biz") or {}
+    products = {p["id"]: p for p in data.get("products") or [] if p.get("name")}
+    body = request.get_json(silent=True) or {}
+    client = _cat_s(body.get("name"), 60)
+    phone = re.sub(r"\D", "", str(body.get("phone") or ""))[:15]
+    notes = _cat_s(body.get("notes"), 300)
+    if len(client) < 2:
+        return jsonify(error="Escribe tu nombre."), 400
+    if len(phone) < 10:
+        return jsonify(error="Escribe tu WhatsApp a 10 dígitos."), 400
+    raw = body.get("items") if isinstance(body.get("items"), list) else []
+    items, total = [], 0.0
+    for it in raw[:30]:
+        if not isinstance(it, dict):
+            continue
+        p = products.get(str(it.get("id") or ""))
+        if not p or p.get("on") is False:
+            return jsonify(error="Un producto de tu pedido ya no está disponible. Revisa tu bolsa."), 409
+        qty = _cat_int(it.get("qty"), 1, 1, 999)
+        price, opt = float(p.get("price") or 0), ""
+        if p.get("opts"):
+            chosen = next((o for o in p["opts"] if o["n"] == str(it.get("opt") or "")), None)
+            if not chosen:
+                return jsonify(error=f"Elige una opción para «{p['name']}»."), 400
+            price, opt = float(chosen["p"]), chosen["n"]
+        size = _cat_s(it.get("size"), 16) if p.get("sizes") else ""
+        color = _cat_s(it.get("color"), 24) if p.get("colors") else ""
+        items.append({"id": p["id"], "name": p["name"], "kind": p.get("kind", "pedido"), "qty": qty,
+                      "price": round(price, 2), "opt": opt, "size": size, "color": color,
+                      "days": int(p.get("days") or 0) if p.get("kind") != "listo" else 0})
+        total += price * qty
+    if not items:
+        return jsonify(error="Tu bolsa está vacía."), 400
+    pct = _cat_int(biz.get("deposit"), 50, 0, 100)
+    deposit = round(total * pct / 100.0, 2)
+    hours = _cat_int(biz.get("hold"), 2, 1, 48)
+
+    def work(c):
+        c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("store:" + slug,))
+        c.execute("SELECT COUNT(*) FROM store_requests WHERE slug=%s AND status='pendiente' AND expires_at > NOW()", (slug,))
+        if c.fetchone()[0] >= 60:
+            return "full"
+        held = _store_held(c, slug)
+        need = {}
+        for it in items:
+            if it["kind"] == "listo":
+                need[it["id"]] = need.get(it["id"], 0) + it["qty"]
+        for pid, q in need.items():
+            free = int(products[pid].get("stock") or 0) - held.get(pid, 0)
+            if q > free:
+                return ("gone", products[pid]["name"], max(0, free))
+        for _ in range(5):
+            folio = _store_folio()
+            c.execute("SELECT 1 FROM store_requests WHERE folio=%s", (folio,))
+            if not c.fetchone():
+                break
+        c.execute("""INSERT INTO store_requests (folio,slug,owner,data,client,phone,total,deposit,status,expires_at)
+                     VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'pendiente',NOW() + make_interval(hours => %s))
+                     RETURNING expires_at""",
+                  (folio, slug, owner, _cat_json.dumps({"items": items, "notes": notes, "pct": pct}, ensure_ascii=False),
+                   client, phone, round(total, 2), deposit, hours))
+        exp = c.fetchone()[0]
+        c.execute("UPDATE vip_catalogs SET orders=orders+1 WHERE slug=%s", (slug,))
+        return ("ok", folio, exp)
+    try:
+        res = _cloud_db(work)
+    except Exception:
+        app.logger.exception("Error al crear solicitud de tienda")
+        return jsonify(error="No se pudo registrar tu pedido. Intenta de nuevo."), 503
+    if res == "full":
+        return jsonify(error="La tienda tiene muchos apartados pendientes. Escríbele directo por WhatsApp."), 429
+    if res[0] == "gone":
+        left = res[2]
+        return jsonify(error=f"«{res[1]}» ya se apartó" + (f": quedan {left}." if left else "."), gone=True), 409
+    _, folio, exp = res
+    return jsonify(ok=True, folio=folio, total=round(total, 2), deposit=deposit, pct=pct, hours=hours,
+                   expires=exp.isoformat() if hasattr(exp, "isoformat") else str(exp), items=items)
+
+def _store_row_json(r):
+    folio, data, client, phone, total, deposit, status, created, expires, updated = r
+    try:
+        d = _cat_json.loads(data)
+    except Exception:
+        d = {}
+    now = datetime.now(created.tzinfo) if getattr(created, "tzinfo", None) else datetime.now()
+    state = "vencido" if status == "pendiente" and expires and expires < now else status
+    return {"folio": folio, "items": d.get("items") or [], "notes": d.get("notes") or "", "client": client, "phone": phone,
+            "total": float(total), "deposit": float(deposit), "status": state,
+            "created": created.isoformat() if created else "", "expires": expires.isoformat() if expires else ""}
+
+@app.route("/api/vip/catalog/requests", methods=["GET"])
+def store_owner_requests():
+    member, error = _cat_member()
+    if error:
+        return error
+    owner = member["email"].lower()
+    try:
+        rows = _cloud_db(lambda c: (c.execute("""SELECT folio,data,client,phone,total,deposit,status,created_at,expires_at,updated_at
+                                                 FROM store_requests WHERE owner=%s AND created_at > NOW() - INTERVAL '60 days'
+                                                 ORDER BY created_at DESC LIMIT 150""", (owner,)), c.fetchall())[1])
+    except Exception:
+        return jsonify(error="Base de datos no disponible"), 503
+    return jsonify(requests=[_store_row_json(r) for r in rows])
+
+def _store_member_order(c, owner, folio, req, status, paid):
+    """Copia la solicitud a los pedidos de la app del dueño (id tienda-<folio>) para verla en su celular."""
+    items = req["items"]
+    days = max([int(i.get("days") or 0) for i in items] + [0])
+    label = "; ".join(f"{i['name']}{' · ' + i['opt'] if i.get('opt') else ''}"
+                      f"{' · ' + i['size'] if i.get('size') else ''}{' · ' + i['color'] if i.get('color') else ''}"
+                      + (f" ×{i['qty']}" if len(items) > 1 else "") for i in items)
+    now = datetime.now()
+    order = _ord_clean({"client": req["client"], "phone": req["phone"], "product": ("🛍️ " + label)[:120],
+                        "qty": sum(int(i.get("qty") or 1) for i in items), "total": req["total"], "paid": paid,
+                        "unitPrice": round(req["total"] / max(1, sum(int(i.get('qty') or 1) for i in items)), 2),
+                        "due": (now + timedelta(days=days)).strftime("%Y-%m-%d"), "status": status,
+                        "notes": f"Desde tu tienda · folio {folio}" + (f"\n{req['notes']}" if req.get("notes") else ""),
+                        "folio": "T-" + folio, "created": now.isoformat(), "updated": now.isoformat()})
+    ms = int(time.time() * 1000)
+    c.execute("""INSERT INTO member_orders (owner, id, data, updated_ms, deleted, synced_ms) VALUES (%s,%s,%s,%s,FALSE,%s)
+                 ON CONFLICT (owner, id) DO UPDATE SET data=EXCLUDED.data, updated_ms=EXCLUDED.updated_ms,
+                 deleted=FALSE, synced_ms=EXCLUDED.synced_ms""",
+              (owner, "tienda-" + folio, _cat_json.dumps(order, ensure_ascii=False), ms, ms))
+
+@app.route("/api/vip/catalog/requests/<folio>", methods=["POST"])
+def store_owner_update(folio):
+    member, error = _cat_member()
+    if error:
+        return error
+    owner = member["email"].lower()
+    folio = str(folio or "").upper()
+    action = str((request.get_json(silent=True) or {}).get("action") or "")
+    if not STORE_FOLIO_RE.match(folio) or action not in ("confirm", "deliver", "cancel"):
+        return jsonify(error="Solicitud no válida"), 400
+
+    def work(c):
+        c.execute("""SELECT folio,data,client,phone,total,deposit,status,created_at,expires_at,updated_at,slug
+                     FROM store_requests WHERE folio=%s AND owner=%s FOR UPDATE""", (folio, owner))
+        r = c.fetchone()
+        if not r:
+            return "missing"
+        req, slug = _store_row_json(r[:10]), r[10]
+        st = req["status"]
+        if action == "confirm":
+            if st not in ("pendiente", "vencido"):
+                return "state"
+            if st == "vencido":  # si ya venció, se revisa que siga habiendo piezas libres
+                c.execute("SELECT data FROM vip_catalogs WHERE slug=%s", (slug,))
+                cat = c.fetchone()
+                prods = {p["id"]: p for p in (_cat_json.loads(cat[0]).get("products") or [])} if cat else {}
+                held = _store_held(c, slug)
+                for it in req["items"]:
+                    if it.get("kind") == "listo" and int(prods.get(it["id"], {}).get("stock") or 0) - held.get(it["id"], 0) < int(it["qty"]):
+                        return ("gone", it["name"])
+            c.execute("UPDATE store_requests SET status='confirmado', updated_at=NOW() WHERE folio=%s", (folio,))
+            ready = all(i.get("kind") == "listo" for i in req["items"])
+            _store_member_order(c, owner, folio, req, "Listo" if ready else "Pendiente", req["deposit"])
+        elif action == "deliver":
+            if st not in ("pendiente", "vencido", "confirmado"):
+                return "state"
+            c.execute("SELECT data FROM vip_catalogs WHERE slug=%s FOR UPDATE", (slug,))
+            cat = c.fetchone()
+            if cat:
+                data = _cat_json.loads(cat[0])
+                for p in data.get("products") or []:
+                    for it in req["items"]:
+                        if it.get("kind") == "listo" and it["id"] == p.get("id"):
+                            p["stock"] = max(0, int(p.get("stock") or 0) - int(it["qty"]))
+                c.execute("UPDATE vip_catalogs SET data=%s, updated_at=%s WHERE slug=%s",
+                          (_cat_json.dumps(data, ensure_ascii=False), datetime.now(), slug))
+            c.execute("UPDATE store_requests SET status='entregado', updated_at=NOW() WHERE folio=%s", (folio,))
+            _store_member_order(c, owner, folio, req, "Entregado", req["total"])
+        else:
+            if st in ("entregado", "cancelado"):
+                return "state"
+            c.execute("UPDATE store_requests SET status='cancelado', updated_at=NOW() WHERE folio=%s", (folio,))
+            if st == "confirmado":
+                _store_member_order(c, owner, folio, req, "Cancelado", req["deposit"])
+        return "ok"
+    try:
+        res = _cloud_db(work)
+    except Exception:
+        app.logger.exception("Error al actualizar solicitud de tienda")
+        return jsonify(error="No se pudo guardar. Intenta de nuevo."), 503
+    if res == "missing":
+        return jsonify(error="Esa solicitud ya no existe"), 404
+    if res == "state":
+        return jsonify(error="Esa solicitud ya cambió de estado. Recarga la lista."), 409
+    if isinstance(res, tuple):
+        return jsonify(error=f"«{res[1]}» ya no tiene piezas libres: alguien más lo apartó."), 409
     return jsonify(ok=True)
 
 @app.route("/c/img/<img_id>", methods=["GET"])
@@ -2684,13 +3163,25 @@ def cat_page(slug):
             image = "https://" + request.host + "/c/img/" + biz["logo"]
         accent = biz.get("accent") or accent
     boot = "window.__CAT__=" + _cat_json.dumps({"slug": slug, "base": ""}).replace("</", "<\\/") + ";"
-    page = (CAT_PAGE_HTML.replace("__TITLE__", _cat_html.escape(title)).replace("__DESC__", _cat_html.escape(desc))
+    page = (_store_page().replace("__TITLE__", _cat_html.escape(title)).replace("__DESC__", _cat_html.escape(desc))
             .replace("__IMAGE__", _cat_html.escape(image)).replace("__ACCENT__", _cat_html.escape(accent))
             .replace("__BOOT__", boot))
     resp = _CatResponse(page, mimetype="text/html")
     resp.headers["Cache-Control"] = "no-cache"
     resp.headers["X-Content-Type-Options"] = "nosniff"
     return resp
+
+_STORE_PAGE = None
+def _store_page():
+    """La tienda pública vive en tienda.html (en la raíz del repositorio); si falta, se usa el catálogo anterior."""
+    global _STORE_PAGE
+    if _STORE_PAGE is None:
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tienda.html"), encoding="utf-8") as f:
+                _STORE_PAGE = f.read()
+        except Exception:
+            _STORE_PAGE = CAT_PAGE_HTML
+    return _STORE_PAGE
 
 CAT_PAGE_HTML = r"""<!doctype html>
 <html lang="es">
