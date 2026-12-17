@@ -2725,6 +2725,9 @@ def _init_catalog():
             id TEXT PRIMARY KEY, owner TEXT NOT NULL, mime TEXT NOT NULL, data BYTEA NOT NULL,
             created_at TIMESTAMP DEFAULT NOW())""")
         c.execute("CREATE INDEX IF NOT EXISTS vip_catalog_images_owner ON vip_catalog_images(owner)")
+        c.execute("""CREATE TABLE IF NOT EXISTS vip_catalog_videos (
+            guid TEXT PRIMARY KEY, owner TEXT NOT NULL, created_at TIMESTAMP DEFAULT NOW())""")
+        c.execute("CREATE INDEX IF NOT EXISTS vip_catalog_videos_owner ON vip_catalog_videos(owner)")
     try:
         _cloud_db(work)
     except Exception as e:
@@ -2815,9 +2818,81 @@ def _cat_int(value, default, low, high):
 
 CAT_VIDEO_RE = re.compile(r'^https://[A-Za-z0-9.-]+/[^\s"\'<>]{1,400}$')
 def _cat_video(value):
-    """Enlace https a un video (mp4/webm o de Bunny). Se muestra en la tienda en bucle y sin sonido."""
+    """Enlace https a un video (mp4/webm o de Bunny). Se muestra en la tienda en bucle y sin sonido.
+    Los videos solo son de Premium VIP: en otros planes se quitan al guardar (ver _cat_videos_allowed)."""
     value = str(value or "").strip()
     return value if CAT_VIDEO_RE.match(value) else ""
+
+# ---------- Videos de producto en Bunny Stream (solo Premium VIP) ----------
+# El video viaja directo del navegador a Bunny (subida TUS firmada aquí), así no pasa por Render
+# ni choca con el límite de 20 MB por petición. Variables en Render:
+#   BUNNY_LIBRARY_ID  número de la biblioteca "cruz-sublime-tienda"
+#   BUNNY_STREAM_KEY  clave API de esa biblioteca (Stream → API → API Key)
+#   BUNNY_CDN_HOST    hostname del CDN, ej. vz-1234abcd-567.b-cdn.net
+# En la biblioteca debe estar activado "MP4 Fallback" (pestaña Encoding).
+BUNNY_LIBRARY_ID = re.sub(r"\D", "", os.environ.get("BUNNY_LIBRARY_ID", ""))
+BUNNY_STREAM_KEY = os.environ.get("BUNNY_STREAM_KEY", "").strip()
+BUNNY_CDN_HOST = os.environ.get("BUNNY_CDN_HOST", "").strip().lower().replace("https://", "").strip("/")
+BUNNY_API = "https://video.bunnycdn.com/library/"
+CAT_MAX_VIDEOS = 20              # videos guardados por cliente
+CAT_VIDEO_MAX_SECONDS = 20       # los videos de producto son cortos (ideal ~10 s)
+CAT_GUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+
+def _bunny_ready():
+    return bool(BUNNY_LIBRARY_ID and BUNNY_STREAM_KEY and re.match(r'^[a-z0-9.-]+\.b-cdn\.net$', BUNNY_CDN_HOST))
+
+def _bunny(method, path, **kw):
+    return requests.request(method, BUNNY_API + BUNNY_LIBRARY_ID + path, timeout=15,
+                            headers={"AccessKey": BUNNY_STREAM_KEY, "Accept": "application/json"}, **kw)
+
+def _bunny_guid(url):
+    """GUID del video si el enlace es de nuestro CDN de Bunny; None si es de otro sitio."""
+    m = re.match(r'^https://([^/]+)/([0-9a-f-]{36})/', str(url or ""))
+    if m and BUNNY_CDN_HOST and m.group(1).lower() == BUNNY_CDN_HOST:
+        return m.group(2)
+    return None
+
+def _cat_own_videos(owner):
+    try:
+        return {r[0] for r in _cloud_db(lambda c: (c.execute("SELECT guid FROM vip_catalog_videos WHERE owner=%s",
+                                                              (owner,)), c.fetchall())[1]) or []}
+    except Exception:
+        return set()
+
+def _cat_videos_allowed(clean, plan, own):
+    """Quita los videos si el plan no es Premium VIP, y los de Bunny que no son de este dueño."""
+    for p in clean["products"]:
+        v = p.get("video") or ""
+        if not v:
+            continue
+        guid = _bunny_guid(v)
+        if plan != VIP_PLAN or (guid is not None and guid not in own) or \
+           (guid is None and "b-cdn.net/" in v and BUNNY_CDN_HOST):
+            p["video"] = ""
+    return clean
+
+def _cat_purge_videos(owner, keep, older_than=timedelta(hours=2)):
+    """Borra en Bunny los videos de este dueño que ya no usa ningún producto (con margen para subidas recientes)."""
+    if not _bunny_ready():
+        return
+    cutoff = datetime.now() - older_than
+    try:
+        rows = _cloud_db(lambda c: (c.execute("SELECT guid,created_at FROM vip_catalog_videos WHERE owner=%s",
+                                              (owner,)), c.fetchall())[1]) or []
+    except Exception:
+        return
+    for guid, created in rows:
+        if guid in keep or not isinstance(created, datetime) or created >= cutoff:
+            continue
+        try:
+            r = _bunny("DELETE", "/videos/" + guid)
+            if r.status_code in (200, 204, 404):
+                _cloud_db(lambda c: c.execute("DELETE FROM vip_catalog_videos WHERE guid=%s AND owner=%s", (guid, owner)))
+        except Exception:
+            continue
+
+def _cat_video_refs(clean):
+    return {g for g in (_bunny_guid(p.get("video")) for p in clean["products"]) if g}
 
 def _cat_opts(values):
     """Opciones para comparar (ej. Algodón $220 vs Dry-fit $250), cada una con su precio y detalle."""
@@ -2870,7 +2945,7 @@ def cat_save_mine():
         return jsonify(error="Ese enlace está reservado, elige otro"), 400
     if not isinstance(body.get("data"), dict):
         return jsonify(error="Catálogo inválido"), 400
-    clean = _cat_clean(body["data"])
+    clean = _cat_videos_allowed(_cat_clean(body["data"]), member["plan"], _cat_own_videos(owner))
     payload = _cat_json.dumps(clean, ensure_ascii=False)
     if len(payload.encode("utf-8")) > CAT_MAX_JSON:
         return jsonify(error="El catálogo es demasiado grande"), 413
@@ -2906,7 +2981,116 @@ def cat_save_mine():
         return jsonify(error="No se pudo guardar. Si el enlace es nuevo, prueba con otro."), 409
     if result == "taken":
         return jsonify(error="Ese enlace ya lo usa otro negocio, elige otro"), 409
+    _cat_purge_videos(owner, _cat_video_refs(clean))
     return jsonify(ok=True, slug=slug, path="/c/" + slug, views=result[0], orders=result[1], data=clean)
+
+def _cat_vip_member():
+    member, error = _cat_member()
+    if error:
+        return None, error
+    if member["plan"] != VIP_PLAN:
+        return None, (jsonify(error="Los videos en tu tienda vienen con Premium VIP"), 403)
+    if not _bunny_ready():
+        return None, (jsonify(error="La subida de videos todavía no está activada"), 503)
+    return member, None
+
+@app.route("/api/vip/catalog/video", methods=["POST"])
+@limiter.limit("10/hour;30/day")
+def cat_video_create():
+    """Crea el video en Bunny y devuelve la firma para que el navegador lo suba directo (TUS)."""
+    member, error = _cat_vip_member()
+    if error:
+        return error
+    owner = member["email"].lower()
+    body = request.get_json(silent=True) or {}
+    title = _cat_s(body.get("title"), 80) or "Producto"
+    try:
+        count = _cloud_db(lambda c: (c.execute("SELECT COUNT(*) FROM vip_catalog_videos WHERE owner=%s", (owner,)),
+                                     c.fetchone()[0])[1])
+    except Exception:
+        return jsonify(error="Base de datos no disponible"), 503
+    if count >= CAT_MAX_VIDEOS:
+        _cat_purge_videos(owner, _cat_video_refs({"products": _cat_saved_products(owner)}))
+        try:
+            count = _cloud_db(lambda c: (c.execute("SELECT COUNT(*) FROM vip_catalog_videos WHERE owner=%s", (owner,)),
+                                         c.fetchone()[0])[1])
+        except Exception:
+            return jsonify(error="Base de datos no disponible"), 503
+        if count >= CAT_MAX_VIDEOS:
+            return jsonify(error="Llegaste al límite de %d videos. Quita videos que ya no uses y guarda tu tienda." % CAT_MAX_VIDEOS), 409
+    try:
+        r = _bunny("POST", "/videos", json={"title": title[:80]})
+        guid = str((r.json() or {}).get("guid") or "") if r.ok else ""
+    except Exception:
+        guid = ""
+    if not CAT_GUID_RE.match(guid):
+        return jsonify(error="Bunny no respondió. Intenta de nuevo en un momento."), 502
+    try:
+        _cloud_db(lambda c: c.execute("INSERT INTO vip_catalog_videos (guid,owner) VALUES (%s,%s)", (guid, owner)))
+    except Exception:
+        try:
+            _bunny("DELETE", "/videos/" + guid)
+        except Exception:
+            pass
+        return jsonify(error="Base de datos no disponible"), 503
+    expire = int(time.time()) + 2 * 3600
+    signature = hashlib.sha256((BUNNY_LIBRARY_ID + BUNNY_STREAM_KEY + str(expire) + guid).encode()).hexdigest()
+    return jsonify(guid=guid, library=BUNNY_LIBRARY_ID, expire=expire, signature=signature,
+                   endpoint="https://video.bunnycdn.com/tusupload", max_seconds=CAT_VIDEO_MAX_SECONDS)
+
+def _cat_saved_products(owner):
+    try:
+        row = _cloud_db(lambda c: (c.execute("SELECT data FROM vip_catalogs WHERE owner=%s", (owner,)), c.fetchone())[1])
+        return (_cat_json.loads(row[0]).get("products") or []) if row else []
+    except Exception:
+        return []
+
+@app.route("/api/vip/catalog/video/<guid>", methods=["GET"])
+@limiter.limit("60/minute")
+def cat_video_status(guid):
+    """Estado del video en Bunny. Cuando termina de procesarse devuelve el enlace MP4 para la tienda."""
+    member, error = _cat_vip_member()
+    if error:
+        return error
+    owner = member["email"].lower()
+    if not CAT_GUID_RE.match(guid) or guid not in _cat_own_videos(owner):
+        return jsonify(error="Video no encontrado"), 404
+    try:
+        r = _bunny("GET", "/videos/" + guid)
+        v = r.json() if r.ok else None
+    except Exception:
+        v = None
+    if not isinstance(v, dict):
+        return jsonify(state="processing", progress=0)
+    status = int(v.get("status") or 0)
+    length = int(v.get("length") or 0)
+    if status in (5, 6):
+        return jsonify(state="error", error="Bunny no pudo procesar el video. Prueba con otro archivo (MP4 o MOV).")
+    if length > CAT_VIDEO_MAX_SECONDS:
+        try:
+            _bunny("DELETE", "/videos/" + guid)
+            _cloud_db(lambda c: c.execute("DELETE FROM vip_catalog_videos WHERE guid=%s AND owner=%s", (guid, owner)))
+        except Exception:
+            pass
+        return jsonify(state="error", error="El video dura %d segundos. El máximo es %d: recórtalo y vuelve a subirlo."
+                       % (length, CAT_VIDEO_MAX_SECONDS))
+    if status != 4:
+        return jsonify(state="uploading" if status == 0 else "processing", progress=int(v.get("encodeProgress") or 0))
+    # Resolución MP4 más alta disponible hasta 720p (más ligero para el celular del cliente).
+    res = []
+    try:
+        ri = _bunny("GET", "/videos/%s/resolutions" % guid)
+        data = ((ri.json() or {}).get("data") or {}) if ri.ok else {}
+        res = [str(x.get("resolution") or "") for x in (data.get("mp4Resolutions") or []) if isinstance(x, dict)]
+    except Exception:
+        res = []
+    if not res:
+        res = [x.strip() for x in str(v.get("availableResolutions") or "").split(",")]
+    pick = next((q for q in ("720p", "360p", "240p") if q in res), None)
+    if not pick:
+        return jsonify(state="processing", progress=99)
+    base = "https://%s/%s/" % (BUNNY_CDN_HOST, guid)
+    return jsonify(state="ready", url=base + "play_%s.mp4" % pick, poster=base + "thumbnail.jpg", seconds=length)
 
 @app.route("/api/vip/catalog/image", methods=["POST"])
 @limiter.limit("30/minute;300/day")

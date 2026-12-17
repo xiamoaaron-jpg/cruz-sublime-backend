@@ -4249,6 +4249,12 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
 #csCatVip .ct-row2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
 #csCatVip .ct-row2>div{display:grid;gap:7px}
 #csCatVip .ct-note{margin:0;font-size:12px;color:var(--mu);line-height:1.45}
+#csCatVip .ct-vid{display:grid;gap:8px;padding:12px;border-radius:12px;border:1px solid rgba(201,151,63,.35);background:rgba(201,151,63,.06)}
+#csCatVip .ct-vid>b{font-size:13px}#csCatVip .ct-vid>b small{font-weight:500;color:var(--mu)}
+#csCatVip .ct-vid video{width:120px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#000}
+#csCatVip .ct-vid [data-vst]:empty{display:none}#csCatVip .ct-vid [data-vst]{font-size:12.5px;font-weight:700;color:#c9973f}
+#csCatVip .ct-vid label.ct-mini{cursor:pointer}
+#csCatVip .ct-vid.lock span{font-size:12.5px;color:var(--mu);line-height:1.45}
 #csCatVip .ct-center{text-align:center;max-width:340px}
 #csCatVip .ct-logo{display:flex;gap:10px;align-items:center}
 #csCatVip .ct-thumb{position:relative;flex:none;width:58px;height:58px;border-radius:50%;border:1.5px dashed rgba(214,174,98,.55);background:#0b0907;display:grid;place-items:center;overflow:hidden;cursor:pointer;color:var(--g2);font-size:22px}
@@ -12941,6 +12947,49 @@ function renderLogo(){const u=thumbUrl(local.logo||D.biz.logo),t=$('ctLogoThumb'
 function renderColors(){const a=D.biz.accent||COLORS[0];$('ctColors').innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" class="${c.toLowerCase()===a.toLowerCase()?'on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')+`<input type="color" value="${esc(a)}" aria-label="Otro color" title="Otro color">`;}
 const optsTxt=o=>(o||[]).map(x=>[x.n,x.p,x.d].filter((v,i)=>i<2||v).join(' | ')).join('\n');
 const parseOpts=t=>String(t||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]).slice(0,6).map(a=>({n:a[0].slice(0,40),p:Math.max(0,parseFloat(String(a[1]||'').replace(/[^0-9.]/g,''))||0),d:(a[2]||'').slice(0,160)}));
+/* ---------- videos (solo Premium VIP, directo a Bunny) ---------- */
+const isPremium=()=>localStorage.getItem('cruz_sublime_plan')==='premium_vip';
+const vst={};  /* id de producto -> texto de estado mientras sube o se procesa */
+const VMAX=20;
+function vidBox(p){
+ if(!isPremium())return `<div class="ct-vid lock"><b>🎬 Video del producto</b><span>Los videos en tu tienda vienen con <b>Premium VIP</b>. Con tu plan, tu tienda muestra fotos.</span></div>`;
+ const st=vst[p.id],k='v:'+p.id;
+ return `<div class="ct-vid"><b>🎬 Video del producto <small>(opcional, hasta ${VMAX} segundos)</small></b>
+  ${p.video&&!busy.has(k)?`<video src="${esc(p.video)}" muted loop playsinline autoplay preload="metadata"></video>`:''}
+  <span data-vst>${esc(st||'')}</span>
+  <div class="ct-presets">${busy.has(k)?'':`<label class="ct-mini">${p.video?'🔄 Cambiar video':'⬆️ Subir video'}<input type="file" accept="video/*" data-k="vfile" hidden></label>`}${p.video&&!busy.has(k)?'<button type="button" class="ct-mini del" data-a="vdel">Quitar video</button>':''}</div>
+  <p class="ct-note">Graba la pieza girando o en uso, de unos 10 segundos. Se ve en tu tienda en bucle y sin sonido.</p></div>`;}
+function setVst(pid,t){vst[pid]=t;const el=document.querySelector(`#ctList .ct-p[data-id="${CSS.escape(pid)}"] [data-vst]`);if(el)el.textContent=t||'';}
+function vidSeconds(file){return new Promise(ok=>{const u=URL.createObjectURL(file),v=document.createElement('video');let done=false;const end=s=>{if(done)return;done=true;URL.revokeObjectURL(u);ok(s);};
+ v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>end(isFinite(v.duration)?v.duration:0);v.onerror=()=>end(0);setTimeout(()=>end(0),8000);v.src=u;});}
+const b64=t=>btoa(unescape(encodeURIComponent(String(t))));
+function tusUpload(j,file,title,onp){return new Promise((ok,ko)=>{
+ const auth={AuthorizationSignature:j.signature,AuthorizationExpire:String(j.expire),VideoId:j.guid,LibraryId:String(j.library),'Tus-Resumable':'1.0.0'};
+ fetch(j.endpoint,{method:'POST',headers:Object.assign({'Upload-Length':String(file.size),'Upload-Metadata':'filetype '+b64(file.type||'video/mp4')+',title '+b64(title)},auth)})
+ .then(r=>{const loc=r.headers.get('Location');if(!r.ok||!loc)throw new Error('Bunny no aceptó la subida ('+r.status+').');
+  const x=new XMLHttpRequest();x.open('PATCH',new URL(loc,j.endpoint).href);Object.keys(auth).forEach(h=>x.setRequestHeader(h,auth[h]));
+  x.setRequestHeader('Upload-Offset','0');x.setRequestHeader('Content-Type','application/offset+octet-stream');
+  x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total);};
+  x.onload=()=>x.status>=200&&x.status<300?ok():ko(new Error('La subida se cortó ('+x.status+'). Intenta de nuevo.'));
+  x.onerror=()=>ko(new Error('Se perdió la conexión mientras subía el video.'));x.send(file);})
+ .catch(ko);});}
+async function uploadVideo(pid,file){const p=D.products.find(x=>x.id===pid);if(!p)return;const k='v:'+pid;
+ if(!/^video\//.test(file.type||'')&&!/\.(mp4|mov|m4v|webm)$/i.test(file.name||''))return msg('Elige un archivo de video (MP4 o MOV).','bad');
+ if(file.size>150*1024*1024)return msg('El video pesa demasiado (máximo 150 MB). Grábalo más corto.','bad');
+ const secs=await vidSeconds(file);if(secs>VMAX+0.5)return msg('Ese video dura '+Math.round(secs)+' segundos. El máximo es '+VMAX+': recórtalo en tu celular y vuelve a subirlo.','bad');
+ busy.add(k);vst[pid]='Preparando…';renderList();msg('');
+ try{const j=await call('/api/vip/catalog/video',{method:'POST',body:JSON.stringify({title:p.name||'Producto'})});
+  await tusUpload(j,file,p.name||'Producto',f=>setVst(pid,'Subiendo… '+Math.round(f*100)+'%'));
+  setVst(pid,'Procesando el video en Bunny…');
+  const t0=Date.now();
+  while(Date.now()-t0<12*60*1000){await new Promise(r=>setTimeout(r,4000));
+   let s;try{s=await call('/api/vip/catalog/video/'+j.guid,{method:'GET'});}catch(e){continue;}
+   if(s.state==='ready'){p.video=s.url;delete vst[pid];busy.delete(k);msg('✓ Video listo. Toca «Guardar cambios y publicar» para que salga en tu tienda.','ok');touch();renderList();return;}
+   if(s.state==='error')throw new Error(s.error);
+   setVst(pid,'Procesando el video en Bunny… '+(s.progress?s.progress+'%':''));}
+  throw new Error('El video sigue procesándose. Espera unos minutos y vuelve a subirlo.');}
+ catch(e){delete vst[pid];msg((e.auth?'':'El video no se subió: ')+e.message,'bad');}
+ finally{busy.delete(k);renderList();}}
 function renderList(){const L=$('ctList');$('ctCount').textContent=`${D.products.length} de ${MAXP}`;
  $('ctCats').innerHTML=[...new Set(D.products.map(p=>p.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
  if(!D.products.length){L.innerHTML='<div class="ct-empty">Aún no tienes productos. Usa «Agregar rápido» para empezar en segundos.</div>';return;}
@@ -12954,7 +13003,7 @@ function renderList(){const L=$('ctList');$('ctCount').textContent=`${D.products
     :`<label>Días para hacerlo<input data-k="days" type="number" min="0" max="120" step="1" inputmode="numeric" value="${p.days==null?3:+p.days}"></label>`}
    <label>Opciones para comparar (una por línea: Nombre | precio | detalle)<textarea data-k="opts" rows="3" maxlength="900" placeholder="Poliéster sublimada | 180 | Colores vivos, ideal para fotos
 Algodón con DTF | 240 | Más fresca, ideal para logos">${esc(optsTxt(p.opts))}</textarea></label>
-   <label>Video del producto (enlace https a un .mp4, opcional)<input data-k="video" maxlength="400" inputmode="url" value="${esc(p.video||'')}" placeholder="https://…/playera-girando.mp4"></label>
+   ${vidBox(p)}
    <div class="ct-f2"><label>Categoría<input data-k="cat" list="ctCats" maxlength="40" value="${esc(p.cat||'')}" placeholder="Ej. Playeras"></label><label>Colores (separados por coma)<input data-k="colors" maxlength="200" value="${esc((p.colors||[]).join(', '))}" placeholder="Blanco, Negro"></label></div>
    <label>Tallas (separadas por coma)<input data-k="sizes" maxlength="200" value="${esc((p.sizes||[]).join(', '))}" placeholder="S, M, L, XL"></label>
    <div class="ct-presets"><button type="button" class="ct-mini" data-sz="XS, S, M, L, XL, 2XL, 3XL">Playera adulto</button><button type="button" class="ct-mini" data-sz="2, 4, 6, 8, 10, 12, 14, 16">Niño</button><button type="button" class="ct-mini" data-sz="Chica, Mediana, Grande">Ch / M / G</button><button type="button" class="ct-mini" data-sz="">Sin tallas</button></div>
@@ -12985,13 +13034,14 @@ const L=$('ctList');
 L.addEventListener('input',e=>{const row=e.target.closest('.ct-p'),k=e.target.dataset.k;if(!row||!k||k==='photo')return;const p=D.products.find(x=>x.id===row.dataset.id);if(!p)return;
  if(k==='price')p.price=e.target.value===''?'':Math.max(0,parseFloat(e.target.value)||0);else if(k==='stock'||k==='days')p[k]=Math.max(0,parseInt(e.target.value,10)||0);else if(k==='opts')p.opts=parseOpts(e.target.value);else if(k==='video')p.video=e.target.value.trim();else if(k==='sizes'||k==='colors')p[k]=e.target.value.split(',').map(s=>s.trim()).filter(Boolean);else if(k==='on'){p.on=e.target.checked;row.classList.toggle('off',!p.on);}else p[k]=e.target.value;
  if(k==='cat')$('ctCats').innerHTML=[...new Set(D.products.map(x=>x.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');touch();});
-L.addEventListener('change',e=>{if(e.target.dataset.k==='photo'){const row=e.target.closest('.ct-p'),f=e.target.files&&e.target.files[0];e.target.value='';if(row&&f)upload(row.dataset.id,f,'photo');}else if(e.target.dataset.k==='on'){}});
+L.addEventListener('change',e=>{if(e.target.dataset.k==='vfile'){const row=e.target.closest('.ct-p'),f=e.target.files&&e.target.files[0];e.target.value='';if(row&&f)uploadVideo(row.dataset.id,f);return;}if(e.target.dataset.k==='photo'){const row=e.target.closest('.ct-p'),f=e.target.files&&e.target.files[0];e.target.value='';if(row&&f)upload(row.dataset.id,f,'photo');}else if(e.target.dataset.k==='on'){}});
 L.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const row=b.closest('.ct-p');if(!row)return;const i=D.products.findIndex(x=>x.id===row.dataset.id);if(i<0)return;const p=D.products[i];
  if(b.dataset.sz!==undefined){p.sizes=b.dataset.sz?b.dataset.sz.split(',').map(s=>s.trim()):[];row.querySelector('input[data-k="sizes"]').value=p.sizes.join(', ');touch();return;}
  if(b.dataset.kind){p.kind=b.dataset.kind;renderList();touch();return;}
  const a=b.dataset.a;if(!a)return;
  if(a==='open'){openId=openId===p.id?null:p.id;renderList();return;}
  if(a==='star'){p.star=!p.star;b.classList.toggle('on',p.star);touch();return;}
+ if(a==='vdel'){p.video='';renderList();touch();msg('Video quitado. Guarda tus cambios para que se quite de tu tienda.');return;}
  if(a==='up'&&i>0){D.products.splice(i-1,0,D.products.splice(i,1)[0]);}
  else if(a==='down'&&i<D.products.length-1){D.products.splice(i+1,0,D.products.splice(i,1)[0]);}
  else if(a==='dup'){if(D.products.length>=MAXP){msg('Llegaste al máximo de productos.','bad');return;}const c=JSON.parse(JSON.stringify(p));c.id=uid();c.name=(c.name||'')+' (copia)';D.products.splice(i+1,0,c);openId=c.id;}
@@ -13004,7 +13054,7 @@ $('ctPublish').addEventListener('click',async()=>{
  if(!named.length)return msg('Agrega al menos un producto con nombre.','bad');
  slug=slugify($('ctSlug').value||b.name);$('ctSlug').value=slug;
  if(slug.length<3)return msg('Elige un enlace de al menos 3 letras.','bad');
- if(busy.size)return msg('Espera a que terminen de subir las fotos.','bad');
+ if(busy.size)return msg([...busy].some(k=>String(k).startsWith('v:'))?'Espera a que termine de subir y procesarse el video.':'Espera a que terminen de subir las fotos.','bad');
  const btn=$('ctPublish');btn.disabled=true;msg('Publicando…');
  try{const send={biz:D.biz,products:D.products.map(p=>Object.assign({},p,{price:Number(p.price)||0}))};
   const j=await call('/api/vip/catalog',{method:'POST',body:JSON.stringify({slug,data:send})});
