@@ -10,9 +10,9 @@
 <meta property="og:title" content="__TITLE__">
 <meta property="og:description" content="__DESC__">
 <meta property="og:image" content="__IMAGE__">
-<meta name="theme-color" content="#0a0a0c">
+<meta name="theme-color" content="#f7f2ec">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 /* Mi Tienda · Cruz Sublime — tienda en un enlace (la usan la página pública /c/<enlace> y la vista previa del panel) */
 :root{--ac:#d6ae62;--act:#1b1407;--bg:#09090b;--c1:#131216;--c2:#1b1a1f;--ln:#ffffff14;--ln2:#ffffff24;--tx:#f5f1e8;--mu:#a8a198;--mu2:#77716a;--ok:#3ddc97;--warn:#ffb547;--bad:#ff7a7a;
@@ -149,6 +149,38 @@ img,video{display:block;max-width:100%}
 .howpay{text-align:left;margin:16px auto 0;max-width:420px;border-radius:18px;padding:14px 16px;background:var(--c1);border:1px solid var(--ln);font-size:14px;line-height:1.55;white-space:pre-line;color:var(--tx)}
 .howpay .lbl{margin-bottom:4px}
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--sb));transform:translateX(-50%);z-index:60;background:#fff;color:#0b0b0d;padding:11px 18px;border-radius:99px;font-size:14px;font-weight:700;box-shadow:0 14px 40px #000a;animation:fd .2s;white-space:nowrap}
+
+/* ===== Tema boutique (crema, morado y hojas) ===== */
+:root{--ac:#8e2a8c;--act:#fff;--bg:#f7f2ec;--c1:#ffffff;--c2:#efe6dc;--ln:#2b242014;--ln2:#2b242026;--tx:#2b2420;--mu:#66594f;--mu2:#74675d;--ok:#1f8a55;--warn:#a85a0c;--bad:#c23a4e;
+ --serif:"Fraunces","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+html,body{font-family:"Manrope",-apple-system,system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+body{background:var(--bg)}
+body::before,body::after{content:"";position:fixed;z-index:0;pointer-events:none;width:170px;height:190px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 190'><path d='M160 6C120 40 96 90 88 186' fill='none' stroke='%236f8f6a' stroke-width='2'/><path d='M140 24c-26-6-46 4-56 22 22 6 42-2 56-22z' fill='%238fae86'/><path d='M124 52c-28 0-44 14-48 34 22 2 40-10 48-34z' fill='%236f8f6a'/><path d='M108 84c-24 6-36 24-34 44 20-4 34-20 34-44z' fill='%23a3bf98'/><path d='M140 30c22 10 26 32 18 50-18-12-24-30-18-50z' fill='%236f8f6a'/><path d='M118 62c20 14 22 36 12 52-16-14-20-34-12-52z' fill='%238fae86'/></svg>") no-repeat center/contain;opacity:.5}
+body::before{top:-16px;right:-30px}
+body::after{bottom:60px;left:-40px;transform:rotate(160deg);opacity:.4}
+#app{position:relative;z-index:1}
+.hero::before{opacity:.18}
+.logo{box-shadow:0 0 0 4px #fff,0 14px 34px #2b24201f}
+.pill{background:#ffffffcc;border-color:transparent;box-shadow:0 2px 10px #2b24200d}
+.note{border-color:transparent;box-shadow:0 2px 12px #2b24200d}
+.seg{background:#ece3d8;border-color:transparent}
+.seg button.on{background:#fff;color:var(--ac);box-shadow:0 2px 10px #2b24201a}
+.srch,.q,.cats button{background:#fff;border-color:transparent;box-shadow:0 2px 10px #2b24200d}
+.srch svg{stroke:var(--tx)}
+.cats button.on{background:var(--tx);color:#fff}
+.card{border-color:transparent;box-shadow:0 6px 20px #2b242012}
+.ph::after{background:linear-gradient(transparent,#0000001f)}
+.bag button{background:#2b2420f2;color:#fff;box-shadow:0 18px 40px #2b242040}
+.bag .t small{color:#d8ccc0}.bag .go{background:var(--ac);color:var(--act)}
+.ov{background:#2b242066}
+.sheet{background:var(--bg);border-color:transparent}
+.tag{background:#fff;border-color:transparent;box-shadow:0 1px 6px #2b24200d}
+.cmp button{border-color:#2b24201f}
+.opts button.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+.cta.sec2{background:#fff;color:var(--tx);border-color:transparent;box-shadow:0 2px 10px #2b24200d}
+.toast{background:var(--tx);color:#fff}
+.tags{align-items:center}.tag.ok,.tag.w{padding:6px 10px;text-align:left}
+.vrf{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font-size:12px;font-weight:700;color:var(--ac);background:#fff;padding:5px 11px;border-radius:99px;box-shadow:0 2px 10px #2b24200d}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -160,7 +192,7 @@ img,video{display:block;max-width:100%}
 "use strict";
 var C=window.__CAT__||{},base=C.base||"",slug=C.slug||"",app=document.getElementById("app");
 var D=null,HELD={},bag=[],mode="",cat="Todos",q="",searching=false;
-var IS_PREVIEW=!!C.preview;
+var IS_PREVIEW=!!C.preview,PREM=!!C.premium;
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function money(v){v=Math.round((+v||0)*100)/100;try{return v.toLocaleString("es-MX",{style:"currency",currency:"MXN",minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});}catch(e){return "$"+v;}}
 function img(v){if(!v)return"";v=String(v);if(/^data:image\//.test(v))return v;if(/^[0-9a-f]{32}$/.test(v))return base+"/c/img/"+v;if(C.demo&&/^[\w\/.-]+\.(webp|jpe?g|png)$/i.test(v))return v;return"";}
@@ -194,7 +226,7 @@ function card(p,i){var m=media(p),first=m[0],s=state(p),lock=s==="off"?"AGOTADO"
   badges(p)+(p.video?'<span class="vid">▶</span>':'')+(lock?'<div class="lock"><b>'+lock+'</b></div>':'')+'</div>'+
   '<div class="ci"><b>'+esc(p.name)+'</b><span>'+(p.opts&&p.opts.length>1?'<small>desde </small>':'')+money(minPrice(p))+'</span>'+(p.cat?'<em>'+esc(p.cat)+'</em>':'')+'</div></button>';}
 function render(){var b=biz(),ps=prods();
- var ac=/^#[0-9a-fA-F]{6}$/.test(b.accent||"")?b.accent:"#d6ae62";document.documentElement.style.setProperty("--ac",ac);document.documentElement.style.setProperty("--act",lum(ac)>.6?"#141008":"#fff");
+ var ac=/^#[0-9a-fA-F]{6}$/.test(b.accent||"")?b.accent:"#8e2a8c";if(/^#(c9973f|d6ae62)$/i.test(ac))ac="#8e2a8c";document.documentElement.style.setProperty("--ac",ac);document.documentElement.style.setProperty("--act",lum(ac)>.6?"#141008":"#fff");
  if(!IS_PREVIEW&&b.name)document.title=b.name+" · Tienda";
  var nL=ps.filter(isListo).length,nP=ps.length-nL;
  if(!mode||(mode==="listo"&&!nL)||(mode==="pedido"&&!nP))mode=nL?"listo":"pedido";
@@ -204,7 +236,7 @@ function render(){var b=biz(),ps=prods();
  var rank={libre:0,ultimas:0,pedido:0,proceso:1,apartado:2,off:3};list.sort(function(a,c){return rank[state(a)]-rank[state(c)]||(c.star?1:0)-(a.star?1:0);});
  var feat=!q&&cat==="Todos"?inMode.filter(function(p){return p.star&&state(p)!=="off";}):[];
  var lg=img(b.logo),pc=pct();
- app.innerHTML='<header class="hero"><div class="logo">'+(lg?'<img src="'+esc(lg)+'" alt="">':initial(b.name))+'</div><span class="eyb">✦ Tienda oficial ✦</span><h1>'+esc(b.name||"Mi tienda")+'</h1>'+(b.slogan?'<p>'+esc(b.slogan)+'</p>':'')+
+ app.innerHTML='<header class="hero"><div class="logo">'+(lg?'<img src="'+esc(lg)+'" alt="">':initial(b.name))+'</div><span class="eyb">✦ Tienda oficial ✦</span><h1>'+esc(b.name||"Mi tienda")+'</h1>'+(b.slogan?'<p>'+esc(b.slogan)+'</p>':'')+(PREM?'<span class="vrf">✓ Tienda verificada</span>':'')+
   '<div class="pills"><span class="pill">💬 Atención por WhatsApp</span>'+(pc?'<span class="pill">🔒 Aparta con el '+pc+'%</span>':'')+(b.delivery?'<span class="pill">🚚 '+esc(b.delivery)+'</span>':'')+'</div></header>'+
   '<div class="wrap">'+(b.note?'<div class="note">'+esc(b.note)+'</div>':'')+
   '<div class="bar0">'+(showSeg?'<div class="seg"><button type="button" data-mode="listo" class="'+(mode==="listo"?"on":"")+'">✨ Listo para llevar<small>'+nL+' producto'+(nL>1?"s":"")+' · entrega inmediata</small></button><button type="button" data-mode="pedido" class="'+(mode==="pedido"?"on":"")+'">🎨 Hazlo a tu gusto<small>'+nP+' producto'+(nP>1?"s":"")+' · sobre pedido</small></button></div>':'')+
@@ -213,7 +245,7 @@ function render(){var b=biz(),ps=prods();
   (feat.length>1?'<div class="sec"><h2>Destacados</h2><small>desliza →</small></div><div class="feat">'+feat.map(card).join("")+'</div>':'')+
   '<div class="sec"><h2>'+(showSeg?(mode==="listo"?"Listo para llevar":"Hazlo a tu gusto"):(nL?"Listo para llevar":"Nuestros productos"))+'</h2><small>'+list.length+' producto'+(list.length===1?"":"s")+'</small></div>'+
   '<div class="grid">'+(list.length?list.map(card).join(""):'<div class="empty">'+(ps.length?'No hay productos con esa búsqueda.':'Muy pronto verás aquí nuestros productos.')+'</div>')+'</div>'+
-  '<p class="foot">Tienda creada con <a href="https://cruzsublim.com" target="_blank" rel="noopener">Cruz Sublime</a></p></div>'+bagBar();
+  (PREM?'':'<p class="foot">Tienda creada con <a href="https://cruzsublim.com" target="_blank" rel="noopener">Cruz Sublime</a></p>')+'</div>'+bagBar();
  var s=document.getElementById("czQ");if(s){s.focus();try{s.setSelectionRange(s.value.length,s.value.length);}catch(e){}s.addEventListener("input",function(){q=s.value.trim().toLowerCase();var g=app.querySelector(".grid");render();});}
  playVisible();}
 function playVisible(){if(!("IntersectionObserver" in window))return;var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;try{if(e.isIntersecting)v.play().catch(function(){});else v.pause();}catch(x){}});},{threshold:.3});app.querySelectorAll("video").forEach(function(v){io.observe(v);});}
@@ -305,11 +337,11 @@ app.addEventListener("click",function(e){
  if(e.target.closest("#czBag"))openBag();});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
 function start(d,held){D=d||{biz:{},products:[]};D.products=D.products||[];HELD=held||{};load();bag=bag.filter(function(i){return prod(i.id);});render();}
-function refresh(){if(IS_PREVIEW||!slug)return;fetch(base+"/api/catalog/"+encodeURIComponent(slug)).then(function(r){return r.json();}).then(function(j){if(j&&j.data){D=j.data;D.products=D.products||[];HELD=j.held||{};render();}}).catch(function(){});}
+function refresh(){if(IS_PREVIEW||!slug)return;fetch(base+"/api/catalog/"+encodeURIComponent(slug)).then(function(r){return r.json();}).then(function(j){if(j&&j.data){PREM=!!j.premium;D=j.data;D.products=D.products||[];HELD=j.held||{};render();}}).catch(function(){});}
 window.addEventListener("message",function(e){if(IS_PREVIEW&&e.data&&e.data.type==="cz-data"){D=e.data.data;D.products=D.products||[];render();}});
 if(C.data)start(C.data,C.held);
 else if(slug){var slow=setTimeout(function(){var l=app.querySelector(".ld div");if(l)l.lastChild.textContent="Abriendo la tienda… un momento ✨";},4000);
- fetch(base+"/api/catalog/"+encodeURIComponent(slug)).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){clearTimeout(slow);start(j.data,j.held);})
+ fetch(base+"/api/catalog/"+encodeURIComponent(slug)).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){clearTimeout(slow);PREM=!!j.premium;start(j.data,j.held);})
  .catch(function(){clearTimeout(slow);app.innerHTML='<div class="na"><div><b>Esta tienda no está disponible</b>Pídele al negocio su enlace actualizado.</div></div>';});
  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")refresh();});}
 else app.innerHTML='<div class="na"><div><b>Tienda no encontrada</b></div></div>';

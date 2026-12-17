@@ -2779,7 +2779,7 @@ def _cat_clean(data):
     clean = {"biz": {
         "name": _cat_s(biz.get("name"), 60), "slogan": _cat_s(biz.get("slogan"), 100),
         "phone": re.sub(r"\D", "", str(biz.get("phone") or ""))[:15],
-        "logo": _cat_img(biz.get("logo")), "accent": accent if re.match(r"^#[0-9a-fA-F]{6}$", accent) else "#c9973f",
+        "logo": _cat_img(biz.get("logo")), "accent": accent if re.match(r"^#[0-9a-fA-F]{6}$", accent) else "#8e2a8c",
         "note": _cat_s(biz.get("note"), 400), "delivery": _cat_s(biz.get("delivery"), 120),
         # Cómo se paga el anticipo (datos de transferencia, etc.), porcentaje y horas que dura un apartado sin confirmar.
         "pay": _cat_s(biz.get("pay"), 400), "deposit": _cat_int(biz.get("deposit"), 50, 0, 100),
@@ -3142,6 +3142,22 @@ def cat_upload_image():
         return jsonify(error="Llegaste al límite de fotos. Guarda tu catálogo para liberar las que ya no usas."), 409
     return jsonify(id=img_id)
 
+def _cat_owner_premium(owner):
+    """¿El dueño tiene un código Premium VIP vigente? (Medio y Anual llevan la tienda de $99)."""
+    try:
+        rows = _cloud_db(lambda c: (c.execute("SELECT days,created_at FROM codes WHERE LOWER(email)=%s AND plan=%s",
+                                              (owner, VIP_PLAN)), c.fetchall())[1])
+    except Exception:
+        return False
+    now = datetime.now()
+    for days, created in rows or []:
+        try:
+            if now < datetime.strptime(str(created), "%Y-%m-%d %H:%M:%S") + timedelta(days=int(days)):
+                return True
+        except Exception:
+            continue
+    return False
+
 def _cat_public_row(slug):
     slug = str(slug or "").lower()
     if not CAT_SLUG_RE.match(slug):
@@ -3167,7 +3183,7 @@ def cat_public_data(slug):
         held = _cloud_db(lambda c: _store_state(c, slug.lower()))
     except Exception:
         held = {}
-    resp = jsonify(slug=slug.lower(), data=_cat_json.loads(row[1]), held=held)
+    resp = jsonify(slug=slug.lower(), data=_cat_json.loads(row[1]), held=held, premium=_cat_owner_premium(row[0]))
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -3479,7 +3495,7 @@ def cat_image(img_id):
 @app.route("/c/<slug>", methods=["GET"])
 def cat_page(slug):
     slug = str(slug or "").lower()
-    title, desc, image, accent = "Catálogo", "Haz tu pedido por WhatsApp.", "", "#c9973f"
+    title, desc, image, accent = "Catálogo", "Haz tu pedido por WhatsApp.", "", "#8e2a8c"
     try:
         row = _cat_public_row(slug)
     except Exception:
