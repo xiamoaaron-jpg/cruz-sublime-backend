@@ -1,10 +1,7 @@
 from flask import Flask, request, jsonify, render_template_string, session, redirect, url_for
-from flask_cors import CORS
-import stripe
+
 import os
 from datetime import datetime, timedelta
-import random
-import string
 import requests
 from PIL import Image
 import io
@@ -24,14 +21,15 @@ from html import escape
 
 def _ip():
     """IP real del visitante detrás del proxy de Render."""
-    for header in ("True-Client-IP", "CF-Connecting-IP"):
+    for header in ("CF-Connecting-IP", "True-Client-IP"):
         value = request.headers.get(header, "").strip()
-        if value:
+        if value and len(value) <= 45:
             return value
-    fwd = request.headers.get("X-Forwarded-For", "")
-    return fwd.split(",")[0].strip() if fwd else get_remote_address()
+    # X-Forwarded-For lo puede escribir el visitante (Render solo le agrega al final): no se usa para límites.
+    return get_remote_address()
 
-limiter = Limiter(_ip, app=app, default_limits=[], storage_uri="memory://")
+# Límite general para cualquier ruta sin uno propio; las rutas sensibles tienen límites más estrictos.
+limiter = Limiter(_ip, app=app, default_limits=["300 per minute", "6000 per hour"], storage_uri="memory://")
 
 def normalizar_correo(email):
     """Evita pruebas repetidas con alias: quita +etiqueta y, en Gmail, los puntos."""
@@ -64,46 +62,104 @@ def limpiar_nombre(valor):
 # Sin O, 0, I, 1 ni L para que el cliente no confunda caracteres al escribir.
 ALFABETO_CODIGOS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
-CORS(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=False)
+# Solo tu página puede llamar a la API desde el navegador. Para agregar otro dominio usa la
+# variable ALLOWED_ORIGINS en Render (separados por coma).
+ALLOWED_ORIGINS = {o.strip().rstrip("/") for o in (os.environ.get("ALLOWED_ORIGINS") or
+                   "https://cruzsublim.com,https://www.cruzsublim.com,https://xiamoaaron-jpg.github.io,"
+                   "https://cruz-sublime-api.onrender.com").split(",") if o.strip()}
+
+def _cors(response):
+    origin = request.headers.get("Origin", "").rstrip("/")
+    if origin in ALLOWED_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+        response.headers["Access-Control-Max-Age"] = "86400"
+        response.headers.add("Vary", "Origin")
+    return response
+
+# Cabeceras de seguridad para todo lo que sirve el servidor.
+_CSP_ADMIN = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+              "img-src 'self' data: blob: https://cruzsublim.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
+              "form-action 'self'; object-src 'none'")
+_CSP_STORE = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+              "img-src 'self' data: blob: https:; media-src https: blob:; connect-src 'self'; frame-ancestors 'none'; "
+              "base-uri 'none'; form-action 'none'; object-src 'none'")
 
 @app.after_request
-def add_cors_headers(response):
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS, PUT, DELETE'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-    response.headers['Access-Control-Max-Age'] = '86400'
-    response.headers['Access-Control-Expose-Headers'] = '*'
+def add_security_headers(response):
+    _cors(response)
+    h = response.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+    h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    path = request.path or ""
+    if path.startswith("/admin") or path == "/":
+        h["X-Frame-Options"] = "DENY"
+        h["Content-Security-Policy"] = _CSP_ADMIN
+        h["Cache-Control"] = "no-store"
+        h["X-Robots-Tag"] = "noindex, nofollow"
+    elif path.startswith("/c/") and not path.startswith("/c/img/"):
+        h["X-Frame-Options"] = "DENY"
+        h.setdefault("Content-Security-Policy", _CSP_STORE)
+    elif path.startswith("/api/"):
+        h.setdefault("Cache-Control", "no-store")
     return response
+
+@app.before_request
+def force_https():
+    """Render recibe todo por HTTPS; si algo llega por HTTP, se manda a HTTPS."""
+    if request.headers.get("X-Forwarded-Proto", "https") == "http":
+        return redirect(request.url.replace("http://", "https://", 1), code=301)
 
 @app.errorhandler(500)
 def handle_500(e):
     app.logger.exception("Error 500")
-    response = jsonify({"error": "Error interno"})
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    return response, 500
+    return jsonify({"error": "Error interno"}), 500
+
+@app.errorhandler(413)
+def handle_413(e):
+    return jsonify({"error": "El archivo o los datos son demasiado grandes"}), 413
 
 @app.errorhandler(429)
 def handle_429(e):
-    response = jsonify({"valid": False, "success": False, "error": "Demasiados intentos",
-                        "message": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."})
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    return response, 429
+    _security_event("limite", f"{request.method} {request.path}")
+    return jsonify({"valid": False, "success": False, "error": "Demasiados intentos",
+                    "message": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."}), 429
 
 @app.route('/api/<path:path>', methods=['OPTIONS'])
+@limiter.exempt
 def handle_options(path):
-    response = app.make_default_options_response()
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-    return response
+    return app.make_default_options_response()
+
+# Nada que suba el navegador puede pasar de 20 MB (las fotos van en base64, máximo 8 MB reales).
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+app.config["DEBUG"] = False
+Image.MAX_IMAGE_PIXELS = 60_000_000
+
+# ===== Registro de actividad sospechosa (se ve en el panel) =====
+def _security_event(kind, detail=""):
+    """Guarda un evento de seguridad. Nunca interrumpe la respuesta."""
+    try:
+        conn = get_conn()
+        if not conn:
+            return
+        try:
+            with conn.cursor() as c:
+                c.execute("INSERT INTO security_events (kind, ip, detail) VALUES (%s, %s, %s)",
+                          (str(kind)[:30], str(_ip() or "")[:60], str(detail or "")[:300]))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception:
+        pass
 DATABASE_URL = os.environ.get("DATABASE_URL")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 REPLICATE_TOKEN = os.environ.get("REPLICATE_API_TOKEN")
-STRIPE_SECRET = os.environ.get("STRIPE_SECRET_KEY")
-STRIPE_PUBLIC = os.environ.get("STRIPE_PUBLIC_KEY")
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 RESEND_FROM_EMAIL = "Cruz Sublime <acceso@cruzsublim.com>"
-stripe.api_key = STRIPE_SECRET
 
 def enviar_acceso_prueba(correo, codigo_prueba):
     """Manda por correo el código de la prueba de 24 h con los pasos para entrar. Si falla, la prueba sigue activa."""
@@ -240,10 +296,42 @@ def get_conn():
         return None
     try:
         import psycopg2
-        return psycopg2.connect(DATABASE_URL)
+        # Conexión cifrada a Supabase, salvo que la URL ya diga otra cosa o sea una base local.
+        local = any(x in DATABASE_URL for x in ("localhost", "127.0.0.1", "host=/", "sslmode="))
+        return psycopg2.connect(DATABASE_URL, connect_timeout=10, **({} if local else {"sslmode": "require"}))
     except Exception as e:
         print("DB error:", e)
         return None
+
+def _harden_db():
+    """Tabla de eventos y RLS: así nadie puede leer tus tablas con la API pública de Supabase.
+    El servidor entra como dueño de las tablas, así que no le afecta."""
+    conn = get_conn()
+    if not conn:
+        return
+    try:
+        with conn.cursor() as c:
+            c.execute("""CREATE TABLE IF NOT EXISTS security_events (id BIGSERIAL PRIMARY KEY, kind TEXT NOT NULL,
+                         ip TEXT, detail TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+            c.execute("CREATE INDEX IF NOT EXISTS security_events_created ON security_events(created_at DESC)")
+            c.execute("SELECT tablename FROM pg_tables WHERE schemaname='public'")
+            for (t,) in c.fetchall():
+                c.execute('ALTER TABLE public."%s" ENABLE ROW LEVEL SECURITY' % t.replace('"', '""'))
+        conn.commit()
+        try:
+            with conn.cursor() as c:
+                c.execute("SELECT 1 FROM pg_roles WHERE rolname='anon'")
+                if c.fetchone():
+                    c.execute("REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated")
+                    c.execute("REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated")
+            conn.commit()
+        except Exception:
+            conn.rollback()
+    except Exception as e:
+        conn.rollback()
+        print("Hardening DB:", type(e).__name__)
+    finally:
+        conn.close()
 
 def init_db():
     conn = get_conn()
@@ -335,6 +423,10 @@ def init_db():
 init_db()
 
 
+def _otp_hash(codigo):
+    key = (os.environ.get("SESSION_SECRET") or "cruz-sublime").encode()
+    return hmac.new(key, ("otp:" + str(codigo)).encode(), hashlib.sha256).hexdigest()
+
 @app.route("/api/free-trial/request-code", methods=["POST"])
 @limiter.limit("3/hour;10/day")
 def solicitar_codigo_prueba():
@@ -376,7 +468,7 @@ def solicitar_codigo_prueba():
 
             from secrets import randbelow
             codigo = f"{randbelow(1000000):06d}"
-            codigo_hash = hashlib.sha256(codigo.encode()).hexdigest()
+            codigo_hash = _otp_hash(codigo)
             ahora = datetime.now(timezone.utc)
             vence = ahora + timedelta(minutes=10)
 
@@ -487,11 +579,9 @@ def verificar_codigo_prueba():
                     "message": "Demasiados intentos. Solicita otro código."
                 }), 429
 
-            hash_ingresado = hashlib.sha256(
-                codigo.encode("utf-8")
-            ).hexdigest()
-
-            if not hmac.compare_digest(hash_ingresado, hash_guardado):
+            hash_ingresado = _otp_hash(codigo)
+            legacy = hashlib.sha256(codigo.encode("utf-8")).hexdigest()
+            if not (hmac.compare_digest(hash_ingresado, hash_guardado) or hmac.compare_digest(legacy, hash_guardado)):
                 c.execute("""
                     UPDATE trial_email_verifications
                     SET attempts = attempts + 1
@@ -528,6 +618,7 @@ def verificar_codigo_prueba():
         conn.close()
 
 @app.route("/api/free-trial/register", methods=["POST"])
+@limiter.limit("5/hour;20/day")
 def register_free_trial():
     import re
     from datetime import datetime, timedelta, timezone
@@ -628,8 +719,8 @@ def home():
 def verify():
     """Lógica de verificación. La ruta /api/verify se registra más abajo (_secure_verify)."""
     data = request.get_json(silent=True) or {}
-    code = normalizar_codigo(data.get("code", ""))
-    user = str(data.get("user", "")).strip()
+    code = normalizar_codigo(str(data.get("code", ""))[:60])
+    user = str(data.get("user", "")).strip()[:160]
     if not code or not user:
         return jsonify({"valid": False, "message": "Faltan datos"})
     # Las pruebas TRIAL se validan en su propia tabla, sin alterar las membresías.
@@ -1130,6 +1221,7 @@ def admin():
     conn = get_conn()
     codes, usages, trials, attempts = [], [], [], []
     trials_to_invite = 0
+    sec_events, sec_fails = [], 0
     if conn:
         try:
             with conn.cursor() as c:
@@ -1215,6 +1307,16 @@ def admin():
                     ORDER BY a.id DESC LIMIT 50
                 """)
                 attempts = c.fetchall()
+                # Actividad sospechosa: fallos del panel, IPs bloqueadas y límites de peticiones (14 días).
+                try:
+                    c.execute("DELETE FROM security_events WHERE created_at < NOW() - INTERVAL '14 days'")
+                    c.execute("""SELECT to_char(created_at AT TIME ZONE 'America/Mexico_City','YYYY-MM-DD HH24:MI:SS'), kind, ip, detail
+                                 FROM security_events ORDER BY id DESC LIMIT 60""")
+                    sec_events = c.fetchall()
+                    c.execute("""SELECT COUNT(*) FROM security_events WHERE kind='admin_fallo' AND created_at > NOW() - INTERVAL '24 hours'""")
+                    sec_fails = c.fetchone()[0]
+                except Exception:
+                    conn.rollback(); sec_events, sec_fails = [], 0
             conn.commit()
         except Exception:
             app.logger.exception("Error al consultar panel de membresías")
@@ -1372,6 +1474,16 @@ def admin():
           </form></td></tr>
       {% else %}<tr><td colspan="9">Todavía no hay pruebas gratuitas registradas.</td></tr>{% endfor %}
     </table></div>
+    <h3>🛡️ Seguridad</h3>
+    <p class="muted">Entradas al panel, contraseñas equivocadas y visitantes frenados por hacer demasiadas peticiones. Hora de CDMX · se conservan 14 días.</p>
+    {% if sec_fails >= 5 %}<p class="urgent">⚠️ {{ sec_fails }} contraseñas equivocadas del panel en las últimas 24 horas. Si no fuiste tú, cambia la contraseña.</p>{% endif %}
+    <div class="table-wrap"><table>
+      <tr><th>Fecha (CDMX)</th><th>Evento</th><th>IP</th><th>Detalle</th></tr>
+      {% for e in sec_events %}
+      <tr><td>{{ e[0] }}</td><td>{{ {'admin_ok':'✅ Entrada al panel','admin_fallo':'❌ Contraseña equivocada','limite':'⏱️ Demasiadas peticiones','admin_ip':'🚫 IP no permitida'}.get(e[1], e[1]) }}</td>
+          <td class="muted">{{ e[2] }}</td><td class="muted">{{ e[3] }}</td></tr>
+      {% else %}<tr><td colspan="4">Sin eventos.</td></tr>{% endfor %}
+    </table></div>
     <h3>🚫 Intentos de ingreso rechazados</h3>
     <p class="muted">Aquí ves por qué un cliente no pudo entrar: correo distinto, código mal escrito, vencido, etc. Hora de CDMX · se conservan 30 días.</p>
     <div class="table-wrap"><table>
@@ -1438,7 +1550,7 @@ def admin():
         canva = _canva_status()
     except Exception:
         canva = None
-    return render_template_string(html, codes=codes, usages=usages, trials=trials, trials_to_invite=trials_to_invite, attempts=attempts, csrf=session["admin_csrf"], canva=canva)
+    return render_template_string(html, codes=codes, usages=usages, trials=trials, trials_to_invite=trials_to_invite, attempts=attempts, sec_events=sec_events, sec_fails=sec_fails, csrf=session["admin_csrf"], canva=canva)
 
 @app.route("/admin/generate", methods=["POST"])
 def admin_generate():
@@ -1518,13 +1630,39 @@ GPU_WORKER_KEY = os.environ.get("GPU_WORKER_KEY", "")
 SESSION_SECRET = os.environ.get("SESSION_SECRET", "")
 
 app.secret_key = SESSION_SECRET
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SECURE=True,
-                  SESSION_COOKIE_SAMESITE="Lax", PERMANENT_SESSION_LIFETIME=timedelta(hours=8))
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SECURE=True, SESSION_COOKIE_NAME="__Host-cs_admin",
+                  SESSION_COOKIE_SAMESITE="Strict", PERMANENT_SESSION_LIFETIME=timedelta(hours=8))
+
+# Contraseña del panel guardada como hash (recomendado). Genérala con:
+#   python -c "from werkzeug.security import generate_password_hash as g; print(g('TU-CONTRASEÑA'))"
+# y ponla en ADMIN_PASSWORD_HASH en Render. Si existe, ADMIN_PASSWORD ya no se usa.
+from werkzeug.security import check_password_hash as _check_pw
+ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH", "").strip()
+# Opcional: solo estas IPs pueden abrir el panel (separadas por coma).
+ADMIN_ALLOWED_IPS = {x.strip() for x in os.environ.get("ADMIN_ALLOWED_IPS", "").split(",") if x.strip()}
+_ADMIN_SECRET_ID = hashlib.sha256((ADMIN_PASSWORD_HASH or ADMIN_PASSWORD or "").encode()).hexdigest()
+
+def _admin_configured():
+    return bool((ADMIN_PASSWORD_HASH or ADMIN_PASSWORD) and SESSION_SECRET and len(SESSION_SECRET) >= 32)
+
+def _admin_password_ok(pw):
+    if ADMIN_PASSWORD_HASH:
+        try:
+            return _check_pw(ADMIN_PASSWORD_HASH, pw)
+        except Exception:
+            return False
+    return bool(ADMIN_PASSWORD) and hmac.compare_digest(pw.encode(), ADMIN_PASSWORD.encode())
+
+@app.before_request
+def _admin_ip_gate():
+    if ADMIN_ALLOWED_IPS and (request.path or "").startswith("/admin") and _ip() not in ADMIN_ALLOWED_IPS:
+        _security_event("admin_ip", request.path)
+        return "No encontrado", 404
 
 def _admin_authenticated():
-    if not ADMIN_PASSWORD or not SESSION_SECRET or len(SESSION_SECRET) < 32:
+    if not _admin_configured():
         return False
-    expected = hmac.new(SESSION_SECRET.encode(), ADMIN_PASSWORD.encode(), hashlib.sha256).hexdigest()
+    expected = hmac.new(SESSION_SECRET.encode(), _ADMIN_SECRET_ID.encode(), hashlib.sha256).hexdigest()
     return hmac.compare_digest(str(session.get("admin_auth", "")), expected)
 
 def _admin_guard():
@@ -1542,16 +1680,19 @@ def _admin_post_guard():
 @app.route("/admin/login", methods=["GET", "POST"])
 @limiter.limit("5/minute;20/hour", methods=["POST"])
 def admin_login():
-    if not ADMIN_PASSWORD or not SESSION_SECRET or len(SESSION_SECRET) < 32:
-        return "Panel no configurado: revisa ADMIN_PASSWORD y SESSION_SECRET.", 503
+    if not _admin_configured():
+        return "Panel no configurado: revisa ADMIN_PASSWORD_HASH (o ADMIN_PASSWORD) y SESSION_SECRET.", 503
     message = ""
     if request.method == "POST":
-        if hmac.compare_digest(request.form.get("password", ""), ADMIN_PASSWORD):
+        if _admin_password_ok(request.form.get("password", "")[:200]):
             session.clear()
             session.permanent = True
-            session["admin_auth"] = hmac.new(SESSION_SECRET.encode(), ADMIN_PASSWORD.encode(), hashlib.sha256).hexdigest()
+            session["admin_auth"] = hmac.new(SESSION_SECRET.encode(), _ADMIN_SECRET_ID.encode(), hashlib.sha256).hexdigest()
             session["admin_csrf"] = secrets.token_urlsafe(32)
+            _security_event("admin_ok", "Entrada al panel")
             return redirect(url_for("admin"), code=303)
+        _security_event("admin_fallo", "Contraseña incorrecta en el panel")
+        time.sleep(0.8)
         message = "Contraseña incorrecta"
     elif _admin_authenticated():
         return redirect(url_for("admin"))
@@ -2715,6 +2856,7 @@ def cat_get_mine():
     return jsonify(catalog={"slug": row[0], "data": _cat_json.loads(row[1]), "views": row[2], "orders": row[3]})
 
 @app.route("/api/vip/catalog", methods=["POST"])
+@limiter.limit("30/minute;400/day")
 def cat_save_mine():
     member, error = _cat_member()
     if error:
@@ -2767,6 +2909,7 @@ def cat_save_mine():
     return jsonify(ok=True, slug=slug, path="/c/" + slug, views=result[0], orders=result[1], data=clean)
 
 @app.route("/api/vip/catalog/image", methods=["POST"])
+@limiter.limit("30/minute;300/day")
 def cat_upload_image():
     member, error = _cat_member()
     if error:
@@ -2845,6 +2988,7 @@ def cat_public_data(slug):
     return resp
 
 @app.route("/api/catalog/<slug>/order", methods=["POST"])
+@limiter.limit("20/10 minutes")
 def cat_public_order(slug):
     slug = str(slug or "").lower()
     if CAT_SLUG_RE.match(slug):
@@ -3133,6 +3277,7 @@ def store_owner_update(folio):
     return jsonify(ok=True)
 
 @app.route("/c/img/<img_id>", methods=["GET"])
+@limiter.limit("1200/minute")
 def cat_image(img_id):
     if not CAT_IMG_RE.match(img_id or ""):
         return "", 404
@@ -3571,6 +3716,8 @@ def canva_slots():
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
+
+_harden_db()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))

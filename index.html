@@ -18,6 +18,9 @@ window.csTrack=function(nombre,datos){try{if(typeof gtag==='function')gtag('even
   gtag('config', 'G-YQ6GL5T9SS');
 </script>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<script>/* Solo tu propio sitio puede mostrar esta página dentro de un marco (evita clickjacking) */(function(){if(window.top===window.self)return;var mine=false;try{mine=window.top.location.origin===window.location.origin;}catch(e){}if(!mine){document.documentElement.style.display="none";try{window.top.location.replace(window.location.href);}catch(e){}}})();</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cruz Sublime — Membresía VIP</title>
 
@@ -7578,7 +7581,7 @@ document.addEventListener("DOMContentLoaded", function(){
     r.onload = function(e){
       imgOriginal = e.target.result;
       document.getElementById("imgBefore").src = imgOriginal;
-      document.getElementById("infoBefore").innerHTML = "<b>" + f.name + "</b> · " + Math.round(f.size/1024) + " KB";
+      document.getElementById("infoBefore").innerHTML = "<b>" + String(f.name).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}) + "</b> · " + Math.round(f.size/1024) + " KB";
       document.getElementById("imgAfter").src = "";
       document.getElementById("infoAfter").textContent = "—";
       imgImproved = null;
@@ -7586,7 +7589,7 @@ document.addEventListener("DOMContentLoaded", function(){
       document.getElementById("btnReset").disabled = false;
       document.getElementById("btnDlOrig").disabled = false;
       document.getElementById("btnDlImp").disabled = true;
-      document.getElementById("imgStatus").innerHTML = "Imagen cargada: <b>" + f.name + "</b>.";
+      document.getElementById("imgStatus").innerHTML = "Imagen cargada: <b>" + String(f.name).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}) + "</b>.";
     };
     r.readAsDataURL(f);
   }

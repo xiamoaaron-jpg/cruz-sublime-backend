@@ -1,9 +1,6 @@
-flask
-flask-cors
-requests
-psycopg2-binary
-stripe
-Pillow
-numpy
-gunicorn
-Flask-Limiter
+flask>=3.0.3
+requests>=2.32.4
+psycopg2-binary>=2.9.9
+Pillow>=11.0.0
+gunicorn>=23.0.0
+Flask-Limiter>=3.8.0
