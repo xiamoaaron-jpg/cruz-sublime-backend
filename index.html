@@ -13104,6 +13104,7 @@ $('ctReqs').addEventListener('click',async e=>{const b=e.target.closest('button[
   if(a==='deliver'){try{const j=await call('/api/vip/catalog',{method:'GET'});if(j.catalog&&!dirty){D=j.catalog.data;D.products=D.products||[];renderAll();queuePreview();saveDraft();}}catch(x){}}}
  catch(x){msg(x.message,'bad');}loadReqs();});
 window.csCatVipOpen=openStudio;
+if(location.hash==='#mi-tienda')setTimeout(()=>{const t=document.querySelector('.tab[data-tab="tienda"]');if(t)t.click();},700);
 })();
 </script>
 
