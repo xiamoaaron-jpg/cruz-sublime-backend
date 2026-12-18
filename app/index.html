@@ -363,6 +363,10 @@ body{background:var(--bg)}
 .shop .bt button,.shop .bt a{display:flex;align-items:center;justify-content:center;gap:6px;height:48px;border:0;border-radius:24px;font-weight:800;font-size:14.5px;text-decoration:none}
 .shop .up{background:#b8379f;color:#fff;box-shadow:0 8px 18px rgba(184,55,159,.28)}.shop .sh{background:#ece9fb;color:#3b3fd8}
 .shop .lk{display:block;text-align:center;margin-top:10px;font-size:13px;font-weight:700;color:#3b3fd8;text-decoration:none}
+.shop .vd{display:block;width:100%;margin-top:8px;min-height:44px;border:1px solid #e2ddf3;border-radius:14px;background:#f7f5ff;color:#4b3fd1;font:800 13.5px system-ui,sans-serif}
+#vidOv{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:calc(16px + var(--st,0px)) 12px calc(16px + var(--sb,0px));background:rgba(10,8,24,.92)}
+#vidOv video{max-width:100%;max-height:100%;aspect-ratio:9/16;border-radius:20px;background:#000}
+#vidOv button{position:absolute;top:calc(14px + var(--st,0px));right:14px;width:44px;height:44px;border:0;border-radius:50%;background:#ffffffe6;color:#1d1b2e;font-size:18px;font-weight:800}
 .up-step{font-size:13px;font-weight:800;margin:14px 0 8px}.up-step b{color:#3b3fd8}
 .up-src{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .up-src label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:86px;border-radius:20px;background:#f6f4fb;border:2px dashed #d6d0ee;font-weight:800;font-size:14px;cursor:pointer;color:var(--tx)}
@@ -983,8 +987,11 @@ function renderAch(){var box=$("#achBox");if(!box)return;var got=cfg().ach||{},s
  box.innerHTML='<h3>Mis logros <span style="font:600 12px system-ui;color:var(--mu)">'+n+' de '+ACH.length+'</span></h3><div class="ach">'+ACH.map(function(a){var on=!!got[a.id],p=Math.min(1,(s[a.k]||0)/a.g);
   return '<div class="'+(on?"on":"off")+'" title="'+esc(a.d)+'"><span class="md">'+a.i+'</span><b>'+esc(a.n)+'</b>'+(on?'':'<span class="pg"><i style="width:'+(p*100).toFixed(0)+'%"></i></span>')+'</div>';}).join("")+'</div>';}
 /* Bienvenida diaria con voz */
-var FRASES=["Hoy vas a ganar dinero. Créetelo.","Hoy es un gran día para vender. Ve por ello.","El dinero llega a quien trabaja con pasión. Hoy es tu día.","Cada pedido te acerca a tu meta. Hoy vas con todo.",
- "Tu negocio crece porque tú no te rindes. Hoy se vende.","Hoy tus clientes te están buscando. Vamos por esas ventas.","Eres imparable. Hoy el dinero llega a tus manos."];
+var FRASES={m:["Hoy vas a ganar dinero. Créetelo.","Hoy es un gran día para vender. Ve por ello.","Cada pedido te acerca a tu meta. Hoy vas con todo.","Tus clientes te están buscando. Vamos por esas ventas.","Empieza fuerte: una publicación hoy puede ser tu próxima venta.","Eres imparable. Hoy el dinero llega a tus manos."],
+ t:["Vas muy bien. Lo que hagas esta tarde también cuenta.","Un mensaje más a tus clientes puede ser una venta más.","Tu negocio crece porque tú no te rindes. Sigue así.","La tarde también es para vender. Vamos por más.","Revisa tus apartados: hay dinero esperando por ti.","El dinero llega a quien trabaja con pasión. No te detengas."],
+ n:["Gracias por tu esfuerzo de hoy. Mañana va a ser mejor.","Descansa: lo que sembraste hoy, mañana se vende.","Cada día que trabajas te acerca a tu meta. Bien hecho.","Deja todo listo para mañana y descansa. Te lo ganaste.","Lo hiciste muy bien hoy. Mañana vamos por más."]};
+// Momento del día: mañana (5 a 12), tarde (12 a 19) y noche. La bienvenida sale una vez en cada uno.
+function hiSlot(d){var h=(d||new Date()).getHours();return h>=5&&h<12?"m":h>=12&&h<19?"t":"n";}
 function voiceOn(){return ls("cs_voice")!=="0";}
 // El nombre que se registró en el panel (persona o emprendimiento), completo. Si no hay, el nombre del negocio que puso en la app.
 function hiName(){var m=null;try{m=JSON.parse(ls(CK)||"null");}catch(e){}
@@ -993,15 +1000,16 @@ function hiName(){var m=null;try{m=JSON.parse(ls(CK)||"null");}catch(e){}
  return n?n.charAt(0).toUpperCase()+n.slice(1):"";}
 function speak(txt){try{if(!voiceOn()||!window.speechSynthesis)return;var u=new SpeechSynthesisUtterance(txt),vs=speechSynthesis.getVoices()||[];
  var v=vs.find(function(x){return /es[-_]MX/i.test(x.lang);})||vs.find(function(x){return /^es/i.test(x.lang);});if(v)u.voice=v;u.lang=v?v.lang:"es-MX";u.rate=.95;u.pitch=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
-function welcome(){var key="cs_hi_"+(ls("cruz_sublime_user")||"x");if(ls(key)===today()||$("#hi"))return;
- var d=new Date(),f=FRASES[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%FRASES.length],name=hiName();
+function welcome(){var d=new Date(),slot=hiSlot(d),key="cs_hi_"+(ls("cruz_sublime_user")||"x"),stamp=today()+"-"+slot;if(ls(key)===stamp||$("#hi"))return;
+ var L=FRASES[slot],f=L[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%L.length],name=hiName(),
+  hola={m:"Buenos días",t:"Buenas tardes",n:"Buenas noches"}[slot],btn={m:"👑 Empezar mi día",t:"👑 Seguir con todo",n:"👑 Cerrar mi día"}[slot];
  var el=document.createElement("div");el.id="hi";
  el.innerHTML='<div class="rays"></div><img src="../icon-192.png" alt=""><span class="eb">✦ '+esc(d.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"}).toUpperCase())+' ✦</span>'+
-  '<h1 class="gold-text">Bienvenido'+(name?", "+esc(name):"")+'</h1><p>'+f.split(" ").map(function(w){return '<span class="w">'+esc(w)+'</span>';}).join(" ")+'</p>'+
-  '<button type="button" class="btn-gold go">👑 Empezar mi día</button><button type="button" class="shh">'+(voiceOn()?"Entrar sin voz":"")+'</button>';
+  '<h1 class="gold-text">'+hola+(name?", "+esc(name):"")+'</h1><p>'+f.split(" ").map(function(w){return '<span class="w">'+esc(w)+'</span>';}).join(" ")+'</p>'+
+  '<button type="button" class="btn-gold go">'+btn+'</button><button type="button" class="shh">'+(voiceOn()?"Entrar sin voz":"")+'</button>';
  document.body.appendChild(el);
  var ws=el.querySelectorAll(".w");ws.forEach(function(w,i){setTimeout(function(){w.classList.add("on");},500+i*140);});
- function enter(withVoice){lset(key,today());if(withVoice){sparkle();speak("Bienvenido"+(name?", "+name:"")+". "+f);}
+ function enter(withVoice){lset(key,stamp);if(withVoice){sparkle();speak(hola+(name?", "+name:"")+". "+f);}
   setTimeout(function(){el.classList.add("out");setTimeout(function(){el.remove();render();},500);},withVoice?1400:150);}
  el.querySelector(".go").onclick=function(){enter(true);};el.querySelector(".shh").onclick=function(){enter(false);};}
 if(window.speechSynthesis&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=function(){};
@@ -1057,8 +1065,14 @@ function paintShop(){var box=$("#shopBox");if(!box)return;var plan=ls("cruz_subl
  box.innerHTML='<div class="card shop"><h3>Mi tienda '+(SHOP.pend?'<span class="new">'+SHOP.pend+' apartado'+(SHOP.pend>1?'s':'')+' nuevo'+(SHOP.pend>1?'s':'')+'</span>':'')+'</h3><p class="sl">'+esc(host)+'</p>'+
   '<div class="bt"><button type="button" class="up" id="shopUp"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Subir pieza</button>'+
   '<button type="button" class="sh" id="shopShare"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3b3fd8" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Compartir</button></div>'+
-  '<a class="lk" href="'+esc(shopUrl())+'" target="_blank" rel="noopener">Ver mi tienda →</a></div>';
- $("#shopUp").onclick=uploadSheet;$("#shopShare").onclick=shareShop;}
+  '<a class="lk" href="'+esc(shopUrl())+'" target="_blank" rel="noopener">Ver mi tienda →</a><button type="button" class="vd" id="shopVidBtn">▶ Ver el video de Mi Tienda</button></div>';
+ $("#shopUp").onclick=uploadSheet;$("#shopShare").onclick=shareShop;$("#shopVidBtn").onclick=shopVideo;}
+// Video de Mi Tienda en pantalla completa, con sonido (sale con el toque del botón).
+function shopVideo(){if($("#vidOv"))return;var ov=document.createElement("div");ov.id="vidOv";
+ ov.innerHTML='<video src="../static/mi-tienda-intro.mp4" poster="../static/mi-tienda-intro.jpg" controls playsinline autoplay></video><button type="button" aria-label="Cerrar">✕</button>';
+ document.body.appendChild(ov);function bye(){var v=ov.querySelector("video");try{v.pause();}catch(e){}ov.remove();}
+ ov.querySelector("button").onclick=bye;ov.onclick=function(e){if(e.target===ov)bye();};
+ var v=ov.querySelector("video");v.play().catch(function(){v.muted=true;v.play().catch(function(){});});}
 function shareShop(){var name=(SHOP.cat.data&&SHOP.cat.data.biz&&SHOP.cat.data.biz.name)||"mi negocio",url=shopUrl(),txt="Mira lo que tengo listo en "+name+" y aparta aquí 👇";
  if(navigator.share){navigator.share({title:name,text:txt,url:url}).catch(function(){});return;}
  window.open("https://wa.me/?text="+encodeURIComponent(txt+"\n"+url),"_blank","noopener");}

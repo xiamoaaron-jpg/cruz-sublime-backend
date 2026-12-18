@@ -6146,7 +6146,7 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
           <li><b>🎨 Hazlo a tu gusto</b><span>Opciones lado a lado (algodón o poliéster), tiempo de entrega y anticipo calculado.</span></li>
           <li><b>📲 Directo a tu app</b><span>Confirmas el anticipo y el pedido aparece en tu app del celular.</span></li>
         </ul>
-        <div class="cs-shop-cta"><button type="button" class="cs-shop-go" id="csShopGo">Quiero mi tienda · $99/mes</button><span>Sin comisiones por venta</span></div>
+        <div class="cs-shop-cta"><button type="button" class="cs-shop-go" id="csShopGo">Quiero mi tienda · $99/mes</button><button type="button" class="csx-vidbtn" data-csx-video>▶ Ver el video (51 s)</button><span>Sin comisiones por venta</span></div>
       </div>
       <div class="cs-shop-ph"><div class="cs-shop-phone"><i></i><iframe id="csShopDemo" title="Tienda de ejemplo" loading="lazy"></iframe></div><small>Pruébala: es una tienda de ejemplo</small></div>
     </section>
@@ -6193,7 +6193,63 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
     <div class="card">
       <h2><span class="num">★</span> Elige tu plan</h2>
       <p class="hint" style="color:var(--muted);font-size:13px;margin-bottom:18px">Elige entre nuestros cuatro planes. Premium VIP incluye 50 créditos de IA.</p>
-      <div class="plans">
+      <!-- PLANES COMPACTOS (dic 2026): tarjetas en compu, renglones en celular. "Elegir" abre la ventana con la lista completa y los pagos. -->
+      <div class="csx-plans" id="csxPlans">
+        <div class="csx-card csx-basico" data-plan="basico">
+          <span class="csx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15c-2-2-3-6-1-10 4 1 7 4 8 8-3 2-5 2-7 2z"/><path d="M9.5 14.5 6 18M8 12l-3 1 2 2M12 16l-1 3 2-2"/></svg></span>
+          <div class="csx-top"><b class="csx-name">Básico</b></div>
+          <p class="csx-kick"><span class="csx-kd">Para empezar</span><span class="csx-km">Herramientas esenciales</span></p>
+          <p class="csx-price">$55<small>MXN/mes</small></p>
+          <p class="csx-day">$1.83 al día</p>
+          <ul class="csx-feats"><li>Calculadora DTF y Semitonos</li><li>Mejorador y Removedor de fondo</li><li>Mug Studio y Playera Studio</li><li>Descargas ilimitadas</li></ul>
+          <button type="button" class="csx-more" data-csx-open="basico">Ver todo lo que incluye</button>
+          <button type="button" class="csx-go" data-csx-open="basico">Elegir Básico</button>
+          <svg class="csx-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="csx-card csx-medio" data-plan="medio">
+          <span class="csx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+          <div class="csx-top"><b class="csx-name">Medio</b><span class="csx-badge">Más popular</span></div>
+          <p class="csx-kick"><span class="csx-kd">Para vender más · con Mi Tienda</span><span class="csx-km">Más popular · con Mi Tienda</span></p>
+          <p class="csx-price">$99<small>MXN/mes</small></p>
+          <p class="csx-day">$3.30 al día</p>
+          <ul class="csx-feats"><li>Todo lo del Básico</li><li>Mi Tienda con apartados</li><li>Vectorizador y Piedrería</li><li>Canva Pro de regalo</li></ul>
+          <button type="button" class="csx-more" data-csx-open="medio">Ver todo lo que incluye</button>
+          <button type="button" class="csx-go" data-csx-open="medio">Elegir Medio</button>
+          <svg class="csx-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="csx-card csx-anual" data-plan="anual">
+          <span class="csx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+          <div class="csx-top"><b class="csx-name">Anual</b><span class="csx-badge">Ahorra $689</span></div>
+          <p class="csx-kick"><span class="csx-kd">El plan Medio, todo el año</span><span class="csx-km">Ahorras $689</span></p>
+          <p class="csx-price">$499<small>MXN/año</small></p>
+          <p class="csx-day">$1.37 al día</p>
+          <ul class="csx-feats"><li>Todo lo del plan Medio</li><li>12 meses de acceso</li><li>Pagas una sola vez</li><li>Soporte prioritario</li></ul>
+          <button type="button" class="csx-more" data-csx-open="anual">Ver todo lo que incluye</button>
+          <button type="button" class="csx-go" data-csx-open="anual">Elegir Anual</button>
+          <svg class="csx-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="csx-card csx-vip" data-plan="vip">
+          <span class="csx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg></span>
+          <div class="csx-top"><b class="csx-name">Premium VIP</b><span class="csx-badge">Completo</span></div>
+          <p class="csx-kick"><span class="csx-kd">Todo, con IA</span><span class="csx-km">Todo, con IA</span></p>
+          <p class="csx-price">$280<small>MXN/30 días</small></p>
+          <p class="csx-day">$9.33 al día</p>
+          <ul class="csx-feats"><li>Todo lo de los otros planes</li><li>8 estudios exclusivos</li><li>Créditos de IA cada mes</li><li>Tienda verificada con videos</li></ul>
+          <button type="button" class="csx-more" data-csx-open="vip">Ver todo lo que incluye</button>
+          <button type="button" class="csx-go" data-csx-open="vip">Elegir Premium</button>
+          <svg class="csx-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+      </div>
+      <p class="csx-cmp"><a href="#vsCompare" id="csxCmp">Compara todos los planes →</a></p>
+      <dialog class="csx-modal" id="csxModal" aria-labelledby="csxMTitle">
+        <div class="csx-mhead">
+          <div><p class="csx-meb" id="csxMEb"></p><h3 id="csxMTitle"></h3><p class="csx-mday" id="csxMDay"></p></div>
+          <button type="button" class="csx-x" id="csxX" aria-label="Cerrar">✕</button>
+        </div>
+        <button type="button" class="csx-vidrow" id="csxVidRow" data-csx-video hidden><span class="csx-vplay" aria-hidden="true">▶</span><span><b>Mira cómo funciona Mi Tienda</b><small>Video de 51 segundos</small></span></button>
+        <div class="csx-mbody" id="csxMBody"></div>
+      </dialog>
+      <div class="plans csx-old">
         <div class="plan">
           <h3>Básico</h3><div class="cs-plan-kicker">Para comenzar</div><p class="cs-plan-message">Tus herramientas esenciales para diseñar y preparar trabajos.</p>
           <div class="price">$55 <span>MXN/mes</span></div>
@@ -6783,6 +6839,7 @@ document.addEventListener("DOMContentLoaded", function(){
       else sessionStorage.removeItem("cruz_member_token");
       updateCanvaVisibility();
       if(window.csVipBalance) window.csVipBalance();
+      if(window.csHello) window.csHello(r);
       // Miembros: entran directo al menú de herramientas. Prueba gratis: abre la Calculadora como antes.
       if(!(window.csMemberEnter&&window.csMemberEnter()))document.querySelector('[data-tab="calc"]').click();
     } else {
@@ -15187,5 +15244,182 @@ body.csm-on:not(.csm-prices) #csNav .tab[data-tab="plans"]::after{display:none!i
  if(document.readyState==="complete")setTimeout(function(){record();ready=true;},1500);
 })();
 </script>
+<!-- ===== PLANES Y CUENTAS PREMIUM COMPACTOS (dic 2026) ===== -->
+<dialog class="csx-vdlg" id="csxVid" aria-label="Video: así funciona Mi Tienda">
+  <video id="csxVidEl" poster="static/mi-tienda-intro.jpg" controls playsinline preload="none"><source src="static/mi-tienda-intro.mp4" type="video/mp4"></video>
+  <button type="button" class="csx-x" id="csxVidX" aria-label="Cerrar video">✕</button>
+</dialog>
+<style id="csx-plans-css">
+#panel-plans .plans.csx-old{display:none!important}
+#csxPlans{--bd:rgba(255,255,255,.1);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch;margin:6px 0 0;text-align:left;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#csxPlans .csx-card{--c:#7fe6fa;--cb:rgba(127,230,250,.4);position:relative;display:flex;flex-direction:column;min-width:0;padding:22px 20px 20px;border-radius:18px;background:rgba(16,16,44,.82);border:1px solid var(--bd);transition:transform .2s ease,box-shadow .2s ease}
+#csxPlans .csx-card:hover{transform:translateY(-3px);box-shadow:0 0 22px var(--cb)}
+#csxPlans .csx-medio{--c:#f28be6;--cb:rgba(227,87,214,.45);background:rgba(22,18,56,.92);border:1.5px solid rgba(227,87,214,.8);box-shadow:0 0 26px rgba(227,87,214,.25)}
+#csxPlans .csx-anual{--c:#cbb2ff;--cb:rgba(185,140,255,.4)}
+#csxPlans .csx-vip{--c:#f0d68e;--cb:rgba(230,195,106,.4);background:linear-gradient(165deg,rgba(48,36,12,.92),rgba(16,14,34,.92) 55%);border:1px solid rgba(230,195,106,.65);box-shadow:0 0 22px rgba(230,195,106,.16)}
+#csxPlans .csx-ic,#csxPlans .csx-chev,#csxPlans .csx-km{display:none}
+#csxPlans .csx-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
+#csxPlans .csx-name{font-size:17px;font-weight:800;color:var(--c)}
+#csxPlans .csx-badge{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;white-space:nowrap;color:#f5f3ff;background:rgba(255,255,255,.1)}
+#csxPlans .csx-medio .csx-badge{background:#e357d6;color:#14051a}
+#csxPlans .csx-vip .csx-badge{background:rgba(230,195,106,.22);color:#f7e7b8}
+#csxPlans .csx-kick{margin:4px 0 0;font-size:13px;color:#a5a3c2}
+#csxPlans .csx-price{margin:16px 0 0;font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1;color:#fff}
+#csxPlans .csx-vip .csx-price{color:#f7e7b8}
+#csxPlans .csx-price small{margin-left:5px;font-size:13px;font-weight:500;letter-spacing:0;color:#a5a3c2}
+#csxPlans .csx-day{margin:6px 0 0;padding:0 0 16px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;color:#9896b8}
+#csxPlans .csx-feats{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px;flex-grow:1}
+#csxPlans .csx-feats li{position:relative;margin:0;padding:0 0 0 24px;border:0;font-size:13.5px;line-height:1.35;color:#dcdaf0;text-align:left}
+#csxPlans .csx-feats li::before{content:"";position:absolute;left:3px;top:3px;width:5px;height:9px;border:solid var(--c);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#csxPlans .csx-more{margin:14px 0 12px;padding:0;border:0;background:none;color:var(--c);font:600 13px system-ui,sans-serif;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.25)}
+#csxPlans .csx-go{min-height:44px;padding:11px;border-radius:12px;border:1px solid var(--cb);background:rgba(255,255,255,.07);color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}
+#csxPlans .csx-go:hover{background:rgba(255,255,255,.13)}
+#csxPlans .csx-medio .csx-go{background:#e357d6;border-color:#e357d6;color:#14051a;font-weight:800}
+#csxPlans .csx-vip .csx-go{background:linear-gradient(110deg,#c9973f,#f4dfa6 50%,#d6ae62);border-color:#e6c36a;color:#1a1405;font-weight:800}
+#csxPlans .csx-card.csx-flash{animation:csxFlash 1.6s ease-out}
+@keyframes csxFlash{0%{box-shadow:0 0 0 0 var(--cb)}100%{box-shadow:0 0 0 22px transparent}}
+.csx-cmp{margin:16px 0 4px;text-align:center;font-size:14px}.csx-cmp a{color:#7fe6fa;font-weight:600;text-decoration:none}
+@media(max-width:980px){#csxPlans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Celular: un renglón por plan, como en una app */
+@media(max-width:640px){
+ #csxPlans{grid-template-columns:1fr;gap:10px}
+ #csxPlans .csx-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto 16px;column-gap:12px;align-items:center;padding:14px}
+ #csxPlans .csx-card:hover{transform:none}
+ #csxPlans .csx-ic{display:flex;grid-row:1/3;width:42px;height:42px;border-radius:12px;align-items:center;justify-content:center;background:rgba(255,255,255,.07)}
+ #csxPlans .csx-ic svg{width:20px;height:20px;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ #csxPlans .csx-top{grid-column:2;justify-content:flex-start;min-height:0}
+ #csxPlans .csx-name{font-size:15px}
+ #csxPlans .csx-badge{display:none}
+ #csxPlans .csx-top{min-width:0;gap:6px}
+ #csxPlans .csx-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ #csxPlans .csx-kd{display:none}#csxPlans .csx-km{display:inline}
+ #csxPlans .csx-price{white-space:nowrap}
+ #csxPlans .csx-kick{grid-column:2;margin:2px 0 0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #csxPlans .csx-price{grid-column:3;grid-row:1/3;margin:0;font-size:20px;text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+ #csxPlans .csx-price small{margin:2px 0 0;font-size:11px}
+ #csxPlans .csx-chev{display:block;grid-column:4;grid-row:1/3;width:16px;height:16px;fill:none;stroke:#8d8bab;stroke-width:2;stroke-linecap:round}
+ #csxPlans .csx-day,#csxPlans .csx-feats,#csxPlans .csx-more{display:none}
+ #csxPlans .csx-go{position:absolute;inset:0;min-height:0;opacity:0;border:0;border-radius:inherit}
+}
+/* Ventana del plan */
+#csxModal{margin:auto;inset:0;width:min(860px,calc(100vw - 24px));max-height:calc(100vh - 32px);padding:0;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:#11112b;color:#f5f3ff;overflow:auto;box-shadow:0 30px 90px #000c}
+#csxModal::backdrop{background:rgba(4,4,16,.78);backdrop-filter:blur(4px)}
+#csxModal .csx-mhead{position:sticky;top:0;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 24px 16px;background:linear-gradient(#11112b 80%,rgba(17,17,43,0));text-align:left}
+#csxModal .csx-meb{margin:0;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--mc,#f28be6)}
+#csxModal h3{margin:6px 0 0;font-size:40px;line-height:1;font-weight:800;letter-spacing:-.03em;color:#fff;font-family:system-ui,sans-serif;background:none;-webkit-text-fill-color:currentColor}
+#csxModal h3 small{margin-left:6px;font-size:14px;font-weight:500;letter-spacing:0;color:#a5a3c2}
+#csxModal .csx-mday{margin:6px 0 0;font-size:13px;color:#a5a3c2}
+#csxModal .csx-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:18px;cursor:pointer}
+#csxModal .csx-mbody{padding:0 24px 24px}
+#panel-plans #csxModal .plan.plan{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;transform:none!important;animation:none!important;text-align:left!important;min-height:0!important;overflow:visible!important}
+#panel-plans #csxModal .plan::before,#panel-plans #csxModal .plan::after{content:none!important;display:none!important}
+#panel-plans #csxModal .plan>.badge,#panel-plans #csxModal .plan>h3,#panel-plans #csxModal .plan>.cs-plan-kicker,#panel-plans #csxModal .plan>.cs-plan-message,#panel-plans #csxModal .plan>.price,#panel-plans #csxModal .plan>.vp-shine,#panel-plans #csxModal .plan>.cs-pl-dots,#panel-plans #csxModal .plan>.cs-pl-blob,#panel-plans #csxModal .plan>.cs-pl-ic,#panel-plans #csxModal .plan>.cs-pl-day{display:none!important}
+#panel-plans #csxModal .plan>*{grid-column:2;min-width:0}
+#panel-plans #csxModal .plan>ul,#panel-plans #csxModal .plan>.vp-body{grid-column:1;grid-row:1/span 12;margin:0!important}
+#panel-plans #csxModal .plan>ul::before,#panel-plans #csxModal .plan>.vp-body::before{content:"Lo que incluye";display:block;margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#a5a3c2}
+#panel-plans #csxModal .plan>.cs-pay{margin-top:0}
+#panel-plans #csxModal .plan>p{text-align:left}
+@media(max-width:700px){
+ #csxModal{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:22px 22px 0 0;border-bottom:0}
+ #csxModal h3{font-size:34px}
+ #csxModal .csx-mhead{padding:18px 16px 12px}#csxModal .csx-mbody{padding:0 16px 20px}
+ #panel-plans #csxModal .plan.plan{grid-template-columns:1fr}
+ #panel-plans #csxModal .plan>*{grid-column:1}
+ #panel-plans #csxModal .plan>ul,#panel-plans #csxModal .plan>.vp-body{grid-row:auto;order:5;margin-top:18px!important}
+}
+/* Cuentas Premium: cuadritos compactos con su logo brillando */
+#panel-plans .plans.cs-accounts-grid{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important;margin-top:4px}
+#panel-plans .plans.cs-accounts-grid>.plan{--g:255,255,255;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;padding:16px 10px 12px!important;border-radius:16px!important;border:1px solid rgba(255,255,255,.1)!important;background:rgba(16,16,44,.85)!important;box-shadow:none!important;text-align:center;transform:none}
+#panel-plans .plans.cs-accounts-grid>.plan:hover{transform:translateY(-3px);box-shadow:0 0 20px rgba(var(--g),.28)!important}
+#panel-plans .plans.cs-accounts-grid>.plan::after,#panel-plans .plans.cs-accounts-grid>.plan h3::before{content:none!important;display:none!important}
+#panel-plans .plans.cs-accounts-grid>.plan:nth-child(2){--g:20,190,110}
+#panel-plans .plans.cs-accounts-grid>.plan:nth-child(3){--g:29,185,84}
+#panel-plans .plans.cs-accounts-grid>.plan:nth-child(4){--g:255,40,40}
+#panel-plans .plans.cs-accounts-grid>.plan:nth-child(5){--g:0,168,225}
+#panel-plans .plans.cs-accounts-grid>.plan:nth-child(6){--g:125,42,232}
+#panel-plans .plans.cs-accounts-grid>.plan>img{width:54px!important;height:54px!important;margin:0 auto!important;border-radius:15px!important;object-fit:cover!important;background:#fff;filter:none!important;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 18px rgba(var(--g),.55)}
+#panel-plans .plans.cs-accounts-grid>.plan h3{margin:10px 0 0!important;font-size:13.5px!important;line-height:1.25;color:#f5f3ff!important;text-shadow:none!important;min-height:34px;display:flex;align-items:center;justify-content:center}
+#panel-plans .plans.cs-accounts-grid>.plan .price{margin:4px 0 0!important;font-size:21px!important;font-weight:800;line-height:1.1;color:#7fe6fa!important;-webkit-text-fill-color:#7fe6fa!important;background:none!important;animation:none!important;filter:none!important}
+#panel-plans .plans.cs-accounts-grid>.plan .price s{display:block;font-size:12px!important;font-weight:500;color:#8d8bab!important;-webkit-text-fill-color:#8d8bab!important}
+#panel-plans .plans.cs-accounts-grid>.plan .price span{display:block;font-size:11px!important;font-weight:500;color:#a5a3c2!important;-webkit-text-fill-color:#a5a3c2!important}
+#panel-plans .plans.cs-accounts-grid>.plan ul,#panel-plans .plans.cs-accounts-grid>.plan .cs-account-note{display:none!important}
+#panel-plans .plans.cs-accounts-grid>.plan a.btn{display:block;width:100%;margin-top:12px!important;padding:9px 6px!important;min-height:40px;border-radius:10px!important;font-size:12.5px!important;font-weight:700;line-height:1.2;background:rgba(var(--g),.16)!important;border:1px solid rgba(var(--g),.45)!important;color:#fff!important;box-shadow:none!important;white-space:normal}
+#panel-plans .plans.cs-accounts-grid>.plan:nth-child(n){grid-column:auto!important;grid-row:auto!important}
+#panel-plans .plans.cs-accounts-grid>.plan .cs-acc-off{top:8px;right:8px;padding:4px 7px;border-radius:9px 9px 2px 9px;font-size:12px;transform:rotate(5deg);box-shadow:0 4px 12px rgba(255,61,110,.45)}
+#panel-plans .plans.cs-accounts-grid>.plan .cs-acc-off small{font-size:7.5px;letter-spacing:.1em}
+#panel-plans .plans.cs-accounts-grid>.plan .cs-acc-save{margin:6px auto 0;padding:3px 9px;font-size:10.5px;box-shadow:none}
+#panel-plans .plans.cs-accounts-grid>.plan a.btn{display:flex!important;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#3dff8f,#18c75e 55%,#0d9e4b)!important;border:0!important;color:#06210f!important;animation:none!important;margin-top:auto!important}
+#panel-plans .plans.cs-accounts-grid>.plan a.btn::before{content:none!important}
+#panel-plans .plans.cs-accounts-grid>.plan .cs-acc-wa{width:16px;height:16px}
+#panel-plans .plans.cs-accounts-grid>.plan .cs-acc-save+*{margin-top:12px}
+@media(max-width:980px){#panel-plans .plans.cs-accounts-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:640px){
+ #panel-plans .plans.cs-accounts-grid{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ #panel-plans .plans.cs-accounts-grid::-webkit-scrollbar{display:none}
+ #panel-plans .plans.cs-accounts-grid>.plan{flex:0 0 136px;scroll-snap-align:start}
+ #panel-plans .plans.cs-accounts-grid>.plan:hover{transform:none}
+ #panel-plans .plans.cs-accounts-grid>.plan .cs-acc-save{display:none}
+}
+.csx-vidbtn{border:1px solid #d6ae6299;border-radius:16px;padding:14px 18px;background:#ffffff0d;color:#fbf3e0;font:700 14px system-ui,sans-serif;cursor:pointer}
+.csx-vidbtn:hover{background:#ffffff1a}
+#csxModal .csx-vidrow{display:flex;align-items:center;gap:12px;width:calc(100% - 48px);margin:0 24px 18px;padding:12px 14px;border-radius:14px;border:1px solid rgba(242,139,230,.4);background:rgba(227,87,214,.1);color:#f5f3ff;text-align:left;cursor:pointer;font-family:system-ui,sans-serif}
+#csxModal .csx-vidrow[hidden]{display:none}
+#csxModal .csx-vidrow span:last-child{display:flex;flex-direction:column}#csxModal .csx-vidrow b{font-size:14.5px}#csxModal .csx-vidrow small{font-size:12px;color:#b7b5d3}
+#csxModal .csx-vplay{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e357d6;color:#14051a;font-size:15px}
+.csx-vdlg{margin:auto;inset:0;padding:0;border:0;background:transparent;overflow:visible;max-width:100vw;max-height:100vh}
+.csx-vdlg::backdrop{background:rgba(4,4,16,.9)}
+.csx-vdlg video{display:block;height:min(86vh,760px);max-width:94vw;aspect-ratio:9/16;object-fit:contain;border-radius:22px;background:#000}
+.csx-vdlg .csx-x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#111;font-size:18px;cursor:pointer}
+@media(max-width:700px){#csxModal .csx-vidrow{width:calc(100% - 32px);margin:0 16px 14px}}
+@media(prefers-reduced-motion:reduce){#csxPlans .csx-card,#csxPlans .csx-card.csx-flash{transition:none;animation:none}}
+</style>
+<script id="csx-plans-js">
+(function(){
+ var dlg=document.getElementById('csxModal'),body=document.getElementById('csxMBody');if(!dlg||!body)return;
+ var INFO={basico:{n:'Plan Básico',p:'$55',u:'MXN/mes',d:'$1.83 al día',c:'#7fe6fa'},medio:{n:'Plan Medio',p:'$99',u:'MXN/mes',d:'$3.30 al día · con Mi Tienda',c:'#f28be6'},
+  anual:{n:'Plan Anual',p:'$499',u:'MXN/año',d:'$1.37 al día · ahorras $689',c:'#cbb2ff'},vip:{n:'Premium VIP',p:'$280',u:'MXN/30 días',d:'$9.33 al día · 8 estudios exclusivos',c:'#f0d68e'}};
+ function card(k){var b=k==='vip'?document.getElementById('planPremiumVIP'):document.getElementById(k==='basico'?'btnBasico':k==='medio'?'btnMedio':'btnAnual');return b?(k==='vip'?b:b.closest('.plan')):null;}
+ var moved=null,mark=null;
+ function putBack(){if(moved&&mark&&mark.parentNode){mark.parentNode.insertBefore(moved,mark);mark.remove();}moved=null;mark=null;}
+ function open(k){var c=card(k),i=INFO[k];if(!c||!i)return;putBack();
+  mark=document.createComment('csx');c.parentNode.insertBefore(mark,c);body.appendChild(c);moved=c;
+  dlg.style.setProperty('--mc',i.c);document.getElementById('csxMEb').textContent=i.n;
+  document.getElementById('csxMTitle').innerHTML=i.p+'<small>'+i.u+'</small>';document.getElementById('csxMDay').textContent=i.d;
+  try{dlg.showModal();}catch(e){dlg.setAttribute('open','');}dlg.scrollTop=0;
+  var vr=document.getElementById('csxVidRow');if(vr)vr.hidden=(k==='basico');
+  if(window.csTrack)try{csTrack('ver_plan',{plan:k});}catch(e){}}
+ function close(){try{dlg.close();}catch(e){dlg.removeAttribute('open');putBack();}}
+ dlg.addEventListener('close',putBack);
+ document.getElementById('csxX').addEventListener('click',close);
+ dlg.addEventListener('click',function(e){if(e.target===dlg)close();});
+ document.getElementById('csxPlans').addEventListener('click',function(e){var b=e.target.closest('[data-csx-open]');if(b)open(b.getAttribute('data-csx-open'));});
+ var cmp=document.getElementById('csxCmp');if(cmp)cmp.addEventListener('click',function(e){e.preventDefault();var t=document.getElementById('vsCompare');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});
+ window.csxOpenPlan=open;
+ // Lo que antes bajaba a una tarjeta vieja (botones de Mi Tienda o de Premium) ahora señala la tarjeta nueva.
+ function flash(k){var n=document.querySelector('#csxPlans .csx-'+k);if(!n)return;n.scrollIntoView({behavior:'smooth',block:'center'});n.classList.remove('csx-flash');void n.offsetWidth;n.classList.add('csx-flash');}
+ ['basico','medio','anual','vip'].forEach(function(k){var c=card(k);if(c)c.scrollIntoView=function(){if(moved!==c)flash(k);};});
+})();
+
+(function(){var d=document.getElementById('csxVid'),v=document.getElementById('csxVidEl');if(!d||!v)return;
+ function open(){try{d.showModal();}catch(e){d.setAttribute('open','');}try{v.currentTime=0;}catch(e){}var p=v.play();if(p&&p.catch)p.catch(function(){});if(window.csTrack)try{csTrack('ver_video_tienda',{});}catch(e){}}
+ function close(){try{v.pause();}catch(e){}try{d.close();}catch(e){d.removeAttribute('open');}}
+ document.addEventListener('click',function(e){if(e.target.closest('[data-csx-video]')){e.preventDefault();open();}});
+ document.getElementById('csxVidX').addEventListener('click',close);d.addEventListener('click',function(e){if(e.target===d)close();});d.addEventListener('close',function(){try{v.pause();}catch(e){}});
+})();
+</script>
+<script id="csx-hello-js">
+/* Saludo con voz al iniciar sesión (sale después de tocar "Entrar", así el navegador lo permite). */
+(function(){
+ function speak(txt){try{if(!window.speechSynthesis)return;var u=new SpeechSynthesisUtterance(txt),vs=speechSynthesis.getVoices()||[];
+  var v=vs.find(function(x){return /es[-_]MX/i.test(x.lang);})||vs.find(function(x){return /^es/i.test(x.lang);});if(v)u.voice=v;u.lang=v?v.lang:'es-MX';u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+ window.csHello=function(r){r=r||{};var h=new Date().getHours(),hola=h>=5&&h<12?'Buenos días':h>=12&&h<19?'Buenas tardes':'Buenas noches';
+  var n=String(r.username||'').trim();if(n.indexOf('@')>=0)n='';if(n)n=n.charAt(0).toUpperCase()+n.slice(1);
+  var txt=hola+(n?', '+n:'')+'. '+(r.trial?'Bienvenido a tu prueba gratis de Cruz Sublime. Disfrútala.':'Qué gusto tenerte en Cruz Sublime. Tus herramientas ya están listas.');
+  speak(txt);
+  var t=document.createElement('div');t.className='csx-hello';t.setAttribute('role','status');t.textContent='👋 '+hola+(n?', '+n:'')+'. ¡Bienvenido!';document.body.appendChild(t);
+  setTimeout(function(){t.classList.add('out');setTimeout(function(){t.remove();},500);},4200);};
+})();
+</script>
+<style>.csx-hello{position:fixed;left:50%;top:18px;z-index:99999;transform:translateX(-50%);max-width:92vw;padding:12px 20px;border-radius:999px;background:linear-gradient(90deg,#38d9f5,#e357d6);color:#0b0a22;font:800 15px system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(227,87,214,.45);transition:opacity .5s}.csx-hello.out{opacity:0}</style>
 </body>
 </html>
