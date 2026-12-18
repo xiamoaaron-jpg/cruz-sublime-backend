@@ -6136,60 +6136,7 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
 
   <!-- MEMBRESÍA -->
   <div class="panel active" id="panel-plans">
-    <section class="cs-shop" id="csShopPromo" aria-label="Mi Tienda: tu tienda en un enlace">
-      <div class="cs-shop-tx">
-        <span class="cs-shop-eb">✦ Nuevo · incluido desde el paquete Medio ✦</span>
-        <h2>Tu tienda en <em>un enlace</em></h2>
-        <p>Lo que ya tienes hecho se vende solo: tus clientes ven tus productos, los <b>apartan con anticipo</b> y te llega todo por WhatsApp con folio. Lo que haces sobre pedido lo comparan, eligen y te lo piden con su anticipo.</p>
-        <ul>
-          <li><b>⚡ Listo para llevar</b><span>Piezas ya hechas con «entrega inmediata». Al apartarlas nadie más las puede tomar.</span></li>
-          <li><b>🎨 Hazlo a tu gusto</b><span>Opciones lado a lado (algodón o poliéster), tiempo de entrega y anticipo calculado.</span></li>
-          <li><b>📲 Directo a tu app</b><span>Confirmas el anticipo y el pedido aparece en tu app del celular.</span></li>
-        </ul>
-        <div class="cs-shop-cta"><button type="button" class="cs-shop-go" id="csShopGo">Quiero mi tienda · $99/mes</button><button type="button" class="csx-vidbtn" data-csx-video>▶ Ver el video (51 s)</button><span>Sin comisiones por venta</span></div>
-      </div>
-      <div class="cs-shop-ph"><div class="cs-shop-phone"><i></i><iframe id="csShopDemo" title="Tienda de ejemplo" loading="lazy"></iframe></div><small>Pruébala: es una tienda de ejemplo</small></div>
-    </section>
-    <style>
-    #csShopPromo{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:28px;align-items:center;margin:0 0 22px;padding:28px clamp(16px,3vw,36px);border-radius:28px;overflow:hidden;color:#f5f1e8;text-align:left;
-      background:radial-gradient(80% 90% at 100% 0%,#5a3d12aa,transparent 60%),radial-gradient(70% 80% at 0% 100%,#3a1550aa,transparent 60%),#0b0a0e;border:1px solid #d6ae6277;box-shadow:0 30px 80px #000a}
-    #csShopPromo .cs-shop-eb{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#d6ae62;font-weight:700}
-    #csShopPromo h2{display:block;margin:10px 0 12px;font:500 clamp(34px,5vw,56px)/1.02 "Bodoni 72",Didot,Georgia,serif;color:#fbf3e0;background:none;-webkit-text-fill-color:currentColor;letter-spacing:0}
-    #csShopPromo h2 em{font-style:italic;background:linear-gradient(100deg,#b8842f,#f4dfa6 50%,#c9973f);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-    #csShopPromo p{margin:0 0 16px;color:#d9ccb2;font-size:15.5px;line-height:1.6;max-width:600px}#csShopPromo p b{color:#fff}
-    #csShopPromo ul{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px}
-    #csShopPromo li{display:grid;gap:2px;padding:11px 14px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14}
-    #csShopPromo li b{font-size:15px;color:#fbf3e0}#csShopPromo li span{font-size:13px;color:#b9ad97;line-height:1.45}
-    #csShopPromo .cs-shop-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}#csShopPromo .cs-shop-cta span{font-size:12.5px;color:#9c9282}
-    #csShopPromo .cs-shop-go{border:0;border-radius:16px;padding:15px 22px;font:800 15px system-ui,sans-serif;color:#1d1406;cursor:pointer;background:linear-gradient(110deg,#a8782d,#f6e2ac 45%,#c9973f 70%,#f0d390);box-shadow:0 14px 34px #c9973f55,inset 0 1px 0 #fff8}
-    #csShopPromo .cs-shop-ph{display:grid;justify-items:center;gap:10px}#csShopPromo .cs-shop-ph small{color:#9c9282;font-size:12px}
-    #csShopPromo .cs-shop-phone{position:relative;width:300px;height:600px;border-radius:44px;padding:12px;background:linear-gradient(145deg,#2b2419,#0b0907);border:1px solid #d6ae6288;box-shadow:0 30px 70px #000c,inset 0 0 0 2px #000}
-    #csShopPromo .cs-shop-phone i{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:90px;height:22px;border-radius:20px;background:#000;z-index:2}
-    #csShopPromo iframe{display:block;width:100%;height:100%;border:0;border-radius:33px;background:#09090b}
-    @media(max-width:860px){#csShopPromo{grid-template-columns:1fr}#csShopPromo .cs-shop-phone{width:280px;height:540px}}
-    </style>
-    <script>
-    (function(){
-      var f=document.getElementById('csShopDemo'),go=document.getElementById('csShopGo');if(!f)return;
-      if(go)go.addEventListener('click',function(){var m=document.getElementById('btnMedio');var c=m&&m.closest('.plan');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});});
-      var DEMO={biz:{name:'Cruz Sublime',slogan:'Sublimación y DTF con estilo',phone:'527201520366',accent:'#d6ae62',delivery:'Entregas en CDMX y envíos',pay:'Transferencia o depósito. Te mandamos los datos por WhatsApp.',deposit:50,hold:2},
-       products:[
-        {id:'d1',name:'Playera negra DTF «Corona»',price:250,kind:'listo',stock:1,cat:'Playeras',sizes:['M'],img:'imagenes/hombre/frente/negro.webp',imgs:['imagenes/hombre/espalda/negro.webp'],star:true,desc:'Algodón con impresión DTF, ya lista para entregar. Talla M.'},
-        {id:'d2',name:'Taza café «Buenos días»',price:150,kind:'listo',stock:3,cat:'Tazas',img:'taza-fondo-cafe-1-mini.webp',star:true,desc:'Taza de cerámica 11 oz, apta para microondas.'},
-        {id:'d3',name:'Taza gamer RGB',price:170,kind:'listo',stock:2,cat:'Tazas',img:'taza-fondo-gamer-1-mini.webp'},
-        {id:'d4',name:'Playera rosa «Mamá»',price:230,kind:'listo',stock:2,cat:'Playeras',sizes:['CH','M'],img:'imagenes/mujer/frente/rosa.webp'},
-        {id:'p1',name:'Playera con tu diseño',price:180,kind:'pedido',days:3,cat:'Playeras',sizes:['CH','M','G','XG'],colors:['Blanco','Negro'],img:'imagenes/hombre/frente/blanco.webp',star:true,desc:'Tu foto, tu frase o tu logo.',
-         opts:[{n:'Poliéster sublimada',p:180,d:'Colores vivos que no se despintan. Ideal para fotos.'},{n:'Algodón con DTF',p:240,d:'Más fresca y suave. Ideal para logos y frases.'}]},
-        {id:'p2',name:'Taza con tu foto',price:120,kind:'pedido',days:2,cat:'Tazas',img:'taza-fondo-marmol-mini.webp'},
-        {id:'p3',name:'Sudadera personalizada',price:450,kind:'pedido',days:5,cat:'Sudaderas',sizes:['CH','M','G','XG'],img:'sudadera-hombre-blanca-frente-v2.webp'}]};
-      var started=false;
-      function boot(){if(started)return;started=true;
-        fetch('tienda.html',{cache:'no-cache'}).then(function(r){return r.text();}).then(function(t){
-          var b='window.__CAT__='+JSON.stringify({preview:true,demo:true,base:'',data:DEMO}).replace(/</g,'\\u003c')+';';
-          f.srcdoc=t.replace('__BOOT__',function(){return b;}).replace(/__TITLE__/g,'Tienda de ejemplo').replace(/__DESC__|__IMAGE__/g,'');}).catch(function(){});}
-      if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){boot();io.disconnect();}},{rootMargin:'300px'});io.observe(f);}else boot();
-    })();
-    </script>
+    
     <div class="card">
       <h2><span class="num">★</span> Elige tu plan</h2>
       <p class="hint" style="color:var(--muted);font-size:13px;margin-bottom:18px">Elige entre nuestros cuatro planes. Premium VIP incluye 50 créditos de IA.</p>
@@ -6198,8 +6145,8 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
         <div class="csx-card csx-basico" data-plan="basico">
           <span class="csx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15c-2-2-3-6-1-10 4 1 7 4 8 8-3 2-5 2-7 2z"/><path d="M9.5 14.5 6 18M8 12l-3 1 2 2M12 16l-1 3 2-2"/></svg></span>
           <div class="csx-top"><b class="csx-name">Básico</b></div>
-          <p class="csx-kick"><span class="csx-kd">Para empezar</span><span class="csx-km">Herramientas esenciales</span></p>
-          <p class="csx-price">$55<small>MXN/mes</small></p>
+          <p class="csx-kick"><span class="csx-kd">Para empezar</span><span class="csx-km">Lo esencial</span></p>
+          <p class="csx-price">$55<small><span class="csx-mxn">MXN</span>/mes</small></p>
           <p class="csx-day">$1.83 al día</p>
           <ul class="csx-feats"><li>Calculadora DTF y Semitonos</li><li>Mejorador y Removedor de fondo</li><li>Mug Studio y Playera Studio</li><li>Descargas ilimitadas</li></ul>
           <button type="button" class="csx-more" data-csx-open="basico">Ver todo lo que incluye</button>
@@ -6209,8 +6156,8 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
         <div class="csx-card csx-medio" data-plan="medio">
           <span class="csx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
           <div class="csx-top"><b class="csx-name">Medio</b><span class="csx-badge">Más popular</span></div>
-          <p class="csx-kick"><span class="csx-kd">Para vender más · con Mi Tienda</span><span class="csx-km">Más popular · con Mi Tienda</span></p>
-          <p class="csx-price">$99<small>MXN/mes</small></p>
+          <p class="csx-kick"><span class="csx-kd">Para vender más · con Mi Tienda</span><span class="csx-km">Con Mi Tienda</span></p>
+          <p class="csx-price">$99<small><span class="csx-mxn">MXN</span>/mes</small></p>
           <p class="csx-day">$3.30 al día</p>
           <ul class="csx-feats"><li>Todo lo del Básico</li><li>Mi Tienda con apartados</li><li>Vectorizador y Piedrería</li><li>Canva Pro de regalo</li></ul>
           <button type="button" class="csx-more" data-csx-open="medio">Ver todo lo que incluye</button>
@@ -6221,7 +6168,7 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
           <span class="csx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
           <div class="csx-top"><b class="csx-name">Anual</b><span class="csx-badge">Ahorra $689</span></div>
           <p class="csx-kick"><span class="csx-kd">El plan Medio, todo el año</span><span class="csx-km">Ahorras $689</span></p>
-          <p class="csx-price">$499<small>MXN/año</small></p>
+          <p class="csx-price">$499<small><span class="csx-mxn">MXN</span>/año</small></p>
           <p class="csx-day">$1.37 al día</p>
           <ul class="csx-feats"><li>Todo lo del plan Medio</li><li>12 meses de acceso</li><li>Pagas una sola vez</li><li>Soporte prioritario</li></ul>
           <button type="button" class="csx-more" data-csx-open="anual">Ver todo lo que incluye</button>
@@ -6232,7 +6179,7 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
           <span class="csx-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg></span>
           <div class="csx-top"><b class="csx-name">Premium VIP</b><span class="csx-badge">Completo</span></div>
           <p class="csx-kick"><span class="csx-kd">Todo, con IA</span><span class="csx-km">Todo, con IA</span></p>
-          <p class="csx-price">$280<small>MXN/30 días</small></p>
+          <p class="csx-price">$280<small><span class="csx-mxn">MXN</span>/30 días</small></p>
           <p class="csx-day">$9.33 al día</p>
           <ul class="csx-feats"><li>Todo lo de los otros planes</li><li>8 estudios exclusivos</li><li>Créditos de IA cada mes</li><li>Tienda verificada con videos</li></ul>
           <button type="button" class="csx-more" data-csx-open="vip">Ver todo lo que incluye</button>
@@ -6240,7 +6187,6 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
           <svg class="csx-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
         </div>
       </div>
-      <p class="csx-cmp"><a href="#vsCompare" id="csxCmp">Compara todos los planes →</a></p>
       <dialog class="csx-modal" id="csxModal" aria-labelledby="csxMTitle">
         <div class="csx-mhead">
           <div><p class="csx-meb" id="csxMEb"></p><h3 id="csxMTitle"></h3><p class="csx-mday" id="csxMDay"></p></div>
@@ -6248,6 +6194,9 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
         </div>
         <button type="button" class="csx-vidrow" id="csxVidRow" data-csx-video hidden><span class="csx-vplay" aria-hidden="true">▶</span><span><b>Mira cómo funciona Mi Tienda</b><small>Video de 51 segundos</small></span></button>
         <div class="csx-mbody" id="csxMBody"></div>
+        <details class="csx-mtr"><summary><span class="csx-tr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span><span><b>¿Prefieres transferencia?</b><small>Desde la app de tu banco</small></span><svg class="csx-chv" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></summary>
+          <div class="csx-mtr-in"><small>Banorte · Aaron Alcantara · CLABE</small><b>072580013897956190</b><button type="button" class="csx-b-grad" data-csx-copy="072580013897956190">Copiar CLABE</button><small>Después manda tu comprobante al WhatsApp <b>720 152 0366</b> con tu nombre y correo.</small></div>
+        </details>
       </dialog>
       <div class="plans csx-old">
         <div class="plan">
@@ -6421,6 +6370,7 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
  if(a.dataset.vsGo==='plan'){t.classList.remove('vs-flash');void t.offsetWidth;t.classList.add('vs-flash');}});})();
 </script>
 
+    <details class="csx-cmpbox" id="csxCmpBox"><summary><span><b>Compara todos los planes</b><small>Mira qué trae cada uno, lado a lado</small></span><svg class="csx-chv" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></summary>
     <!-- COMPARATIVA DE PLANES -->
     <section class="vs vs-compact" id="vipShow" aria-label="Compara los planes">
       <span class="cs-gold-ring" aria-hidden="true"></span><span class="cs-gold-spark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -6450,14 +6400,18 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
       <p class="vs-scrollhint">Desliza la tabla para ver todos los planes →</p>
       <div class="vs-close vs-close-sm"><a class="vs-cta" href="#planPremiumVIP" data-vs-go="plan">Quiero Premium VIP <span aria-hidden="true">→</span></a></div>
     </section>
+    </details>
       <!-- Pedidos personalizados: independiente de pagos y membresías -->
-      <section class="cs-orders cs-orders-art" aria-label="Pedidos personalizados Cruz Sublime">
-  <div class="cs-orders-artwrap">
-    <img src="pedidos-personalizados.webp" alt="Pedidos personalizados Cruz Sublime: tazas, playeras, termos, gorras, bolsas y DTF. Hacer pedido por WhatsApp al +52 56 6971 7042." loading="lazy" decoding="async">
-    <a class="cs-orders-artlink" href="https://wa.me/525669717042?text=%5BPEDIDO%5D%20Hola%2C%20vengo%20de%20Cruz%20Sublime%20y%20quiero%20cotizar%20un%20pedido%20personalizado." target="_blank" rel="noopener noreferrer" aria-label="Hacer pedido personalizado por WhatsApp al +52 56 6971 7042" title="Hacer pedido por WhatsApp"></a>
-  </div>
-  <div class="cs-orders-artnote cs-pop-bar"><div class="cs-pop-chips"><span style="--c:#3fc3ee">Tazas</span><span style="--c:#e66bc0">Playeras</span><span style="--c:#ffd23d">Termos</span><span style="--c:#a46bff">Gorras</span><span style="--c:#2ee6a8">DTF</span></div><a class="cs-pop-cta" href="https://wa.me/525669717042?text=%5BPEDIDO%5D%20Hola%2C%20vengo%20de%20Cruz%20Sublime%20y%20quiero%20cotizar%20un%20pedido%20personalizado." target="_blank" rel="noopener noreferrer"><i class="cs-pop-ic"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.1 19.8L3 29l6.4-1.7A13 13 0 1 0 16 3Zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.8 1 1-3.7-.2-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.1-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-1-1.7-2.1-1.9-2.4-.2-.3 0-.5.2-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.3c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.3 1.4 3.5c.2.2 2.3 3.5 5.6 4.9.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.6-.5Z"/></svg></i><span><b>Cotizar mi pedido</b><small>Respuesta por WhatsApp</small></span><em aria-hidden="true">→</em></a></div>
-</section>
+      <section class="csx-band csx-shop" id="csShopPromo" aria-label="Mi Tienda: tu tienda en un enlace">
+        <img class="csx-band-img" src="static/mi-tienda-intro.jpg" alt="Mi Tienda en el celular" loading="lazy" decoding="async" width="74" height="132">
+        <div class="csx-band-tx"><p class="csx-band-eb">Nuevo · desde el plan Medio</p><h3>Tu tienda en un enlace</h3><p>Tus clientes ven tus piezas, las apartan con anticipo y te llega todo por WhatsApp. Sin comisiones por venta.</p></div>
+        <div class="csx-band-btns"><button type="button" class="csx-b-gold" id="csShopGo">Quiero mi tienda · $99/mes</button><button type="button" class="csx-b-line" data-csx-video>▶ Ver video (51 s)</button></div>
+      </section>
+      <section class="csx-band csx-orders" aria-label="Pedidos personalizados Cruz Sublime">
+        <img class="csx-band-img" src="pedidos-personalizados.webp" alt="Pedidos personalizados: tazas, playeras, termos, gorras y DTF" loading="lazy" decoding="async" width="170" height="93">
+        <div class="csx-band-tx"><p class="csx-band-eb">Pedidos personalizados</p><h3>¿Quieres que lo hagamos por ti?</h3><div class="csx-chips"><span style="--c:#3fc3ee">Tazas</span><span style="--c:#e66bc0">Playeras</span><span style="--c:#ffd23d">Termos</span><span style="--c:#a46bff">Gorras</span><span style="--c:#2ee6a8">DTF</span></div></div>
+        <div class="csx-band-btns"><a class="csx-b-wa" href="https://wa.me/525669717042?text=%5BPEDIDO%5D%20Hola%2C%20vengo%20de%20Cruz%20Sublime%20y%20quiero%20cotizar%20un%20pedido%20personalizado." target="_blank" rel="noopener noreferrer">Cotizar por WhatsApp</a></div>
+      </section>
       <details class="cs-orders-payment"><summary>💳 ¿Ya pagaste una membresía? Enviar comprobante</summary><p>Envía tu comprobante con tu nombre y correo al WhatsApp <b>720 152 0366</b>. Tu código te llega por WhatsApp, no por correo.</p><a href="https://wa.me/527201520366?text=%5BPAGO%20MEMBRES%C3%8DA%5D%20Hola%2C%20ya%20pagu%C3%A9%20mi%20membres%C3%ADa%20de%20Cruz%20Sublime.%20Te%20env%C3%ADo%20mi%20comprobante.%0APlan%3A%20%0AMi%20nombre%3A%20%0AMi%20correo%3A%20" target="_blank" rel="noopener noreferrer">Enviar comprobante de membresía por WhatsApp</a></details>
       <p style="margin-top:20px;font-size:12.5px;color:var(--muted);text-align:center;">
         Los botones redirigen a Mercado Pago. Después del pago, te mandamos el código por WhatsApp.
@@ -6566,36 +6520,20 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
     </div>
 
 
-    <section class="card cs-tr" style="margin-top:22px">
-      <div class="cs-tr-head"><span class="cs-tr-badge">🏦</span><div><h2>Pago por transferencia</h2><p>Si no tienes Mercado Pago, puedes transferir directamente desde la app de tu banco.</p></div></div>
-      <div class="cs-tr-grid">
-        <div class="cs-bank" aria-label="Datos bancarios">
-          <div class="cs-bank-top"><span class="cs-bank-chip" aria-hidden="true"></span><span class="cs-bank-name">Banorte</span></div>
-          <div class="cs-bank-lbl">CLABE interbancaria</div>
-          <div class="cs-bank-clabe"><span class="val" id="clabeVal">072580013897956190</span></div>
-          <div class="cs-bank-bot"><div><small>Titular</small><b>Aaron Alcantara</b></div><div class="cs-bank-logo">CRUZ<br>SUBLIME</div></div>
-        </div>
-        <div class="cs-tr-side">
-          <button class="btn" id="btnCopyClabe">Copiar CLABE</button>
-          <ol class="cs-tr-steps">
-            <li style="--c:#3fc3ee"><b>1</b><span>Copia la CLABE y transfiere desde tu banco.</span></li>
-            <li style="--c:#e66bc0"><b>2</b><span>Toma captura del comprobante.</span></li>
-            <li style="--c:#25d366"><b>3</b><span>Envíala por WhatsApp con tu nombre y correo.</span></li>
-          </ol>
-          <p class="cs-wa-note"><b>Importante:</b> tu código <u>no llega por correo</u>. Manda tu comprobante al WhatsApp <b>720 152 0366</b> y por ahí te enviamos tu código.</p>
-          <a class="cs-tr-wa" href="https://wa.me/527201520366?text=%5BPAGO%20MEMBRES%C3%8DA%5D%20Hola%2C%20ya%20hice%20mi%20transferencia%20a%20Cruz%20Sublime.%20Te%20env%C3%ADo%20mi%20comprobante.%0APlan%3A%20%0AMi%20nombre%3A%20%0AMi%20correo%3A%20" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.1 19.8L3 29l6.4-1.7A13 13 0 1 0 16 3Zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.8 1 1-3.7-.2-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.1-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-1-1.7-2.1-1.9-2.4-.2-.3 0-.5.2-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.3c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.3 1.4 3.5c.2.2 2.3 3.5 5.6 4.9.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.6-.5Z"/></svg><span>Enviar comprobante</span></a>
-        </div>
-      </div>
+    <section class="csx-tr" id="csxTransfer" aria-label="Pago por transferencia">
+      <span class="csx-tr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span>
+      <div class="csx-tr-tx"><small>¿Prefieres transferencia? · Banorte · Aaron Alcantara</small><b id="clabeVal">072580013897956190</b></div>
+      <div class="csx-tr-btns"><button type="button" class="csx-b-grad" id="btnCopyClabe">Copiar CLABE</button><a class="csx-b-waline" href="https://wa.me/527201520366?text=%5BPAGO%20MEMBRES%C3%8DA%5D%20Hola%2C%20ya%20hice%20mi%20transferencia%20a%20Cruz%20Sublime.%20Te%20env%C3%ADo%20mi%20comprobante.%0APlan%3A%20%0AMi%20nombre%3A%20%0AMi%20correo%3A%20" target="_blank" rel="noopener noreferrer">Enviar comprobante</a></div>
     </section>
 
 
     <section class="card cs-faq" id="faq" style="margin-top:22px">
       <div class="cs-faq-head"><span class="cs-faq-q" aria-hidden="true">?</span><div><h2>Preguntas frecuentes</h2><p>Lo que más nos preguntan los emprendedores antes de empezar.</p></div></div>
       <div class="cs-faq-grid">
-        <article class="faq-item" style="--c:#3fc3ee"><i aria-hidden="true">🎨</i><h3>¿Necesito saber diseñar?</h3><p>No. Las herramientas son fáciles de usar. Subes tu imagen y obtienes el resultado en segundos.</p></article>
-        <article class="faq-item" style="--c:#e66bc0"><i aria-hidden="true">🖼️</i><h3>¿Qué formato de archivo subo?</h3><p>PNG con fondo transparente para DTF. JPG o PNG para el resto de herramientas.</p></article>
-        <article class="faq-item" style="--c:#ffd23d"><i aria-hidden="true">⚡</i><h3>¿Cuánto tarda en llegar mi código?</h3><p>Después de tu pago, te lo mandamos por WhatsApp en menos de 24 horas.</p></article>
-        <article class="faq-item" style="--c:#2ee6a8"><i aria-hidden="true">🔄</i><h3>¿Puedo renovar después?</h3><p>Sí. Solo compras otro código y sigues con el mismo correo. No pierdes nada.</p></article>
+        <details class="csx-faqi" style="--c:#3fc3ee"><summary><i aria-hidden="true">🎨</i><h3>¿Necesito saber diseñar?</h3><svg class="csx-chv" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></summary><p>No. Las herramientas son fáciles de usar. Subes tu imagen y obtienes el resultado en segundos.</p></details>
+        <details class="csx-faqi" style="--c:#e66bc0"><summary><i aria-hidden="true">🖼️</i><h3>¿Qué formato de archivo subo?</h3><svg class="csx-chv" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></summary><p>PNG con fondo transparente para DTF. JPG o PNG para el resto de herramientas.</p></details>
+        <details class="csx-faqi" style="--c:#ffd23d"><summary><i aria-hidden="true">⚡</i><h3>¿Cuánto tarda en llegar mi código?</h3><svg class="csx-chv" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></summary><p>Después de tu pago, te lo mandamos por WhatsApp en menos de 24 horas.</p></details>
+        <details class="csx-faqi" style="--c:#2ee6a8"><summary><i aria-hidden="true">🔄</i><h3>¿Puedo renovar después?</h3><svg class="csx-chv" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></summary><p>Sí. Solo compras otro código y sigues con el mismo correo. No pierdes nada.</p></details>
       </div>
       <div class="cs-faq-more"><span>¿Tienes otra duda?</span><a href="https://wa.me/525669717042?text=%5BAYUDA%5D%20Hola%2C%20tengo%20una%20duda%20sobre%20Cruz%20Sublime." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.1 19.8L3 29l6.4-1.7A13 13 0 1 0 16 3Zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.8 1 1-3.7-.2-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.1-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-1-1.7-2.1-1.9-2.4-.2-.3 0-.5.2-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6l-1-2.3c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.3 1.4 3.5c.2.2 2.3 3.5 5.6 4.9.8.3 1.4.5 1.9.6.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.6-.5Z"/></svg> Pregúntanos por WhatsApp</a></div>
     </section>
@@ -15292,7 +15230,11 @@ body.csm-on:not(.csm-prices) #csNav .tab[data-tab="plans"]::after{display:none!i
  #csxPlans .csx-badge{display:none}
  #csxPlans .csx-top{min-width:0;gap:6px}
  #csxPlans .csx-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
- #csxPlans .csx-kd{display:none}#csxPlans .csx-km{display:inline}
+ #csxPlans .csx-kd,#csxPlans .csx-mxn{display:none}#csxPlans .csx-km{display:inline}
+ #csxPlans .csx-medio .csx-badge{display:inline-block;flex:none;font-size:9px;padding:2px 6px}
+ #csxPlans .csx-card{column-gap:10px;padding:12px}
+ #csxPlans .csx-ic{width:38px;height:38px}
+ #panel-plans>.card{padding-left:14px!important;padding-right:14px!important}
  #csxPlans .csx-price{white-space:nowrap}
  #csxPlans .csx-kick{grid-column:2;margin:2px 0 0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #csxPlans .csx-price{grid-column:3;grid-row:1/3;margin:0;font-size:20px;text-align:right;display:flex;flex-direction:column;align-items:flex-end}
@@ -15371,6 +15313,77 @@ body.csm-on:not(.csm-prices) #csNav .tab[data-tab="plans"]::after{display:none!i
 .csx-vdlg video{display:block;height:min(86vh,760px);max-width:94vw;aspect-ratio:9/16;object-fit:contain;border-radius:22px;background:#000}
 .csx-vdlg .csx-x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#111;font-size:18px;cursor:pointer}
 @media(max-width:700px){#csxModal .csx-vidrow{width:calc(100% - 32px);margin:0 16px 14px}}
+
+/* ===== Resto de la página de paquetes, ordenado (dic 2026) ===== */
+.csx-cmpbox{margin:18px 0 0;border:1px solid rgba(230,195,106,.35);border-radius:16px;background:rgba(16,16,44,.6);text-align:left}
+.csx-cmpbox>summary,.csx-mtr>summary,.csx-faqi>summary{list-style:none;cursor:pointer}
+.csx-cmpbox>summary::-webkit-details-marker,.csx-mtr>summary::-webkit-details-marker,.csx-faqi>summary::-webkit-details-marker{display:none}
+.csx-cmpbox>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;min-height:44px}
+.csx-cmpbox>summary span{display:flex;flex-direction:column}.csx-cmpbox>summary b{font-size:16px;color:#fff}.csx-cmpbox>summary small{font-size:13px;color:#a5a3c2}
+.csx-chv{width:20px;height:20px;flex:none;fill:none;stroke:#f0d68e;stroke-width:2;stroke-linecap:round;transition:transform .2s}
+details[open]>summary .csx-chv{transform:rotate(180deg)}
+#csxCmpBox #vipShow{margin:0!important;padding:0 10px 16px!important;border:0!important;border-radius:0 0 16px 16px!important;box-shadow:none!important;background:transparent!important}
+#csxCmpBox #vipShow::before,#csxCmpBox #vipShow .vs-aura,#csxCmpBox #vipShow .vs-sec-top,#csxCmpBox .cs-gold-ring,#csxCmpBox .cs-gold-spark{display:none!important}
+#csxCmpBox #vipShow .vs-table{font-size:13px}
+#csxCmpBox #vipShow .vs-table th,#csxCmpBox #vipShow .vs-table td{padding:8px 10px}
+#csxCmpBox #vipShow .vs-table thead th{padding:10px 8px;font-size:16px}#csxCmpBox #vipShow .vs-table thead th b{font-size:22px}
+#csxCmpBox #vipShow .vs-table th[scope=row] small{display:none}
+#csxCmpBox #vipShow .vs-close{margin-top:14px}#csxCmpBox #vipShow .vs-cta{padding:12px 22px;font-size:13px}
+.csx-band{display:flex;align-items:center;gap:20px;margin:16px 0 0;padding:16px 20px;border-radius:18px;text-align:left;background:rgba(16,16,44,.85);border:1px solid rgba(127,230,250,.3)}
+.csx-band.csx-shop{background:linear-gradient(100deg,rgba(48,36,12,.88),rgba(20,16,40,.92) 60%);border-color:rgba(214,174,98,.5)}
+.csx-band-img{flex:none;width:74px;height:132px;object-fit:cover;border-radius:14px}
+.csx-orders .csx-band-img{width:170px;height:93px;border-radius:12px}
+.csx-band-tx{flex:1;min-width:0}
+.csx-band-eb{margin:0!important;font-size:12px!important;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#7fe6fa!important}
+.csx-shop .csx-band-eb{color:#e6c36a!important}
+.csx-band h3{display:block;margin:5px 0 4px!important;font:800 22px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif!important;color:#fff!important;background:none!important;-webkit-text-fill-color:currentColor!important;letter-spacing:-.01em}
+.csx-band-tx>p:not(.csx-band-eb){margin:0;font-size:14px;line-height:1.5;color:#d9ccb2}
+.csx-band-btns{flex:none;display:flex;flex-direction:column;gap:8px}
+.csx-b-gold,.csx-b-line,.csx-b-wa,.csx-b-grad,.csx-b-waline{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font:800 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.csx-b-gold{border:0;background:linear-gradient(110deg,#c9973f,#f4dfa6 50%,#d6ae62);color:#1d1406}
+.csx-b-line{border:1px solid rgba(214,174,98,.6);background:rgba(255,255,255,.04);color:#fbf3e0}
+.csx-b-wa{border:0;background:linear-gradient(135deg,#3dff8f,#18c75e 55%,#0d9e4b);color:#06210f}
+.csx-b-grad{border:0;background:linear-gradient(90deg,#38d9f5,#e357d6);color:#0b0a22}
+.csx-b-waline{border:1px solid rgba(37,211,102,.6);color:#7dffb5;font-weight:700}
+.csx-chips{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.csx-chips span{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--c);color:#fff;font-size:13px;font-weight:700}
+.csx-tr{display:flex;align-items:center;gap:16px;margin:16px 0 0;padding:14px 18px;border-radius:16px;background:rgba(16,16,44,.85);border:1px solid rgba(255,255,255,.1);text-align:left}
+.csx-tr-ic{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e11d48,#9f1239)}
+.csx-tr-ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+.csx-tr-tx{flex:1;min-width:220px;display:flex;flex-direction:column}.csx-tr-tx small{font-size:13px;color:#a5a3c2}
+.csx-tr-tx b{font-size:18px;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:#fff}
+.csx-tr-btns{flex:none;display:flex;gap:8px}
+#csxModal .csx-mtr{margin:0 24px 22px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.03);text-align:left}
+#csxModal .csx-mtr>summary{display:flex;align-items:center;gap:12px;padding:12px 14px}
+#csxModal .csx-mtr>summary>span:nth-child(2){flex:1;display:flex;flex-direction:column}#csxModal .csx-mtr b{font-size:14.5px}#csxModal .csx-mtr small{font-size:12.5px;color:#b7b5d3}
+#csxModal .csx-mtr .csx-tr-ic{width:38px;height:38px}
+#csxModal .csx-mtr-in{display:flex;flex-direction:column;gap:8px;padding:0 14px 14px}
+#csxModal .csx-mtr-in>b{font-size:18px;letter-spacing:.08em}
+#faq .cs-faq-head p{display:none}
+#faq .csx-faqi{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(16,16,44,.85);text-align:left;align-self:start}
+#faq .csx-faqi>summary{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:44px}
+#faq .csx-faqi i{font-style:normal;flex:none;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid var(--c)}
+#faq .csx-faqi h3{flex:1;margin:0!important;font-size:15px!important;line-height:1.3;color:#fff}
+#faq .csx-faqi p{margin:0;padding:0 14px 14px 58px;font-size:14px;line-height:1.5;color:#c3c1dd}
+#faq .csx-faqi .csx-chv{stroke:#7fe6fa}
+.cs-social .cs-social-head p{display:none}
+.cs-social .cs-social-head h2{font-size:20px!important;margin:6px 0 12px!important}
+#panel-plans #testimonios .plans.plans{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;margin-top:4px}
+#panel-plans #testimonios .plans.plans>.plan.plan{padding:16px 18px!important;border-radius:16px!important;border:1px solid rgba(var(--halo,127,230,250),.45)!important;background:rgba(16,16,44,.85)!important;box-shadow:none!important;text-align:left!important;transform:none!important;min-height:0!important}
+#panel-plans #testimonios .plans.plans>.plan.plan::after,#panel-plans #testimonios .plans.plans>.plan.plan::before,#panel-plans #testimonios .plans.plans>.plan.plan h3::before,#panel-plans #testimonios .cs-pl-dots,#panel-plans #testimonios .cs-pl-blob{content:none!important;display:none!important}
+#panel-plans #testimonios .plans>.plan p{font-size:14px!important;line-height:1.5!important;margin-bottom:10px!important;color:#dcdaf0!important}
+#testimonios>.hint{display:none}
+@media(max-width:760px){
+ .csx-band{flex-direction:column;align-items:stretch;gap:12px;padding:16px}
+ .csx-band .csx-band-img{display:none}
+ .csx-band-btns{flex-direction:column}
+ .csx-band h3{font-size:20px!important}
+ .csx-tr{flex-wrap:wrap}.csx-tr-tx{min-width:0;flex:1 1 200px}.csx-tr-tx b{font-size:16px}.csx-tr-btns{width:100%}.csx-tr-btns>*{flex:1 1 0;min-width:0;padding:0 8px;white-space:normal;text-align:center}
+ #csxModal .csx-mtr{margin:0 16px 18px}
+ #panel-plans #testimonios .plans.plans{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:6px}
+ #panel-plans #testimonios .plans.plans>.plan.plan{flex:0 0 80%;scroll-snap-align:start}
+ #faq .csx-faqi p{padding-left:14px}
+}
 @media(prefers-reduced-motion:reduce){#csxPlans .csx-card,#csxPlans .csx-card.csx-flash{transition:none;animation:none}}
 </style>
 <script id="csx-plans-js">
@@ -15393,7 +15406,6 @@ body.csm-on:not(.csm-prices) #csNav .tab[data-tab="plans"]::after{display:none!i
  document.getElementById('csxX').addEventListener('click',close);
  dlg.addEventListener('click',function(e){if(e.target===dlg)close();});
  document.getElementById('csxPlans').addEventListener('click',function(e){var b=e.target.closest('[data-csx-open]');if(b)open(b.getAttribute('data-csx-open'));});
- var cmp=document.getElementById('csxCmp');if(cmp)cmp.addEventListener('click',function(e){e.preventDefault();var t=document.getElementById('vsCompare');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});
  window.csxOpenPlan=open;
  // Lo que antes bajaba a una tarjeta vieja (botones de Mi Tienda o de Premium) ahora señala la tarjeta nueva.
  function flash(k){var n=document.querySelector('#csxPlans .csx-'+k);if(!n)return;n.scrollIntoView({behavior:'smooth',block:'center'});n.classList.remove('csx-flash');void n.offsetWidth;n.classList.add('csx-flash');}
@@ -15405,6 +15417,18 @@ body.csm-on:not(.csm-prices) #csNav .tab[data-tab="plans"]::after{display:none!i
  function close(){try{v.pause();}catch(e){}try{d.close();}catch(e){d.removeAttribute('open');}}
  document.addEventListener('click',function(e){if(e.target.closest('[data-csx-video]')){e.preventDefault();open();}});
  document.getElementById('csxVidX').addEventListener('click',close);d.addEventListener('click',function(e){if(e.target===d)close();});d.addEventListener('close',function(){try{v.pause();}catch(e){}});
+})();
+
+(function(){
+ // "Quiero mi tienda" abre la ventana del plan Medio
+ var go=document.getElementById('csShopGo');if(go)go.addEventListener('click',function(){if(window.csxOpenPlan)window.csxOpenPlan('medio');});
+ // "Compara todos los planes": abre el desplegable y baja hasta él
+ var box=document.getElementById('csxCmpBox'),cmp=document.getElementById('csxCmp');
+ if(cmp&&box)cmp.addEventListener('click',function(e){e.preventDefault();box.open=true;box.scrollIntoView({behavior:'smooth',block:'start'});});
+ // Botones para copiar la CLABE
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-csx-copy]');if(!b)return;var v=b.getAttribute('data-csx-copy'),old=b.textContent;
+  function done(){b.textContent='¡Copiada!';setTimeout(function(){b.textContent=old;},1500);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,function(){window.prompt('Copia la CLABE:',v);});else window.prompt('Copia la CLABE:',v);});
 })();
 </script>
 <script id="csx-hello-js">
