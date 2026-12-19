@@ -2773,6 +2773,11 @@ def _cat_list(values, limit_items, limit_len):
             out.append(v)
     return out
 
+def _cat_digits(value, sizes):
+    """Solo números y del largo correcto (CLABE 18, tarjeta 15 o 16); si no, se guarda vacío."""
+    d = re.sub(r"\D", "", str(value or ""))
+    return d if len(d) in sizes else ""
+
 def _cat_clean(data):
     biz = data.get("biz") if isinstance(data.get("biz"), dict) else {}
     accent = str(biz.get("accent") or "")
@@ -2783,7 +2788,11 @@ def _cat_clean(data):
         "note": _cat_s(biz.get("note"), 400), "delivery": _cat_s(biz.get("delivery"), 120),
         # Cómo se paga el anticipo (datos de transferencia, etc.), porcentaje y horas que dura un apartado sin confirmar.
         "pay": _cat_s(biz.get("pay"), 400), "deposit": _cat_int(biz.get("deposit"), 50, 0, 100),
-        "hold": _cat_int(biz.get("hold"), 2, 1, 48)},
+        "hold": _cat_int(biz.get("hold"), 2, 1, 48),
+        # Datos para pagar sin comisión (el cliente los copia con un botón) y opciones de efectivo. 19 dic 2026.
+        "bank": _cat_s(biz.get("bank"), 40), "holder": _cat_s(biz.get("holder"), 80),
+        "clabe": _cat_digits(biz.get("clabe"), (18,)), "card": _cat_digits(biz.get("card"), (15, 16)),
+        "cashDep": biz.get("cashDep") is True, "cashFull": biz.get("cashFull") is True},
         "products": []}
     seen = set()
     for p in (data.get("products") if isinstance(data.get("products"), list) else [])[:CAT_MAX_PRODUCTS]:
@@ -3318,8 +3327,16 @@ def store_public_request(slug):
     if not items:
         return jsonify(error="Tu bolsa está vacía."), 400
     pct = _cat_int(biz.get("deposit"), 50, 0, 100)
-    deposit = round(total * pct / 100.0, 2)
     hours = _cat_int(biz.get("hold"), 2, 1, 48)
+    # Cómo dice el cliente que va a pagar. "cashFull" (todo en efectivo al entregar) solo si la tienda lo permite:
+    # entonces no hay anticipo y el apartado dura 3 horas; el vendedor lo confirma o lo cancela desde su lista.
+    pay_with = str(body.get("payWith") or "")
+    if pay_with not in ("transfer", "cashDep", "cashFull") or (pay_with == "cashFull" and not biz.get("cashFull")) \
+            or (pay_with == "cashDep" and not biz.get("cashDep")):
+        pay_with = "transfer" if pay_with else ""
+    if pay_with == "cashFull":
+        pct, hours = 0, 3
+    deposit = round(total * pct / 100.0, 2)
 
     def work(c):
         c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("store:" + slug,))
@@ -3343,7 +3360,7 @@ def store_public_request(slug):
         c.execute("""INSERT INTO store_requests (folio,slug,owner,data,client,phone,total,deposit,status,expires_at)
                      VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'pendiente',NOW() + make_interval(hours => %s))
                      RETURNING expires_at""",
-                  (folio, slug, owner, _cat_json.dumps({"items": items, "notes": notes, "pct": pct}, ensure_ascii=False),
+                  (folio, slug, owner, _cat_json.dumps({"items": items, "notes": notes, "pct": pct, "payWith": pay_with}, ensure_ascii=False),
                    client, phone, round(total, 2), deposit, hours))
         exp = c.fetchone()[0]
         c.execute("UPDATE vip_catalogs SET orders=orders+1 WHERE slug=%s", (slug,))
@@ -3359,7 +3376,7 @@ def store_public_request(slug):
         left = res[2]
         return jsonify(error=f"«{res[1]}» ya se apartó" + (f": quedan {left}." if left else "."), gone=True), 409
     _, folio, exp = res
-    return jsonify(ok=True, folio=folio, total=round(total, 2), deposit=deposit, pct=pct, hours=hours,
+    return jsonify(ok=True, folio=folio, total=round(total, 2), deposit=deposit, pct=pct, hours=hours, payWith=pay_with,
                    expires=exp.isoformat() if hasattr(exp, "isoformat") else str(exp), items=items)
 
 def _store_row_json(r):
@@ -3371,7 +3388,7 @@ def _store_row_json(r):
     now = datetime.now(created.tzinfo) if getattr(created, "tzinfo", None) else datetime.now()
     state = "vencido" if status == "pendiente" and expires and expires < now else status
     return {"folio": folio, "items": d.get("items") or [], "notes": d.get("notes") or "", "client": client, "phone": phone,
-            "total": float(total), "deposit": float(deposit), "status": state,
+            "total": float(total), "deposit": float(deposit), "status": state, "payWith": d.get("payWith") or "",
             "created": created.isoformat() if created else "", "expires": expires.isoformat() if expires else ""}
 
 @app.route("/api/vip/catalog/requests", methods=["GET"])
