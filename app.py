@@ -2791,6 +2791,8 @@ def _cat_clean(data):
         "hold": _cat_int(biz.get("hold"), 2, 1, 48),
         # Datos para pagar sin comisión (el cliente los copia con un botón) y opciones de efectivo. 19 dic 2026.
         "bank": _cat_s(biz.get("bank"), 40), "holder": _cat_s(biz.get("holder"), 80),
+        # Aviso de promoción opcional que el emprendedor escribe para su portada. 19 dic 2026.
+        "promo": _cat_s(biz.get("promo"), 70), "promoSub": _cat_s(biz.get("promoSub"), 90),
         "clabe": _cat_digits(biz.get("clabe"), (18,)), "card": _cat_digits(biz.get("card"), (15, 16)),
         "cashDep": biz.get("cashDep") is True, "cashFull": biz.get("cashFull") is True},
         "products": []}
@@ -3768,6 +3770,8 @@ def _ord_clean(o):
         "due": due if re.match(r"^\d{4}-\d{2}-\d{2}$", due) else "",
         "status": status if status in ORDER_STATUSES else "Pendiente",
         "notes": s("notes", 1500), "folio": s("folio", 40), "created": s("created", 40), "updated": s("updated", 40),
+        # Costo del pedido (material, tinta, envío): opcional, para la "Ganancia estimada". 19 dic 2026.
+        "cost": _ord_num(o.get("cost"), 10_000_000),
     }
 
 @app.route("/api/orders/sync", methods=["POST"])
@@ -3792,11 +3796,15 @@ def orders_sync():
         c.execute("SELECT COUNT(*) FROM member_orders WHERE owner=%s AND NOT deleted", (owner,))
         active = c.fetchone()[0]
         rejected = 0
+        rejected_ids = []  # los que NO se guardaron: la app los conserva como pendientes y vuelve a intentar
         for raw in items:
             if not isinstance(raw, dict):
                 continue
             oid = str(raw.get("id") or "")
             if not ORDER_ID_RE.match(oid):
+                rejected += 1
+                if oid:
+                    rejected_ids.append(oid[:80])
                 continue
             try:
                 upd = int(raw.get("updated_ms") or 0)
@@ -3810,6 +3818,7 @@ def orders_sync():
                 row = c.fetchone()
                 if (row is None or row[0]) and active >= ORDERS_MAX:
                     rejected += 1
+                    rejected_ids.append(oid)
                     continue
             c.execute("""INSERT INTO member_orders (owner, id, data, updated_ms, deleted, synced_ms)
                          VALUES (%s, %s, %s, %s, %s, %s)
@@ -3823,9 +3832,9 @@ def orders_sync():
         # Margen de 5 s para no perder cambios que llegan casi al mismo tiempo (la mezcla es idempotente).
         c.execute("""SELECT id, data, updated_ms, deleted FROM member_orders
                      WHERE owner=%s AND synced_ms >= %s ORDER BY updated_ms""", (owner, max(0, since - 5000)))
-        return c.fetchall(), rejected
+        return c.fetchall(), rejected, rejected_ids
     try:
-        rows, rejected = _cloud_db(work)
+        rows, rejected, rejected_ids = _cloud_db(work)
     except Exception:
         app.logger.exception("Error al sincronizar pedidos")
         return jsonify(error="No se pudieron guardar tus pedidos en la nube; siguen guardados en tu dispositivo"), 503
@@ -3840,7 +3849,7 @@ def orders_sync():
                 continue
             d.update({"id": oid, "updated_ms": upd})
             out.append(d)
-    resp = jsonify(orders=out, server_ms=now_ms, rejected=rejected, limit=ORDERS_MAX)
+    resp = jsonify(orders=out, server_ms=now_ms, rejected=rejected, rejected_ids=rejected_ids, limit=ORDERS_MAX)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
