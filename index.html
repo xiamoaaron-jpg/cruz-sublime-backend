@@ -15535,7 +15535,7 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
 @keyframes csvShine{0%{background-position:0 0}100%{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.csv-play,.csv-cta{animation:none}}
 @media(min-width:900px){.csv-grid{grid-template-columns:repeat(2,minmax(0,240px));justify-content:center}}
-.csv-dlg{padding:0;border:0;background:transparent;max-width:min(92vw,420px);width:100%;overflow:visible}
+.csv-dlg,.csv-dlg[open]{position:fixed!important;inset:0!important;margin:auto!important;transform:none!important;padding:0;border:0;background:transparent;max-width:min(92vw,420px,calc(86vh*9/16));width:100%;height:fit-content;max-height:92vh;overflow:visible}
 .csv-dlg::backdrop{background:rgba(12,8,18,.86)}
 .csv-dlg video{display:block;width:100%;max-height:86vh;aspect-ratio:9/16;border-radius:20px;background:#000}
 .csv-dlg .csv-x{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;background:#fff;color:#302536;font:800 20px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4)}
