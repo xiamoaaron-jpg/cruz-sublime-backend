@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cruz Sublime">
 <link rel="stylesheet" href="/static/letras.css">
+<script src="/static/moneda.js"></script>
 <script src="/static/apartados.js" defer></script>
 <style>
 :root{--bg:#fff8f7;--card:#ffffff;--card2:#fffbfa;--ln:#ede2e8;--ln2:#e3d3dc;--g:#c43d78;--g2:#c43d78;--g3:#302536;--tx:#302536;--mu:#786b7a;--mu2:#786b7a;--ok:#23865b;--bad:#c33d52;--warn:#a96518;
@@ -675,7 +676,7 @@ function ls(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
 function lset(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function ldel(k){try{localStorage.removeItem(k);}catch(e){}}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function money(v){return new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN",minimumFractionDigits:0,maximumFractionDigits:2}).format(+v||0);}
+function money(v){if(window.CSMoneda&&CSMoneda.code!=="MXN")return CSMoneda.fmt(+v||0,{minimumFractionDigits:0,maximumFractionDigits:2});return new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN",minimumFractionDigits:0,maximumFractionDigits:2}).format(+v||0);}
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function today(){return ymd(new Date());}
 function cday(o){var t=Date.parse(o.created||"");return isNaN(t)?"":ymd(new Date(t));}
@@ -770,6 +771,7 @@ function renderTop(){var m=member();if(!m)return;var frac=m.trial||m.pending?1:m
  $("#hello").innerHTML='Hola, <span class="gold-text">'+esc(cfg().biz||m.name)+'</span> 👋';
  $("#today").textContent=new Date().toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"});}
 function render(){if(view==="home"){renderHome();renderShop();}else if(view==="orders")renderOrders();else if(view==="earn")renderEarn();else if(view==="account")renderAccount();}
+window.CSAppRender=function(){try{render();}catch(e){}};
 /* ===== csx2 · Dashboard nuevo (19 dic 2026): comparación con el periodo anterior, cobrado vs vendido, "Cobra hoy" y ganancias de 6 meses ===== */
 var csxSelM="";
 function csxPrevRange(){var now=new Date(),a,b;
@@ -1319,6 +1321,27 @@ function uploadSheet(){var prem=ls("cruz_sublime_plan")==="premium_vip",st={phot
    celebrate({kind:"ach",eb:"NUEVA PIEZA EN TU TIENDA",medal:"🛍️",title:name,sub:"Ya la pueden ver y apartar en tu enlace.",toast:"✓ "+name+" ya está en tu tienda"});}
   catch(e){msg.className="up-msg bad";msg.textContent=e.message;}
   finally{shopBusy=false;btn.disabled=false;}};}
+})();
+</script>
+<style id="csx-moneda-css">
+.csx-moncard{margin-top:14px;padding:14px 16px;display:grid;gap:8px}
+.csx-moncard b{font:700 15px Inter,system-ui,sans-serif;color:#302536}
+.csx-moncard p{margin:0;font:500 13px/1.45 Inter,system-ui,sans-serif;color:#5d4e66}
+.csx-moncard .cs-mon-pick{display:grid;gap:6px;color:#302536}.csx-moncard .cs-mon-pick span{display:none}
+.csx-moncard .cs-mon-sel{width:100%;min-height:46px;font-size:15px}
+/* Las opciones de renovación (1, 3 y 6 meses) salían en blanco sobre fondo claro */
+.cspk-o .cspk-l b{color:#302536}
+</style>
+<script id="csx-moneda-js">
+/* 20 dic 2026 · Moneda de las cantidades (Cuenta). Se guarda en este celular y es la misma que en la página. */
+(function(){
+ "use strict";
+ if(!window.CSMoneda)return;
+ var rows=document.getElementById("acctRows");if(!rows||document.getElementById("csxMonCard"))return;
+ var c=document.createElement("div");c.className="card csx-moncard";c.id="csxMonCard";
+ c.innerHTML="<b>Moneda de tus cantidades</b><p>Elige la de tu país. Tus pedidos y ganancias se muestran con ese símbolo; los números no cambian.</p>"+CSMoneda.selector("csxMonSel");
+ rows.parentNode.insertBefore(c,rows.nextSibling);
+ window.addEventListener("cs:moneda",function(){if(window.CSAppRender)window.CSAppRender();});
 })();
 </script>
 </body>
