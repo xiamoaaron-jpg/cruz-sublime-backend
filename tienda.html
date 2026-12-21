@@ -467,7 +467,9 @@ var C=window.__CAT__||{},base=C.base||"",slug=C.slug||"",app=document.getElement
 var D=null,HELD={},bag=[],mode="",cat="Todos",q="",searching=false;
 var IS_PREVIEW=!!C.preview,PREM=!!C.premium;
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function money(v){v=Math.round((+v||0)*100)/100;try{return v.toLocaleString("es-MX",{style:"currency",currency:"MXN",minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});}catch(e){return "$"+v;}}
+var CUR_LOC={MXN:"es-MX",ARS:"es-AR",COP:"es-CO",CLP:"es-CL",PEN:"es-PE",USD:"es-US",EUR:"es-ES",GTQ:"es-GT",HNL:"es-HN",NIO:"es-NI",CRC:"es-CR",DOP:"es-DO",BOB:"es-BO",PYG:"es-PY",UYU:"es-UY",VES:"es-VE",BRL:"pt-BR",CAD:"en-CA"};
+function curCode(){var c=D&&D.biz&&D.biz.cur;return CUR_LOC[c]?c:"MXN";}
+function money(v){v=Math.round((+v||0)*100)/100;var cc=curCode();try{return v.toLocaleString(CUR_LOC[cc],{style:"currency",currency:cc,minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});}catch(e){return "$"+v;}}
 function img(v){if(!v)return"";v=String(v);if(/^data:image\//.test(v))return v;if(/^[0-9a-f]{32}$/.test(v))return base+"/c/img/"+v;if(C.demo&&/^[\w\/.-]+\.(webp|jpe?g|png)$/i.test(v))return v;return"";}
 function initial(t){return esc((String(t||"?").trim()[0]||"?").toUpperCase());}
 function lum(h){var n=parseInt(String(h).slice(1),16);if(isNaN(n))return 0;return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)/255;}

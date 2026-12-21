@@ -19,6 +19,8 @@ window.csTrack=function(nombre,datos){try{if(typeof gtag==='function')gtag('even
 </script>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
+<script src="/static/moneda.js"></script>
+<script>/* Moneda de la tienda (Mi Tienda): llena el selector y, si la tienda aún no tiene moneda, usa la que eligió la persona. */function csxCurFill(b){var s=document.getElementById("ctCur");if(!s||!window.CSMoneda)return;if(!s.options.length)s.innerHTML=CSMoneda.list.map(function(x){return '<option value="'+x[0]+'">'+x[2]+" "+x[3]+" ("+x[0]+")</option>"}).join("");if(!b.cur||!CSMoneda.list.some(function(x){return x[0]===b.cur}))b.cur=CSMoneda.code;s.value=b.cur;}</script>
 <script>/* Solo tu propio sitio puede mostrar esta página dentro de un marco (evita clickjacking) */(function(){if(window.top===window.self)return;var mine=false;try{mine=window.top.location.origin===window.location.origin;}catch(e){}if(!mine){document.documentElement.style.display="none";try{window.top.location.replace(window.location.href);}catch(e){}}})();</script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -910,7 +912,7 @@ html body #gate .box {
 document.addEventListener('DOMContentLoaded',function(){
 'use strict';
 const $=id=>document.getElementById(id),studio=$('csOrdersStudio'),lobby=$('vipLobby'),open=$('csOrdersOpen');if(!studio||!lobby||!open)return;
-const KEY='cs_orders_studio_pro_v1',fmt=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n),today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const KEY='cs_orders_studio_pro_v1',fmt=n=>new Intl.NumberFormat((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN')}).format(n),today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 let orders=[],editing=null;
 try{const raw=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(raw))orders=raw.filter(x=>x&&typeof x==='object'&&typeof x.id==='string').slice(0,5000)}catch(e){$('csoBackupMsg').textContent='No se pudo leer el historial guardado.'}
 const n=id=>Math.max(0,Number($(id).value)||0),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -937,7 +939,7 @@ open.addEventListener('click',()=>{if(window.CSCloud)CSCloud.sync();document.que
 document.addEventListener('DOMContentLoaded',()=>{
 (function(){
 'use strict';
-const $=id=>document.getElementById(id),money=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(v);
+const $=id=>document.getElementById(id),money=v=>new Intl.NumberFormat((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN')}).format(v);
 const studio=$('csDtfProStudio'),lobby=$('vipLobby'),open=$('csDtfProOpen');if(!studio||!lobby||!open)return;
 const keys=['Name','Client','Qty','Blank','Extras','Fixed','Mode','SheetPrice','SheetW','SheetH','MeterPrice','BillingStep','Gap','Waste','Markup','Discount'];
 let designs=[{name:'Estampado espalda',place:'Espalda',w:28,h:35,qty:20},{name:'Logo pecho',place:'Pecho',w:8,h:8,qty:20},{name:'Frase manga',place:'Manga',w:12,h:5,qty:20}],latest=null,activeStep=0,currentPage=0,manualPages=null,selected=-1,view=null,drag=null;
@@ -1024,7 +1026,7 @@ function setupCanvas(){const c=$('dtfpCanvas');c.addEventListener('pointerdown',
 function history(){try{const x=JSON.parse(localStorage.getItem('cs_dtf_vip_multi_history')||'[]');return Array.isArray(x)?x:[]}catch(e){return []}}
 function showHistory(){const wrap=$('dtfpHistory');wrap.replaceChildren();const list=history();if(!list.length){const p=document.createElement('p');p.textContent='Aún no hay proyectos guardados.';wrap.append(p)}list.forEach(item=>{const b=document.createElement('button');b.type='button';b.textContent=(item.d.Name||'Proyecto')+' · '+item.date;b.addEventListener('click',()=>{keys.forEach(k=>{if(item.d[k]!==undefined)$('dtfp'+k).value=item.d[k]});designs=item.designs.map(x=>({...x}));renderDesigns();step(0);calculate()});wrap.append(b)})}
 function save(){calculate();if(!latest)return;try{const list=history();list.unshift({d:latest.d,designs:latest.list,date:new Date().toLocaleString('es-MX')});localStorage.setItem('cs_dtf_vip_multi_history',JSON.stringify(list.slice(0,15)));showHistory();msg('Cotización guardada en este navegador.')}catch(e){msg('No se pudo guardar el historial.')}}
-function csv(){calculate();if(!latest)return;const r=latest,rows=[['Concepto','Valor'],['Proyecto',r.d.Name],['Cliente',r.d.Client],['Prendas',r.d.Qty],['Estampados',r.count],['Modalidad',r.d.Mode],['Pliegos',r.sheets.length],['Metros facturados',r.billMeters.toFixed(2)],['DTF MXN',r.dtf.toFixed(2)],['Costo total MXN',r.totalCost.toFixed(2)],['Precio unitario MXN',r.price.toFixed(2)],['Utilidad MXN',r.profit.toFixed(2)],[],['Diseño','Ubicación','Ancho cm','Alto cm','Cantidad'],...r.list.map(x=>[x.name,x.place,x.w,x.h,x.qty])];const esc=x=>'"'+String(x??'').replace(/"/g,'""')+'"';const blob=new Blob(['\ufeff'+rows.map(row=>row.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Cruz_Sublime_DTF_Studio_PRO_cotizacion.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function csv(){calculate();if(!latest)return;const r=latest,rows=[['Concepto','Valor'],['Proyecto',r.d.Name],['Cliente',r.d.Client],['Prendas',r.d.Qty],['Estampados',r.count],['Modalidad',r.d.Mode],['Pliegos',r.sheets.length],['Metros facturados',r.billMeters.toFixed(2)],['DTF '+(window.CSMoneda?CSMoneda.code:'MXN'),r.dtf.toFixed(2)],['Costo total '+(window.CSMoneda?CSMoneda.code:'MXN'),r.totalCost.toFixed(2)],['Precio unitario '+(window.CSMoneda?CSMoneda.code:'MXN'),r.price.toFixed(2)],['Utilidad MXN',r.profit.toFixed(2)],[],['Diseño','Ubicación','Ancho cm','Alto cm','Cantidad'],...r.list.map(x=>[x.name,x.place,x.w,x.h,x.qty])];const esc=x=>'"'+String(x??'').replace(/"/g,'""')+'"';const blob=new Blob(['\ufeff'+rows.map(row=>row.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Cruz_Sublime_DTF_Studio_PRO_cotizacion.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 // Efecto original sintetizado: golpe de cajón, monedas metálicas y campana de venta.
 // Los navegadores pueden bloquear audio sin una interacción previa del usuario.
 let cashAudioCtx=null;
@@ -2351,7 +2353,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
           <section class="pd-box">
             <p class="pd-sub">Lista de piedras</p>
             <div class="pd-list" id="pdList"></div>
-            <div class="pd-row pd-row-wrap"><label class="pd-num">Precio por gruesa<input type="number" id="pdPrice" min="0" step="1" value="25"><i>MXN</i></label><label class="pd-tg pd-tg-in">+10% de reserva<input type="checkbox" id="pdExtra" checked></label></div>
+            <div class="pd-row pd-row-wrap"><label class="pd-num">Precio por gruesa<input type="number" id="pdPrice" min="0" step="1" value="25"><i><span class="cs-mon">MXN</span></i></label><label class="pd-tg pd-tg-in">+10% de reserva<input type="checkbox" id="pdExtra" checked></label></div>
             <p class="pd-note">Una gruesa son 144 piedras. Ajusta el precio al de tu proveedor.</p>
           </section>
           <section class="pd-box">
@@ -2751,12 +2753,12 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
     <div class="mg-colors"><label class="mg-sw">Color<input id="mugTextColor" type="color" value="#a22174"></label><label class="mg-sw">Contorno<input id="mugStroke" type="color" value="#ffffff"></label><label class="mg-tg">Contorno<input type="checkbox" id="mugStrokeOn"></label></div>
    </div>
    <details class="mg-adv"><summary>Calculadora de ganancias</summary><div class="mg-calc">
-    <label class="mg-num">Taza en blanco<span>$<input id="mugBlank" type="number" min="0" value="28"></span></label>
-    <label class="mg-num">Papel + tinta<span>$<input id="mugInk" type="number" min="0" value="9"></span></label>
-    <label class="mg-num">Otros gastos<span>$<input id="mugOther" type="number" min="0" value="8"></span></label>
-    <label class="mg-num">Precio de venta<span>$<input id="mugSale" type="number" min="0" value="120"></span></label>
+    <label class="mg-num">Taza en blanco<span><i class="cs-sym">$</i><input id="mugBlank" type="number" min="0" value="28"></span></label>
+    <label class="mg-num">Papel + tinta<span><i class="cs-sym">$</i><input id="mugInk" type="number" min="0" value="9"></span></label>
+    <label class="mg-num">Otros gastos<span><i class="cs-sym">$</i><input id="mugOther" type="number" min="0" value="8"></span></label>
+    <label class="mg-num">Precio de venta<span><i class="cs-sym">$</i><input id="mugSale" type="number" min="0" value="120"></span></label>
     <div class="mg-result"><div><small>Costo</small><b id="mugTotal">$45.00</b></div><div><small>Ganancia</small><b id="mugProfit" class="ok">$75.00</b></div><div><small>Margen</small><b id="mugMargin">62%</b></div></div>
-    <p class="mg-note">Montos en pesos MXN. No incluye impuestos ni costos que no hayas ingresado.</p>
+    <p class="mg-note">Montos en <span class="cs-mon">MXN</span>. No incluye impuestos ni costos que no hayas ingresado.</p>
    </div></details>
    <button type="button" class="mg-reset" id="mugReset">Restablecer diseño</button>
   </aside>
@@ -2936,9 +2938,9 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
               <label>Nombre del proyecto<input id="dkName" maxlength="80" value="Pedido de playeras"></label>
               <label>Cliente (opcional)<input id="dkClient" maxlength="80" placeholder="Nombre del cliente"></label>
               <label>Prendas del pedido<span class="dk-in"><input id="dkQty" type="number" min="1" step="1" value="20" inputmode="numeric">pzas</span></label>
-              <label>Prenda en blanco c/u<span class="dk-in">$<input id="dkBlank" type="number" min="0" step=".5" value="45" inputmode="decimal"></span></label>
-              <label>Planchado e insumos c/u<span class="dk-in">$<input id="dkExtras" type="number" min="0" step=".5" value="10" inputmode="decimal"></span></label>
-              <label>Costos fijos del pedido<span class="dk-in">$<input id="dkFixed" type="number" min="0" step="1" value="0" inputmode="decimal"></span></label>
+              <label>Prenda en blanco c/u<span class="dk-in"><i class="cs-sym">$</i><input id="dkBlank" type="number" min="0" step=".5" value="45" inputmode="decimal"></span></label>
+              <label>Planchado e insumos c/u<span class="dk-in"><i class="cs-sym">$</i><input id="dkExtras" type="number" min="0" step=".5" value="10" inputmode="decimal"></span></label>
+              <label>Costos fijos del pedido<span class="dk-in"><i class="cs-sym">$</i><input id="dkFixed" type="number" min="0" step="1" value="0" inputmode="decimal"></span></label>
             </div>
           </div>
           <div class="dk-next"><button type="button" class="dk-primary" data-go="1">Continuar al material →</button></div>
@@ -2953,8 +2955,8 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
               <button type="button" data-v="sheet"><span>▦</span><b>Pliego completo</b><small>Cobras hojas enteras de un tamaño fijo.</small></button>
             </div>
             <div class="dk-fields" style="margin-top:14px">
-              <label data-m="area meter">Precio por metro lineal<span class="dk-in">$<input id="dkMeterPrice" type="number" min="0" step="1" value="250" inputmode="decimal"></span></label>
-              <label data-m="sheet">Precio del pliego<span class="dk-in">$<input id="dkSheetPrice" type="number" min="0" step="1" value="250" inputmode="decimal"></span></label>
+              <label data-m="area meter">Precio por metro lineal<span class="dk-in"><i class="cs-sym">$</i><input id="dkMeterPrice" type="number" min="0" step="1" value="250" inputmode="decimal"></span></label>
+              <label data-m="sheet">Precio del pliego<span class="dk-in"><i class="cs-sym">$</i><input id="dkSheetPrice" type="number" min="0" step="1" value="250" inputmode="decimal"></span></label>
               <label>Ancho del rollo / pliego<span class="dk-in"><input id="dkW" type="number" min="10" step=".5" value="58" inputmode="decimal">cm</span></label>
               <label data-m="sheet">Alto del pliego<span class="dk-in"><input id="dkH" type="number" min="10" step="1" value="100" inputmode="decimal">cm</span></label>
               <label data-m="meter">Cobrar en tramos de<span class="dk-in"><input id="dkStep" type="number" min="1" step="1" value="10" inputmode="numeric">cm</span></label>
@@ -2982,7 +2984,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
             <div class="dk-chips dk-mchips" id="dkMChips"><button type="button" data-v="40">40%</button><button type="button" data-v="60">60%</button><button type="button" data-v="80" class="on">80%</button><button type="button" data-v="100">100%</button><button type="button" data-v="150">150%</button></div>
             <label class="dk-range">Recargo sobre el costo<b id="dkMarkupV">80%</b><input id="dkMarkup" type="range" min="0" max="300" step="5" value="80"></label>
             <div class="dk-fields">
-              <label>Cobro mínimo del pedido<span class="dk-in">$<input id="dkMin" type="number" min="0" step="1" value="0" inputmode="decimal"></span></label>
+              <label>Cobro mínimo del pedido<span class="dk-in"><i class="cs-sym">$</i><input id="dkMin" type="number" min="0" step="1" value="0" inputmode="decimal"></span></label>
               <label class="dk-tg">Redondear a múltiplos de $5<input type="checkbox" id="dkRound" checked></label>
             </div>
             <p class="dk-note">El recargo es sobre tu costo; el margen real (lo que ganas de cada peso cobrado) aparece en el resumen.</p>
@@ -3003,7 +3005,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
       <aside class="dk-right">
         <div class="dk-sum" id="dkSum">
           <div class="dk-sumhead"><h3>Resumen del pedido</h3><button type="button" class="dk-snd" id="dkSnd" title="Sonido de caja registradora" aria-label="Sonido activado">🔔</button></div>
-          <div class="dk-price" id="dkPriceBox"><span class="dk-plabel" id="dkPLabel">✦ Esto es lo que debes cobrar ✦</span><strong id="dkPrice">$0</strong><span class="dk-psub" id="dkPSub">por prenda · MXN</span><i class="dk-coins" id="dkCoins" aria-hidden="true"></i></div>
+          <div class="dk-price" id="dkPriceBox"><span class="dk-plabel" id="dkPLabel">✦ Esto es lo que debes cobrar ✦</span><strong id="dkPrice">$0</strong><span class="dk-psub" id="dkPSub">por prenda · <span class="cs-mon">MXN</span></span><i class="dk-coins" id="dkCoins" aria-hidden="true"></i></div>
           <div class="dk-kpis"><div><small>Total del pedido</small><b id="dkTotal">$0</b></div><div><small>Tu utilidad</small><b id="dkProfit" class="ok">$0</b></div><div><small>Costo total</small><b id="dkCost">$0</b></div><div><small>Margen real</small><b id="dkMargin">0%</b></div></div>
           <div class="dk-bar" id="dkBar"></div>
           <div class="dk-legend" id="dkLegend"></div>
@@ -4554,7 +4556,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
       <label>Separación (cm)<input id="cpGap" type="number" min="0" max="10" step=".1" value="1"></label>
       <label>Margen (cm)<input id="cpMargin" type="number" min="0" max="10" step=".1" value=".5"></label>
       <label>Resolución exportación<select id="cpDpi"><option value="150">150 DPI</option><option value="300" selected>300 DPI</option></select></label>
-      <label>Precio por metro (MXN)<input id="cpPrice" type="number" min="0" step="1" value="250"></label>
+      <label>Precio por metro (<span class="cs-mon">MXN</span>)<input id="cpPrice" type="number" min="0" step="1" value="250"></label>
      </div>
      <label class="cp-check"><input id="cpRotate" type="checkbox" checked> Permitir girar diseños 90°</label>
      <label class="cp-check"><input id="cpMirror" type="checkbox"> Exportar en espejo (útil para sublimación)</label>
@@ -4669,7 +4671,7 @@ $('cpArrange').addEventListener('click',()=>{
   render(canvas,scale,$('cpMirror').checked);
   const dpi=num('cpDpi'),bad=placements.filter(p=>p.f.image.width<cmPx(p.w,dpi)||p.f.image.height<cmPx(p.h,dpi));
   const meters=packed.usedH/100,price=num('cpPrice');
-  const cost=$('cpMode').value==='dtf'&&price>=0?'\nCosto proporcional estimado: $'+fmt(meters*price)+' MXN (a $'+fmt(price)+'/m).':'';
+  const cost=$('cpMode').value==='dtf'&&price>=0?'\nCosto proporcional estimado: '+(window.CSMoneda?CSMoneda.fmt(meters*price)+' (a '+CSMoneda.fmt(price)+'/m).':'$'+fmt(meters*price)+' MXN (a $'+fmt(price)+'/m).'):'';
   $('cpStatus').textContent=placements.length+' diseños acomodados · Ancho '+fmt(packed.W)+' cm · Largo usado '+fmt(packed.usedH)+' cm ('+fmt(meters)+' m).'+cost+(bad.length?'\n⚠ '+bad.length+' diseño(s) por debajo de '+dpi+' DPI al tamaño elegido.':'\n✓ Resolución de origen suficiente para '+dpi+' DPI según dimensiones.');
   $('cpDownload').disabled=false;
  }catch(err){resetResult();$('cpStatus').textContent='⚠ '+err.message;}
@@ -4697,8 +4699,8 @@ $('cpDownload').addEventListener('click',async()=>{
             <div class="dtfp-card"><h3>🧩 Diseños de tu pedido</h3><p class="dtfp-note">Combina estampados grandes, logos, frases y diseños pequeños. La cantidad de cada diseño es independiente.</p><div id="dtfpDesignList" class="dtfp-design-list"></div><div class="dtfp-actions"><button type="button" id="dtfpAdd">＋ Agregar diseño</button><button type="button" class="dtfp-alt" id="dtfpExample">✨ Cargar ejemplo de playeras</button></div><p class="dtfp-note">Máximo 20 tipos de diseño y 2,000 impresiones por cotización para mantener la vista fluida.</p></div>
             <div><div class="dtfp-card"><h3>📋 Datos del pedido</h3><div class="dtfp-fields">
               <label>Nombre del proyecto<input id="dtfpName" maxlength="80" value="Pedido de playeras"></label><label>Cliente (opcional)<input id="dtfpClient" maxlength="80" placeholder="Nombre del cliente"></label>
-              <label>Prendas del pedido<input id="dtfpQty" type="number" min="1" max="2000" step="1" value="20"></label><label>Precio de prenda en blanco (MXN)<input id="dtfpBlank" type="number" min="0" step=".01" value="100"></label>
-              <label>Insumos y mano de obra por prenda<input id="dtfpExtras" type="number" min="0" step=".01" value="15"></label><label>Costos fijos del pedido (MXN)<input id="dtfpFixed" type="number" min="0" step=".01" value="0"></label>
+              <label>Prendas del pedido<input id="dtfpQty" type="number" min="1" max="2000" step="1" value="20"></label><label>Precio de prenda en blanco (<span class="cs-mon">MXN</span>)<input id="dtfpBlank" type="number" min="0" step=".01" value="100"></label>
+              <label>Insumos y mano de obra por prenda<input id="dtfpExtras" type="number" min="0" step=".01" value="15"></label><label>Costos fijos del pedido (<span class="cs-mon">MXN</span>)<input id="dtfpFixed" type="number" min="0" step=".01" value="0"></label>
             </div></div><div class="dtfp-card"><h3>💡 ¿Cómo se cuentan los estampados?</h3><p>Si son 20 playeras con un diseño en espalda, un logo en pecho y una frase en manga, agrega tres diseños y pon <strong>20 unidades</strong> en cada uno. El estudio calculará 60 impresiones y las acomodará juntas.</p></div></div>
           </div><div class="dtfp-actions dtfp-next"><button type="button" data-next="1">Continuar al acomodo →</button></div>
         </div>
@@ -4707,10 +4709,10 @@ $('cpDownload').addEventListener('click',async()=>{
             <div><div class="dtfp-card"><h3>📏 Material y forma de cobro</h3><div class="dtfp-fields">
               <label>Modalidad DTF<select id="dtfpMode"><option value="meter" selected>📏 Metro lineal (recomendado)</option><option value="area">📐 Área utilizada</option><option value="sheet">▦ Pliego completo</option></select></label>
               <div class="dtfp-mode-hint" id="dtfpModeHint" role="status"></div>
-              <label data-dtf-mode="sheet-area">Precio del pliego (MXN)<input id="dtfpSheetPrice" type="number" min="0" step=".01" value="250"></label>
+              <label data-dtf-mode="sheet-area">Precio del pliego (<span class="cs-mon">MXN</span>)<input id="dtfpSheetPrice" type="number" min="0" step=".01" value="250"></label>
               <label>Ancho del pliego o rollo (cm)<input id="dtfpSheetW" type="number" min="1" step=".1" value="58"></label>
               <label data-dtf-mode="sheet-area">Alto del pliego (cm)<input id="dtfpSheetH" type="number" min="1" step=".1" value="100"></label>
-              <label data-dtf-mode="meter">Precio por metro lineal (MXN)<input id="dtfpMeterPrice" type="number" min="0" step=".01" value="250"></label>
+              <label data-dtf-mode="meter">Precio por metro lineal (<span class="cs-mon">MXN</span>)<input id="dtfpMeterPrice" type="number" min="0" step=".01" value="250"></label>
               <label data-dtf-mode="meter">Incremento facturable (m)<input id="dtfpBillingStep" type="number" min=".01" step=".01" value=".1"></label>
               <label data-dtf-mode="meter-preview">Alto de vista del acomodo (cm)<input id="dtfpPreviewH" type="number" min="1" step="1" value="100"></label>
               <label>Separación entre diseños (cm)<input id="dtfpGap" type="number" min="0" step=".1" value="1"></label>
@@ -4722,7 +4724,7 @@ $('cpDownload').addEventListener('click',async()=>{
         </div>
         <div class="dtfp-step" data-panel="2" hidden>
           <div class="dtfp-grid"><div><div class="dtfp-card"><h3>💰 Precio y utilidad</h3><div class="dtfp-fields"><label>Recargo sobre costo (%)<input id="dtfpMarkup" type="number" min="0" max="1000" step="1" value="60"></label><label>Descuento por volumen (%)<input id="dtfpDiscount" type="number" min="0" max="99" step=".5" value="0"></label></div><p class="dtfp-note">El recargo es sobre costo; el margen real es sobre el precio de venta. Los importes son estimaciones y no incluyen impuestos, comisiones ni envíos salvo que los agregues a tus costos.</p><div class="dtfp-actions"><button type="button" id="dtfpCalc">✨ Actualizar cotización</button><button type="button" class="dtfp-alt" id="dtfpSave">💾 Guardar</button><button type="button" class="dtfp-alt" id="dtfpPrint">🖨️ Imprimir / PDF</button><button type="button" class="dtfp-alt" id="dtfpCsv">⬇️ CSV</button></div></div><div class="dtfp-card"><h3>🗂️ Historial local</h3><div id="dtfpHistory" class="dtfp-history"></div><p class="dtfp-note">Hasta 15 proyectos guardados en este navegador. No se sincronizan entre dispositivos.</p></div></div>
-          <div><div class="dtfp-card"><h3>👑 Resumen del pedido</h3><div class="dtfp-stats"><div class="dtfp-price-neon" style="grid-column:1/-1"><span class="dx-ring" aria-hidden="true"></span><span class="dx-shine" aria-hidden="true"></span><span class="dtfp-neon-label">✦ Esto es lo que debes cobrar ✦</span><strong id="dtfpPrice">—</strong><span class="dtfp-neon-sub">Precio recomendado por prenda · MXN</span><span class="dtfp-cash-auto">¡Cha-ching! Sonido automático al cotizar</span></div><div class="dtfp-stat"><small>Utilidad estimada</small><strong id="dtfpProfit">—</strong></div><div class="dtfp-stat"><small>Costo / prenda</small><strong id="dtfpUnitCost">—</strong></div><div class="dtfp-stat"><small>Margen real</small><strong id="dtfpMargin">—</strong></div></div><div id="dtfpBreakdown"></div><details class="dtfp-details"><summary>Ver desglose completo</summary><div id="dtfpFullBreakdown"></div></details></div><div class="dtfp-card"><h3>📈 Simulador de volumen</h3><p class="dtfp-note">Proyecta los diseños del pedido proporcionalmente al cambiar la cantidad de prendas.</p><div id="dtfpVolumes"></div></div></div></div>
+          <div><div class="dtfp-card"><h3>👑 Resumen del pedido</h3><div class="dtfp-stats"><div class="dtfp-price-neon" style="grid-column:1/-1"><span class="dx-ring" aria-hidden="true"></span><span class="dx-shine" aria-hidden="true"></span><span class="dtfp-neon-label">✦ Esto es lo que debes cobrar ✦</span><strong id="dtfpPrice">—</strong><span class="dtfp-neon-sub">Precio recomendado por prenda · <span class="cs-mon">MXN</span></span><span class="dtfp-cash-auto">¡Cha-ching! Sonido automático al cotizar</span></div><div class="dtfp-stat"><small>Utilidad estimada</small><strong id="dtfpProfit">—</strong></div><div class="dtfp-stat"><small>Costo / prenda</small><strong id="dtfpUnitCost">—</strong></div><div class="dtfp-stat"><small>Margen real</small><strong id="dtfpMargin">—</strong></div></div><div id="dtfpBreakdown"></div><details class="dtfp-details"><summary>Ver desglose completo</summary><div id="dtfpFullBreakdown"></div></details></div><div class="dtfp-card"><h3>📈 Simulador de volumen</h3><p class="dtfp-note">Proyecta los diseños del pedido proporcionalmente al cambiar la cantidad de prendas.</p><div id="dtfpVolumes"></div></div></div></div>
           <div class="dtfp-actions dtfp-next"><button type="button" class="dtfp-alt" data-next="1">← Revisar acomodo</button></div>
         </div>
         <p id="dtfpError" class="dtfp-error" role="status" aria-live="polite"></p>
@@ -4737,7 +4739,7 @@ $('cpDownload').addEventListener('click',async()=>{
     </div>
     <div class="cso-toolbar"><button type="button" class="cso-primary" id="csoNew">＋ Nuevo pedido</button><input id="csoSearch" type="search" placeholder="Buscar cliente, teléfono o folio…" aria-label="Buscar pedidos"><select id="csoFilter" aria-label="Filtrar por estado"><option value="all">Todos los estados</option><option value="Pendiente">Pendiente</option><option value="En producción">En producción</option><option value="Listo">Listo</option><option value="Entregado">Entregado</option><option value="Cancelado">Cancelado</option></select></div>
     <div class="cso-layout"><div class="cso-panel"><div class="cso-panel-head"><h3>Pedidos</h3><small id="csoCount">0 registros</small></div><div id="csoList" class="cso-list"></div></div><div class="cso-panel cso-editor" id="csoEditor"><div class="cso-panel-head"><h3 id="csoEditorTitle">Nuevo pedido</h3><span id="csoFolio" class="cso-folio">Sin guardar</span></div>
-    <form id="csoForm" autocomplete="off"><div class="cso-form-grid"><label>Nombre del cliente <input id="csoClient" maxlength="100" required placeholder="Nombre y apellido"></label><label>Teléfono (opcional) <input id="csoPhone" type="tel" maxlength="30" placeholder="10 dígitos"></label><label>Producto <input id="csoProduct" maxlength="120" required placeholder="Playeras DTF, tazas…"></label><label>Cantidad <input id="csoQty" type="number" min="1" step="1" value="1" required></label><label>Fecha de entrega <input id="csoDue" type="date" required></label><label>Estado <select id="csoStatus"><option>Pendiente</option><option>En producción</option><option>Listo</option><option>Entregado</option><option>Cancelado</option></select></label><label>Precio por unidad (MXN) <input id="csoUnitPrice" type="number" min="0" step="0.01" value="0" placeholder="Precio de cada producto"></label><label>Total del pedido (MXN) <input id="csoTotal" type="number" min="0" step="0.01" value="0" required></label><label>Anticipo / total recibido (MXN) <input id="csoPaid" type="number" min="0" step="0.01" value="0" required></label></div><label class="cso-full">Detalles y especificaciones <textarea id="csoNotes" rows="3" maxlength="1500" placeholder="Tallas, colores, ubicación de estampados, observaciones…"></textarea></label><div class="cso-balance"><span>Saldo por cobrar</span><strong id="csoBalance">$0.00</strong></div><div class="cso-buttons"><button class="cso-primary" type="submit">Guardar pedido</button><button type="button" id="csoReceipt">Imprimir comprobante</button><button type="button" id="csoWa" class="cso-wa">Recordar por WhatsApp</button><button type="button" id="csoDelete" class="cso-danger" hidden>Eliminar</button></div><p id="csoMessage" role="status" aria-live="polite"></p></form></div></div>
+    <form id="csoForm" autocomplete="off"><div class="cso-form-grid"><label>Nombre del cliente <input id="csoClient" maxlength="100" required placeholder="Nombre y apellido"></label><label>Teléfono (opcional) <input id="csoPhone" type="tel" maxlength="30" placeholder="10 dígitos"></label><label>Producto <input id="csoProduct" maxlength="120" required placeholder="Playeras DTF, tazas…"></label><label>Cantidad <input id="csoQty" type="number" min="1" step="1" value="1" required></label><label>Fecha de entrega <input id="csoDue" type="date" required></label><label>Estado <select id="csoStatus"><option>Pendiente</option><option>En producción</option><option>Listo</option><option>Entregado</option><option>Cancelado</option></select></label><label>Precio por unidad (<span class="cs-mon">MXN</span>) <input id="csoUnitPrice" type="number" min="0" step="0.01" value="0" placeholder="Precio de cada producto"></label><label>Total del pedido (<span class="cs-mon">MXN</span>) <input id="csoTotal" type="number" min="0" step="0.01" value="0" required></label><label>Anticipo / total recibido (<span class="cs-mon">MXN</span>) <input id="csoPaid" type="number" min="0" step="0.01" value="0" required></label></div><label class="cso-full">Detalles y especificaciones <textarea id="csoNotes" rows="3" maxlength="1500" placeholder="Tallas, colores, ubicación de estampados, observaciones…"></textarea></label><div class="cso-balance"><span>Saldo por cobrar</span><strong id="csoBalance">$0.00</strong></div><div class="cso-buttons"><button class="cso-primary" type="submit">Guardar pedido</button><button type="button" id="csoReceipt">Imprimir comprobante</button><button type="button" id="csoWa" class="cso-wa">Recordar por WhatsApp</button><button type="button" id="csoDelete" class="cso-danger" hidden>Eliminar</button></div><p id="csoMessage" role="status" aria-live="polite"></p></form></div></div>
     <details class="cso-backup"><summary>Respaldo y seguridad de mis pedidos</summary><p>Esta primera versión guarda los datos <b>solo en este navegador y dispositivo</b>, no en tu cuenta VIP ni en la nube. Para no perderlos, exporta un respaldo JSON con frecuencia. Si borras los datos del navegador, podrías perder los pedidos.</p><div class="cso-buttons"><button id="csoExport" type="button">⬇ Exportar respaldo JSON</button><button id="csoCsv" type="button">⬇ Exportar CSV</button><label class="cso-import">⬆ Importar respaldo JSON <input id="csoImport" type="file" accept="application/json,.json" hidden></label></div><p id="csoBackupMsg" role="status"></p></details>
   </div>
 </section>
@@ -5955,10 +5957,10 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
           <button type="button" class="pz-add" id="qtAdd">+ Agregar concepto</button>
           <details class="pz-helper"><summary>Calcular un precio rápido</summary>
             <div class="pz-grid2">
-              <label class="pz-num">Prenda<span class="pz-in">$<input id="qBlank" type="number" min="0" step="0.5" value="80"></span></label>
-              <label class="pz-num">Estampado<span class="pz-in">$<input id="qInk" type="number" min="0" step="0.5" value="25"></span></label>
+              <label class="pz-num">Prenda<span class="pz-in"><i class="cs-sym">$</i><input id="qBlank" type="number" min="0" step="0.5" value="80"></span></label>
+              <label class="pz-num">Estampado<span class="pz-in"><i class="cs-sym">$</i><input id="qInk" type="number" min="0" step="0.5" value="25"></span></label>
               <label class="pz-num">Minutos por prenda<span class="pz-in"><input id="qTime" type="number" min="0" value="8">min</span></label>
-              <label class="pz-num">Tu hora<span class="pz-in">$<input id="qHour" type="number" min="0" value="150"></span></label>
+              <label class="pz-num">Tu hora<span class="pz-in"><i class="cs-sym">$</i><input id="qHour" type="number" min="0" value="150"></span></label>
               <label class="pz-num">Ganancia<span class="pz-in"><input id="qMargin" type="number" min="0" value="50">%</span></label>
               <label class="pz-num">Cantidad<span class="pz-in"><input id="qQty" type="number" min="1" value="20">pzs</span></label>
             </div>
@@ -6593,7 +6595,7 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
           <div><label class="ct-lab">Color de tu tienda</label><div class="ct-colors" id="ctColors"></div></div>
         </div>
         <div class="csx-promo"><label>Aviso de promoción (opcional)<input id="ctPromo" maxlength="70" placeholder="Ej. Regalos de Navidad con tu foto"></label><label>Detalle del aviso<input id="ctPromoSub" maxlength="90" placeholder="Ej. Pide antes del 21 de dic · listo en 3 días"></label><p class="ct-note">Sale arriba de tus productos. Déjalo vacío para no mostrarlo.</p></div><label>Envíos o entregas<input id="ctDelivery" maxlength="120" placeholder="Ej. Envíos a todo México · Entrega en Tijuana"></label>
-        <div class="ct-f2"><label>Anticipo para apartar o pedir<select id="ctDeposit"><option value="50">50% (recomendado)</option><option value="30">30%</option><option value="40">40%</option><option value="60">60%</option><option value="100">Pago completo</option><option value="0">Sin anticipo</option></select></label><label>Tiempo para mandar el anticipo<select id="ctHold"><option value="1">1 hora</option><option value="2">2 horas</option><option value="3">3 horas</option><option value="5" selected>5 horas (recomendado)</option><option value="6">6 horas</option><option value="12">12 horas</option><option value="24">24 horas</option></select></label></div><p class="ct-note">Mientras corre ese tiempo, la pieza aparece «en apartado» y nadie más la puede apartar. Si tu cliente manda su comprobante, la reserva se alarga hasta 24 horas mientras lo revisas. Si nadie paga, se libera sola.</p><div class="csx-pay" id="csxPay"><p class="ct-lab">Datos para que te paguen <small>sin comisión: tu cliente los copia con un toque</small></p><div class="ct-f2"><label>Banco<input id="ctBank" maxlength="40" placeholder="Ej. BBVA" autocomplete="off"></label><label>Nombre del titular<input id="ctHolder" maxlength="80" placeholder="Como aparece en tu cuenta" autocomplete="off"></label></div><label>CLABE interbancaria (18 dígitos)<input id="ctClabe" inputmode="numeric" maxlength="23" placeholder="0000 0000 0000 0000 00" autocomplete="off"></label><p class="csx-st" id="ctClabeSt" role="status"></p><label>Tarjeta para depósitos en OXXO (opcional)<input id="ctCard" inputmode="numeric" maxlength="19" placeholder="16 dígitos" autocomplete="off"></label><p class="ct-note">Solo el número de la tarjeta. Nunca pongas la fecha ni el código de seguridad.</p><p class="ct-lab" style="margin-top:6px">Efectivo</p><label class="csx-chk"><input type="checkbox" id="ctCashDep"><span>Aceptar el anticipo en efectivo</span></label><label class="csx-chk"><input type="checkbox" id="ctCashFull"><span>Permitir pagar todo al entregar<small>Sin anticipo, la pieza queda apartada solo 3 horas. En tu lista de apartados tú decides: confirmar para dejarla apartada, o cancelar para liberarla.</small></span></label></div><label>Otras instrucciones de pago (opcional)<textarea id="ctPay" rows="2" maxlength="400" placeholder="Ej. Manda tu comprobante con tu folio."></textarea></label><label>Mensaje de bienvenida<textarea id="ctNote" rows="2" maxlength="400" placeholder="Ej. Pedidos con 3 días de anticipación. Pago por transferencia o en efectivo."></textarea></label>
+        <div class="ct-f2"><label>Anticipo para apartar o pedir<select id="ctDeposit"><option value="50">50% (recomendado)</option><option value="30">30%</option><option value="40">40%</option><option value="60">60%</option><option value="100">Pago completo</option><option value="0">Sin anticipo</option></select></label><label>Tiempo para mandar el anticipo<select id="ctHold"><option value="1">1 hora</option><option value="2">2 horas</option><option value="3">3 horas</option><option value="5" selected>5 horas (recomendado)</option><option value="6">6 horas</option><option value="12">12 horas</option><option value="24">24 horas</option></select></label></div><label class="csx-cur">Moneda de tu tienda<select id="ctCur" aria-label="Moneda de los precios de tu tienda"></select><small>Tus clientes ven tus precios en esta moneda.</small></label><p class="ct-note">Mientras corre ese tiempo, la pieza aparece «en apartado» y nadie más la puede apartar. Si tu cliente manda su comprobante, la reserva se alarga hasta 24 horas mientras lo revisas. Si nadie paga, se libera sola.</p><div class="csx-pay" id="csxPay"><p class="ct-lab">Datos para que te paguen <small>sin comisión: tu cliente los copia con un toque</small></p><div class="ct-f2"><label>Banco<input id="ctBank" maxlength="40" placeholder="Ej. BBVA" autocomplete="off"></label><label>Nombre del titular<input id="ctHolder" maxlength="80" placeholder="Como aparece en tu cuenta" autocomplete="off"></label></div><label>CLABE interbancaria (18 dígitos)<input id="ctClabe" inputmode="numeric" maxlength="23" placeholder="0000 0000 0000 0000 00" autocomplete="off"></label><p class="csx-st" id="ctClabeSt" role="status"></p><label>Tarjeta para depósitos en OXXO (opcional)<input id="ctCard" inputmode="numeric" maxlength="19" placeholder="16 dígitos" autocomplete="off"></label><p class="ct-note">Solo el número de la tarjeta. Nunca pongas la fecha ni el código de seguridad.</p><p class="ct-lab" style="margin-top:6px">Efectivo</p><label class="csx-chk"><input type="checkbox" id="ctCashDep"><span>Aceptar el anticipo en efectivo</span></label><label class="csx-chk"><input type="checkbox" id="ctCashFull"><span>Permitir pagar todo al entregar<small>Sin anticipo, la pieza queda apartada solo 3 horas. En tu lista de apartados tú decides: confirmar para dejarla apartada, o cancelar para liberarla.</small></span></label></div><label>Otras instrucciones de pago (opcional)<textarea id="ctPay" rows="2" maxlength="400" placeholder="Ej. Manda tu comprobante con tu folio."></textarea></label><label>Mensaje de bienvenida<textarea id="ctNote" rows="2" maxlength="400" placeholder="Ej. Pedidos con 3 días de anticipación. Pago por transferencia o en efectivo."></textarea></label>
       </section>
       <section class="ct-card">
         <h3><span>02</span>Productos <small id="ctCount"></small></h3>
@@ -6832,7 +6834,7 @@ document.addEventListener("DOMContentLoaded", function(){
     if(!$('dkList'))return;
     const KEY='cs_dtfcalc4_v1';
     const COLORS=['#3fc3ee','#e66bc0','#f5b84a','#3ddc97','#9b8cff','#ff7a59','#5ad1c8','#f06292'];
-    const money=v=>(isFinite(v)?v:0).toLocaleString('es-MX',{style:'currency',currency:'MXN',minimumFractionDigits:2,maximumFractionDigits:2});
+    const money=v=>(isFinite(v)?v:0).toLocaleString((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN'),minimumFractionDigits:2,maximumFractionDigits:2});
     const num=id=>Math.max(0,parseFloat($(id).value)||0);
     const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const MODES={area:{i:'📐',n:'Por área',d:'ancho × alto de cada diseño'},meter:{i:'📏',n:'Metro lineal',d:'largo de rollo usado'},sheet:{i:'▦',n:'Pliego completo',d:'hojas enteras'}};
@@ -6885,7 +6887,7 @@ document.addEventListener("DOMContentLoaded", function(){
       if(T){if(G){unit=R5(Math.max(cost*(1+mk),minC)/N);total=unit*N;}else{total=R5(Math.max(cost*(1+mk),minC));unit=total/T;}}
       const profit=total-cost,margin=total?profit/total*100:0;
       /* resumen */
-      countTo($('dkPrice'),G?unit:total);$('dkPSub').textContent=G?'por prenda · MXN':`por ${T} transfer${T===1?'':'s'} · ${money(unit)} c/u`;
+      countTo($('dkPrice'),G?unit:total);$('dkPSub').textContent=G?'por prenda · '+(window.CSMoneda?CSMoneda.code:'MXN'):`por ${T} transfer${T===1?'':'s'} · ${money(unit)} c/u`;
       countTo($('dkTotal'),total);countTo($('dkProfit'),profit);$('dkProfit').className=profit>=0?'ok':'bad';$('dkCost').textContent=money(cost);$('dkMargin').textContent=Math.round(margin)+'%';
       const all=parts.concat([{k:'Tu utilidad',v:Math.max(0,profit),c:'#3ddc97'}]),sum=all.reduce((a,p)=>a+p.v,0)||1;
       $('dkBar').innerHTML=all.map(p=>`<span style="width:${(p.v/sum*100).toFixed(2)}%;background:${p.c}" title="${esc(p.k)}"></span>`).join('');
@@ -6959,7 +6961,7 @@ document.addEventListener("DOMContentLoaded", function(){
       if(window.csQuoteAdd){if(last.G)window.csQuoteAdd(($('dkName').value||'Prenda personalizada')+' · DTF '+last.D.map(d=>d.name+' '+d.w+'×'+d.h+' cm').join(', '),last.N,last.unit);else last.D.forEach(d=>window.csQuoteAdd('Transfer DTF '+d.name+' '+d.w+'×'+d.h+' cm',d.q,Math.round(d.price*100)/100));}
       const t=document.querySelector('[data-tab="quote"]');if(t){t.click();window.scrollTo({top:t.getBoundingClientRect().top+scrollY-20,behavior:'smooth'});}});
     $('dkCopy').addEventListener('click',()=>{if(!last||!last.T)return;const cl=$('dkClient').value.trim();
-      const L=last.G?['🧾 '+($('dkName').value||'Cotización'),cl?'Cliente: '+cl:'',`${last.N} prendas con:`,...last.D.map(d=>`• ${d.name} ${d.w}×${d.h} cm`),'',`Precio por prenda: ${money(last.unit)}`,`Total: ${money(last.total)} MXN`]:['🧾 Cotización DTF',cl?'Cliente: '+cl:'',...last.D.map(d=>`• ${d.name} ${d.w}×${d.h} cm ×${d.q}: ${money(d.price)} c/u`),'',`Total: ${money(last.total)} MXN`];
+      const L=last.G?['🧾 '+($('dkName').value||'Cotización'),cl?'Cliente: '+cl:'',`${last.N} prendas con:`,...last.D.map(d=>`• ${d.name} ${d.w}×${d.h} cm`),'',`Precio por prenda: ${money(last.unit)}`,`Total: ${money(last.total)} ${(window.CSMoneda?CSMoneda.code:'MXN')}`]:['🧾 Cotización DTF',cl?'Cliente: '+cl:'',...last.D.map(d=>`• ${d.name} ${d.w}×${d.h} cm ×${d.q}: ${money(d.price)} c/u`),'',`Total: ${money(last.total)} ${(window.CSMoneda?CSMoneda.code:'MXN')}`];
       const t=L.filter(Boolean).join('\n'),done=()=>{$('dkMsg').textContent='✓ Copiado. Pégalo en WhatsApp.';};
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{$('dkMsg').textContent='No se pudo copiar automáticamente.';});else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();}});
     window.addEventListener('resize',()=>{if(last)draw();});
@@ -6977,7 +6979,7 @@ document.addEventListener("DOMContentLoaded", function(){
     "use strict";
     const $=id=>document.getElementById(id);
     if(!$('qtPaper'))return;
-    const money=v=>(isFinite(v)?v:0).toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+    const money=v=>(isFinite(v)?v:0).toLocaleString((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN')});
     const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const num=id=>Math.max(0,parseFloat($(id).value)||0);
     let folio='';
@@ -10162,7 +10164,7 @@ $('mugAspect').addEventListener('change',resize);
 window.addEventListener('resize',()=>{if(renderer)resize();});
 document.addEventListener('click',e=>{if(e.target.closest('[data-tab="mug"]'))setTimeout(resize,60);});
 // Calculadora
-function costs(){const n=id=>Math.max(0,+$(id).value||0),cost=n('mugBlank')+n('mugInk')+n('mugOther'),sale=n('mugSale'),profit=sale-cost,f=v=>v.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+function costs(){const n=id=>Math.max(0,+$(id).value||0),cost=n('mugBlank')+n('mugInk')+n('mugOther'),sale=n('mugSale'),profit=sale-cost,f=v=>v.toLocaleString((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN')});
  $('mugTotal').textContent=f(cost);$('mugProfit').textContent=f(profit);$('mugProfit').className=profit>=0?'ok':'bad';$('mugMargin').textContent=sale>0?Math.round(profit/sale*100)+'%':'—';}
 ['mugBlank','mugInk','mugOther','mugSale'].forEach(i=>$(i).addEventListener('input',costs));
 
@@ -11682,7 +11684,7 @@ window.addEventListener('message',function(e){var f=document.getElementById('cs-
   var name=g('csoClient'),prod=g('csoProduct'),qty=g('csoQty'),due=g('csoDue'),st=g('csoStatus'),total=parseFloat(g('csoTotal'))||0,paid=parseFloat(g('csoPaid'))||0,phone=g('csoPhone').replace(/\D/g,'');
   var msg=document.getElementById('csoMessage');
   if(!name||!prod){if(msg)msg.textContent='Escribe al menos el cliente y el producto para enviar el recordatorio.';return;}
-  var money=function(v){return v.toLocaleString('es-MX',{style:'currency',currency:'MXN'});},saldo=Math.max(0,total-paid);
+  var money=function(v){return v.toLocaleString((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN')});},saldo=Math.max(0,total-paid);
   var fecha=due?new Date(due+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}):'';
   var t='Hola '+name.split(' ')[0]+' 👋\n';
   if(st==='Listo')t+='¡Tu pedido de '+qty+' '+prod+' ya está listo! ';else if(st==='Entregado')t+='Gracias por tu compra de '+qty+' '+prod+'. ';else t+='Te escribimos sobre tu pedido de '+qty+' '+prod+'. ';
@@ -11724,7 +11726,7 @@ window.addEventListener('message',function(e){var f=document.getElementById('cs-
 /* Precio dorado: cuenta hasta la cifra final y lanza chispas al cotizar */
 (function(){
   const el=document.getElementById('dtfpPrice');if(!el)return;const plate=el.closest('.dtfp-price-neon');
-  const fmt=v=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(v);
+  const fmt=v=>new Intl.NumberFormat((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN')}).format(v);
   const parse=t=>{const n=parseFloat(String(t).replace(/[^0-9.\-]/g,''));return isFinite(n)?n:null;};
   let shown=null,lastSet='',raf=0,reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   function countTo(target,finalText){
@@ -12283,7 +12285,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='obje
 if(!st.cv2){st.c=[0,2,28,1,4,24][st.c]||0;st.cv2=1;}if(!(st.c>=0&&st.c<VCOL.length))st.c=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const money=v=>Number(v||0).toLocaleString('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2});
+const money=v=>Number(v||0).toLocaleString((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN'),maximumFractionDigits:2});
 const gar=()=>A().G[st.g];
 const fmt=v=>A().fmt(v,st.u);
 const cm1=v=>Math.round(v*2.54*10)/10;
@@ -12953,7 +12955,7 @@ function csxClabeOk(d){if(!/^\d{18}$/.test(d))return false;const w=[3,7,1];let s
 function csxClabeSt(){const d=(D.biz.clabe||'').replace(/\D/g,''),el=$('ctClabeSt');if(!el)return;el.className='csx-st';if(!d){el.textContent='';return;}
  if(d.length<18){el.textContent='Faltan '+(18-d.length)+' dígitos';el.classList.add('w');return;}
  if(csxClabeOk(d)){el.textContent='✓ CLABE válida';el.classList.add('ok');}else{el.textContent='Revisa la CLABE: algún número no coincide';el.classList.add('bad');}}
-function renderBiz(){const b=D.biz;$('ctName').value=b.name||'';$('ctSlogan').value=b.slogan||'';const [cc,num]=splitPhone(b.phone);$('ctCc').value=cc;$('ctPhone').value=num;$('ctDelivery').value=b.delivery||'';$('ctNote').value=b.note||'';$('ctPay').value=b.pay||'';$('ctBank').value=b.bank||'';$('ctPromo').value=b.promo||'';$('ctPromoSub').value=b.promoSub||'';$('ctHolder').value=b.holder||'';$('ctClabe').value=csxGroup(b.clabe||'',4);$('ctCard').value=csxGroup(b.card||'',4);$('ctCashDep').checked=!!b.cashDep;$('ctCashFull').checked=!!b.cashFull;csxClabeSt();$('ctDeposit').value=String(b.deposit==null||b.deposit===''?50:b.deposit);$('ctHold').value=String(b.hold||5);if(!$('ctHold').value)$('ctHold').value='5';if(!$('ctDeposit').value)$('ctDeposit').value='50';$('ctSlug').value=slug||'';renderLogo();renderColors();}
+function renderBiz(){const b=D.biz;$('ctName').value=b.name||'';$('ctSlogan').value=b.slogan||'';const [cc,num]=splitPhone(b.phone);$('ctCc').value=cc;$('ctPhone').value=num;$('ctDelivery').value=b.delivery||'';$('ctNote').value=b.note||'';$('ctPay').value=b.pay||'';$('ctBank').value=b.bank||'';$('ctPromo').value=b.promo||'';$('ctPromoSub').value=b.promoSub||'';$('ctHolder').value=b.holder||'';$('ctClabe').value=csxGroup(b.clabe||'',4);$('ctCard').value=csxGroup(b.card||'',4);$('ctCashDep').checked=!!b.cashDep;$('ctCashFull').checked=!!b.cashFull;csxClabeSt();$('ctDeposit').value=String(b.deposit==null||b.deposit===''?50:b.deposit);$('ctHold').value=String(b.hold||5);csxCurFill(b);if(!$('ctHold').value)$('ctHold').value='5';if(!$('ctDeposit').value)$('ctDeposit').value='50';$('ctSlug').value=slug||'';renderLogo();renderColors();}
 function thumbUrl(v){return v?(v.startsWith('data:')?v:API+'/c/img/'+v):'';}
 function renderLogo(){const u=thumbUrl(local.logo||D.biz.logo),t=$('ctLogoThumb');t.classList.toggle('busy',busy.has('logo'));t.querySelectorAll('img').forEach(i=>i.remove());t.querySelector('span').hidden=!!u;if(u){const i=document.createElement('img');i.src=u;i.alt='';t.prepend(i);}$('ctLogoDel').hidden=!u;}
 function renderColors(){const a=D.biz.accent||COLORS[0];$('ctColors').innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" class="${c.toLowerCase()===a.toLowerCase()?'on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')+`<input type="color" value="${esc(a)}" aria-label="Otro color" title="Otro color">`;}
@@ -13032,7 +13034,7 @@ function addProduct(t){if(D.products.length>=MAXP){msg('Llegaste al máximo de '
 const bizMap={ctName:'name',ctSlogan:'slogan',ctDelivery:'delivery',ctNote:'note',ctPay:'pay',ctBank:'bank',ctHolder:'holder',ctPromo:'promo',ctPromoSub:'promoSub'};
 ['ctClabe','ctCard'].forEach(id=>$(id).addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,id==='ctClabe'?18:16);D.biz[id==='ctClabe'?'clabe':'card']=d;const g=csxGroup(d,4);if(e.target.value!==g)e.target.value=g;if(id==='ctClabe')csxClabeSt();touch();}));
 ['ctCashDep','ctCashFull'].forEach(id=>$(id).addEventListener('change',e=>{D.biz[id==='ctCashDep'?'cashDep':'cashFull']=e.target.checked;touch();}));
-$('ctDeposit').addEventListener('change',e=>{D.biz.deposit=parseInt(e.target.value,10);touch();});$('ctHold').addEventListener('change',e=>{D.biz.hold=parseInt(e.target.value,10);touch();});
+$('ctDeposit').addEventListener('change',e=>{D.biz.deposit=parseInt(e.target.value,10);touch();});$('ctHold').addEventListener('change',e=>{D.biz.hold=parseInt(e.target.value,10);touch();});$('ctCur').addEventListener('change',e=>{D.biz.cur=e.target.value;touch();});
 Object.keys(bizMap).forEach(id=>$(id).addEventListener('input',e=>{D.biz[bizMap[id]]=e.target.value;if(id==='ctName'&&!published&&(!slug||slug===slugify(e.target.dataset.prev||''))){slug=slugify(e.target.value);$('ctSlug').value=slug;}e.target.dataset.prev=e.target.value;touch();}));
 const setPhone=()=>{const n=$('ctPhone').value.replace(/\D/g,'');D.biz.phone=n?$('ctCc').value+n:'';touch();};
 $('ctPhone').addEventListener('input',setPhone);$('ctCc').addEventListener('change',setPhone);
@@ -13089,7 +13091,7 @@ $('ctBack').addEventListener('click',()=>{const b=document.getElementById('csToo
 /* ---------- apartados y pedidos que llegan de la tienda ---------- */
 let REQS=[],rf='open',reqTimer=0;
 const ST={pendiente:'⏳ Esperando anticipo',confirmado:'🔒 Apartado / anticipo recibido',entregado:'✓ Entregado',cancelado:'Cancelado',vencido:'Venció sin anticipo'};
-const moneyMX=v=>Number(v||0).toLocaleString('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2});
+const moneyMX=v=>Number(v||0).toLocaleString((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN'),maximumFractionDigits:2});
 function left(iso){const ms=Date.parse(iso)-Date.now();if(!(ms>0))return'';const m=Math.ceil(ms/60000);return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min';}
 function renderReqs(){const box=$('ctReqs');if(!box)return;const need=REQS.filter(r=>window.CSAp&&CSAp.needs(r)),open=REQS.filter(r=>window.CSAp&&CSAp.open(r));
  $('ctReqCount').textContent=need.length?need.length+' por revisar':open.length?open.length+' activos':'';
@@ -13398,7 +13400,7 @@ const st={src:'text',text:'CRUZ',font:0,bg:true,w:20,ss:'SS10',mode:'both',pat:'
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)if(k in st&&k!=='src')st[k]=s[k];}catch(e){}
 function save(){try{const o=Object.assign({},st);localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 let img=null,imgName='',res=null,timer=null;
-const fmt=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN',maximumFractionDigits:2}).format(n);
+const fmt=n=>new Intl.NumberFormat((window.CSMoneda?CSMoneda.loc:'es-MX'),{style:'currency',currency:(window.CSMoneda?CSMoneda.code:'MXN'),maximumFractionDigits:2}).format(n);
 const hex2rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 function lab(r,g,b){const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};r=f(r);g=f(g);b=f(b);
  let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;
@@ -13706,7 +13708,7 @@ function getImg(src){if(!src)return null;let i=imgs.get(src);if(!i){i=new Image(
 function fileToData(f,max,type){return new Promise((ok,ko)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL(type,0.86));};im.onerror=ko;im.src=u;});}
 
 /* ---------- cálculos ---------- */
-const money=n=>{const r=Math.round(n*100)/100;return '$'+r.toLocaleString('es-MX',{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2});};
+const money=n=>{const r=Math.round(n*100)/100;if(window.CSMoneda&&CSMoneda.code!=='MXN')return CSMoneda.fmt(r,{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2});return '$'+r.toLocaleString('es-MX',{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2});};
 function calc(o){
  const rows=st.sizes.filter(s=>s.q>0).map(s=>{const p=+o.prices[s.id]||0;return {t:s.t||'—',q:s.q,p,sub:s.q*p};});
  const qty=rows.reduce((a,r)=>a+r.q,0),total=rows.reduce((a,r)=>a+r.sub,0);
@@ -13904,7 +13906,7 @@ function table(x,X,Y,W,c,rowH,color,T,k){
  c.rows.forEach((row,i)=>{if(!i)return;x.beginPath();x.moveTo(X,Y+hh+i*rowH);x.lineTo(X+W,Y+hh+i*rowH);x.stroke();});
  x.textAlign='center';x.textBaseline='middle';
  cols.forEach(([t],j)=>{x.fillStyle='#ffffff';fitFont(x,t,xs[j][1]*.9,hh*.44,'800',SANS);x.fillText(t,xs[j][0]+xs[j][1]/2,Y+hh/2);});
- const fs=rowH*.6,pp=c.rows.map(r=>r.p*(1-st.disc/100)),dec=pp.some(v=>Math.abs(v*100-Math.round(v)*100)>.5),m2=v=>dec?'$'+v.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}):money(v);
+ const fs=rowH*.6,pp=c.rows.map(r=>r.p*(1-st.disc/100)),dec=pp.some(v=>Math.abs(v*100-Math.round(v)*100)>.5),m2=v=>dec?(window.CSMoneda&&CSMoneda.code!=='MXN'?CSMoneda.fmt(v,{minimumFractionDigits:2,maximumFractionDigits:2}):'$'+v.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})):money(v);
  c.rows.forEach((row,i)=>{const cy=Y+hh+i*rowH+rowH/2,vals=[row.t,String(row.q),m2(pp[i])];
   vals.forEach((v,j)=>{x.fillStyle=T.rowText;fitFont(x,v,xs[j][1]*.86,fs,j===1?'800':'900',SANS);x.fillText(v,xs[j][0]+xs[j][1]/2,cy);});});
  return H;
@@ -13912,7 +13914,7 @@ function table(x,X,Y,W,c,rowH,color,T,k){
 function payPill(x,cx,y,w,h,c,k){
  const g=x.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#ffe16b');g.addColorStop(1,'#ffbc1f');x.save();x.shadowColor='rgba(255,188,31,.5)';x.shadowBlur=22*k;x.fillStyle=g;rr(x,cx-w/2,y,w,h,h*.32);x.fill();x.restore();
  const tt=money(c.final);x.fillStyle='#1a1405';x.textAlign='center';x.textBaseline='middle';const ts=fitFont(x,tt,w*.7,h*.62,'900',HEAVY);const tw=x.measureText(tt).width;
- x.font=F('800',ts*.38,SANS);const mw=x.measureText(' MXN').width;const sx=cx-(tw+mw)/2;x.textAlign='left';x.font=F('900',ts,HEAVY);x.fillText(tt,sx,y+h/2);x.font=F('800',ts*.38,SANS);x.fillText(' MXN',sx+tw,y+h/2+ts*.13);x.textAlign='center';
+ x.font=F('800',ts*.38,SANS);const csMc=' '+(window.CSMoneda?CSMoneda.code:'MXN'),mw=x.measureText(csMc).width;const sx=cx-(tw+mw)/2;x.textAlign='left';x.font=F('900',ts,HEAVY);x.fillText(tt,sx,y+h/2);x.font=F('800',ts*.38,SANS);x.fillText(csMc,sx+tw,y+h/2+ts*.13);x.textAlign='center';
 }
 function strike(x,t,cx,cy,T){const w=x.measureText(t).width;x.fillText(t,cx,cy);x.save();x.strokeStyle=T.totLabel;x.lineWidth=Math.max(1.5,parseFloat(x.font.match(/(\d+(\.\d+)?)px/)[1])*.09);x.beginPath();x.moveTo(cx-w/2,cy);x.lineTo(cx+w/2,cy);x.stroke();x.restore();}
 function saveBadge(x,cx,y,w,h,c,k){const t='Ahorras '+money(c.total-c.final);x.save();x.fillStyle='#17a34a';rr(x,cx-w/2,y,w,h,h/2);x.fill();x.restore();x.fillStyle='#ffffff';x.textAlign='center';x.textBaseline='middle';fitFont(x,t,w*.88,h*.58,'900',SANS);x.fillText(t,cx,y+h/2);}
@@ -14059,7 +14061,7 @@ $('bqShare').addEventListener('click',()=>blob().then(async b=>{if(!b)return;con
  download(b);flash('Se descargó la imagen. Ábrela en WhatsApp Web y adjúntala al chat de tu cliente.');}));
 function textVersion(){
  let t=`*${st.title||'Presupuesto'}* · ${st.subtitle||''}\n`;if(st.client.trim())t+=`Cliente: ${st.client.trim()}\n`;t+=`Folio: ${st.folio}\n`;
- st.opts.forEach(o=>{const c=calc(o);t+=`\n*${o.name}*\n`;c.rows.forEach(r=>t+=`${r.t}: ${r.q} piezas a ${money(r.p*(1-st.disc/100))} c/u\n`);if(st.disc>0&&c.total>c.final)t+=`Antes: ~${money(c.total)}~\nAhorras: ${money(c.total-c.final)} (${st.disc}% por mayoreo)\n`;t+=`👉 *${st.disc>0?'Pagas':'Total a pagar'}: ${money(c.final)} MXN*\n`;if(st.dep>0)t+=`Anticipo ${st.dep}%: ${money(c.dep)}\n`;});
+ st.opts.forEach(o=>{const c=calc(o);t+=`\n*${o.name}*\n`;c.rows.forEach(r=>t+=`${r.t}: ${r.q} piezas a ${money(r.p*(1-st.disc/100))} c/u\n`);if(st.disc>0&&c.total>c.final)t+=`Antes: ~${money(c.total)}~\nAhorras: ${money(c.total-c.final)} (${st.disc}% por mayoreo)\n`;t+=`👉 *${st.disc>0?'Pagas':'Total a pagar'}: ${money(c.final)} ${(window.CSMoneda?CSMoneda.code:'MXN')}*\n`;if(st.dep>0)t+=`Anticipo ${st.dep}%: ${money(c.dep)}\n`;});
  if(st.note.trim())t+=`\nImportante: ${st.note.trim()}\n`;if(st.valid>0)t+=`Vigencia: ${st.valid} días\n`;if(st.biz.trim())t+=`\n${st.biz.trim()}${st.phone.trim()?' · '+st.phone.trim():''}`;return t;
 }
 $('bqCopy').addEventListener('click',()=>{const t=textVersion(),ok=()=>{const b=$('bqCopy'),o=b.textContent;b.textContent='✓ Copiado';setTimeout(()=>b.textContent=o,1500);};
@@ -15455,5 +15457,40 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
 .csx-chk input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#c43d78}
 .csx-chk span{display:grid;gap:3px;font-weight:600}.csx-chk small{font-weight:500;opacity:.8;line-height:1.45}
 </style>
+<style id="csx-moneda-css">
+.csx-monbar{display:flex;justify-content:flex-start;align-items:center;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.csx-monbar .cs-mon-pick{background:rgba(255,248,247,.92);border:1px solid rgba(196,61,120,.25);border-radius:14px;padding:4px 6px 4px 12px;color:#302536}
+.csx-monbar small{font:500 12px Inter,system-ui,sans-serif;opacity:.75;flex-basis:100%;text-align:left}
+.csx-cur{display:grid;gap:6px;margin-top:10px}.csx-cur select{min-height:44px}.csx-cur small{font-weight:500;opacity:.8}
+@media(max-width:520px){.csx-monbar{justify-content:stretch}.csx-monbar .cs-mon-pick{width:100%;justify-content:space-between}.csx-monbar .cs-mon-sel{flex:1}.csx-monbar small{text-align:left}}
+</style>
+<script id="csx-moneda-js">
+/* 20 dic 2026 · Selector de moneda arriba de cada herramienta que muestra dinero. Se guarda en este aparato y vale para todas. */
+(function(){
+ "use strict";
+ if(!window.CSMoneda)return;
+ var P=["panel-calc","panel-mug","panel-piedra","panel-budget","panel-quote","panel-premium"];
+ P.forEach(function(id){
+  var p=document.getElementById(id);if(!p||p.querySelector(".csx-monbar"))return;
+  var d=document.createElement("div");d.className="csx-monbar";
+  d.innerHTML=CSMoneda.selector()+"<small>Cambia el símbolo de las cantidades. Las cuentas son las mismas.</small>";
+  p.insertBefore(d,p.firstChild);
+ });
+ CSMoneda.paint();
+ // Mi Tienda: el selector de la moneda de la tienda ya trae sus opciones aunque la tienda aún no cargue.
+ var cc=document.getElementById("ctCur");if(cc&&!cc.options.length&&window.csxCurFill)csxCurFill({cur:""});
+ // Al cambiar de moneda se vuelven a mostrar los resultados con el símbolo nuevo (sin borrar lo que escribiste).
+ window.addEventListener("cs:moneda",function(){
+  P.forEach(function(id){
+   var p=document.getElementById(id);if(!p)return;
+   var seen={};
+   p.querySelectorAll('input[type="number"]').forEach(function(i){
+    var box=i.closest("section,form,.card,div[id]")||p;if(seen[box.id||box.className])return;seen[box.id||box.className]=1;
+    try{i.dispatchEvent(new Event("input",{bubbles:true}));}catch(e){}
+   });
+  });
+ });
+})();
+</script>
 </body>
 </html>

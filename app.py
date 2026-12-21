@@ -2778,6 +2778,9 @@ def _cat_digits(value, sizes):
     d = re.sub(r"\D", "", str(value or ""))
     return d if len(d) in sizes else ""
 
+CAT_CURRENCIES = ("MXN", "ARS", "COP", "CLP", "PEN", "USD", "EUR", "GTQ", "HNL", "NIO", "CRC", "DOP", "BOB", "PYG", "UYU", "VES", "BRL", "CAD")
+
+
 def _cat_clean(data):
     biz = data.get("biz") if isinstance(data.get("biz"), dict) else {}
     accent = str(biz.get("accent") or "")
@@ -2794,7 +2797,9 @@ def _cat_clean(data):
         # Aviso de promoción opcional que el emprendedor escribe para su portada. 19 dic 2026.
         "promo": _cat_s(biz.get("promo"), 70), "promoSub": _cat_s(biz.get("promoSub"), 90),
         "clabe": _cat_digits(biz.get("clabe"), (18,)), "card": _cat_digits(biz.get("card"), (15, 16)),
-        "cashDep": biz.get("cashDep") is True, "cashFull": biz.get("cashFull") is True},
+        "cashDep": biz.get("cashDep") is True, "cashFull": biz.get("cashFull") is True,
+        # Moneda en que la tienda muestra sus precios (20 dic 2026). Si no viene o no es válida, pesos mexicanos como antes.
+        "cur": str(biz.get("cur") or "") if str(biz.get("cur") or "") in CAT_CURRENCIES else "MXN"},
         "products": []}
     seen = set()
     for p in (data.get("products") if isinstance(data.get("products"), list) else [])[:CAT_MAX_PRODUCTS]:
