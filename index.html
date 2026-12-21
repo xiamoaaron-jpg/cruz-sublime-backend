@@ -1714,6 +1714,24 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
     </div>
   </section>
   <div class="cs-benefits" aria-label="Beneficios"><div><b>15 herramientas</b><span>incluidas en todos los planes</span></div><div><b>50 mejoras con IA</b><span>en la nube al mes (Básico, Medio y Anual)</span></div><div><b>Prueba de 24 horas</b><span>gratis, con tu correo verificado</span></div><div><b>Soporte por WhatsApp</b><span>para dudas, pagos y acceso</span></div></div>
+  <!-- 20 dic 2026 · Videos: se cargan solo al tocarlos -->
+  <section class="csv-band" id="csVideos" aria-labelledby="csvTitle">
+    <p class="csv-eyebrow">✦ Míralo en acción ✦</p>
+    <h2 class="csv-title" id="csvTitle">Mira lo que puedes hacer</h2>
+    <div class="csv-grid">
+      <button type="button" class="csv-card" data-csv="static/video-3-en-1.mp4" data-poster="static/video-3-en-1.jpg" aria-label="Ver video: 3 cosas en una">
+        <img src="static/video-3-en-1.jpg" alt="" loading="lazy" width="360" height="640">
+        <span class="csv-play" aria-hidden="true"><i></i></span>
+        <span class="csv-cap"><b>3 cosas en una</b><small>Herramientas, app y tu tienda · 1 min</small></span>
+      </button>
+      <button type="button" class="csv-card" data-csv="static/video-tu-moneda.mp4" data-poster="static/video-tu-moneda.jpg" aria-label="Ver video: tu país, tu moneda">
+        <img src="static/video-tu-moneda.jpg" alt="" loading="lazy" width="360" height="640">
+        <span class="csv-play" aria-hidden="true"><i></i></span>
+        <span class="csv-cap"><b>Tu país, tu moneda</b><small>Para emprendedores de toda Latinoamérica · 18 s</small></span>
+      </button>
+    </div>
+    <button type="button" class="csv-cta" data-csv="static/video-3-en-1.mp4" data-poster="static/video-3-en-1.jpg">▶ Ver video</button>
+  </section>
 </header>
 
 <div class="wrap">
@@ -15490,6 +15508,55 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
    });
   });
  });
+})();
+</script>
+<style id="csv-css">
+/* 20 dic 2026 · Franja de videos (después de la portada, antes de los paquetes) */
+.csv-band{max-width:760px;margin:26px auto 6px;padding:22px 18px 24px;border-radius:26px;text-align:center;position:relative;
+ background:linear-gradient(160deg,rgba(128,100,200,.22),rgba(196,61,120,.16));border:1px solid rgba(249,168,200,.35);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.csv-eyebrow{margin:0;font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:#F9A8C8}
+.csv-title{margin:6px 0 16px;font:800 clamp(24px,5.5vw,32px)/1.1 "Bricolage Grotesque",Inter,system-ui,sans-serif;color:#fff}
+.csv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.csv-card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;aspect-ratio:9/16;border-radius:20px;overflow:hidden;
+ background:#1e1724;border:2px solid rgba(255,255,255,.18);box-shadow:0 14px 34px rgba(0,0,0,.35);transition:transform .2s}
+.csv-card:hover{transform:translateY(-3px)}
+.csv-card:focus-visible,.csv-cta:focus-visible{outline:3px solid #F9A8C8;outline-offset:3px}
+.csv-card img{width:100%;height:100%;object-fit:cover;display:block}
+.csv-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(20,12,28,.82) 68%,rgba(20,12,28,.96))}
+.csv-play{position:absolute;left:50%;top:42%;width:64px;height:64px;margin:-32px;border-radius:50%;z-index:2;
+ background:linear-gradient(135deg,#C43D78,#8064C8);box-shadow:0 0 0 0 rgba(249,168,200,.7);animation:csvPulse 1.8s ease-out infinite}
+.csv-play i{position:absolute;left:26px;top:20px;border-style:solid;border-width:12px 0 12px 19px;border-color:transparent transparent transparent #fff}
+.csv-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:12px 10px 14px;display:grid;gap:3px;color:#fff;text-align:left}
+.csv-cap b{font:800 16px/1.15 Inter,system-ui,sans-serif}.csv-cap small{font:500 12px/1.3 Inter,system-ui,sans-serif;opacity:.9}
+.csv-cta{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;min-height:52px;padding:0 30px;border-radius:999px;
+ font:800 17px Inter,system-ui,sans-serif;color:#fff;background:linear-gradient(90deg,#C43D78,#8064C8,#C43D78);background-size:200% 100%;
+ box-shadow:0 0 22px rgba(196,61,120,.55);animation:csvShine 3s linear infinite}
+@keyframes csvPulse{0%{box-shadow:0 0 0 0 rgba(249,168,200,.7)}100%{box-shadow:0 0 0 18px rgba(249,168,200,0)}}
+@keyframes csvShine{0%{background-position:0 0}100%{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.csv-play,.csv-cta{animation:none}}
+@media(min-width:900px){.csv-grid{grid-template-columns:repeat(2,minmax(0,240px));justify-content:center}}
+.csv-dlg{padding:0;border:0;background:transparent;max-width:min(92vw,420px);width:100%;overflow:visible}
+.csv-dlg::backdrop{background:rgba(12,8,18,.86)}
+.csv-dlg video{display:block;width:100%;max-height:86vh;aspect-ratio:9/16;border-radius:20px;background:#000}
+.csv-dlg .csv-x{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;background:#fff;color:#302536;font:800 20px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+</style>
+<dialog class="csv-dlg" id="csvDlg" aria-label="Video de Cruz Sublime"><video id="csvVideo" controls playsinline preload="none"></video><button type="button" class="csv-x" id="csvX" aria-label="Cerrar video">✕</button></dialog>
+<script id="csv-js">
+/* 20 dic 2026 · Abre el video tocado en grande; al cerrar se detiene. */
+(function(){
+ "use strict";
+ var d=document.getElementById("csvDlg"),v=document.getElementById("csvVideo");if(!d||!v)return;
+ function close(){try{v.pause();}catch(e){}v.removeAttribute("src");try{v.load();}catch(e){}if(d.open)d.close();}
+ document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("[data-csv]");if(!b)return;
+  v.poster=b.getAttribute("data-poster")||"";v.src=b.getAttribute("data-csv");
+  try{d.showModal();}catch(err){d.setAttribute("open","");}
+  var p=v.play();if(p&&p.catch)p.catch(function(){});
+  try{if(window.gtag)gtag("event","ver_video",{video:b.getAttribute("data-csv")});}catch(err){}
+ });
+ document.getElementById("csvX").addEventListener("click",close);
+ d.addEventListener("click",function(e){if(e.target===d)close();});
+ d.addEventListener("close",function(){try{v.pause();}catch(e){}});
 })();
 </script>
 </body>
