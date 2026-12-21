@@ -2788,7 +2788,7 @@ def _cat_clean(data):
         "note": _cat_s(biz.get("note"), 400), "delivery": _cat_s(biz.get("delivery"), 120),
         # Cómo se paga el anticipo (datos de transferencia, etc.), porcentaje y horas que dura un apartado sin confirmar.
         "pay": _cat_s(biz.get("pay"), 400), "deposit": _cat_int(biz.get("deposit"), 50, 0, 100),
-        "hold": _cat_int(biz.get("hold"), 2, 1, 48),
+        "hold": _cat_int(biz.get("hold"), 5, 1, 48),
         # Datos para pagar sin comisión (el cliente los copia con un botón) y opciones de efectivo. 19 dic 2026.
         "bank": _cat_s(biz.get("bank"), 40), "holder": _cat_s(biz.get("holder"), 80),
         # Aviso de promoción opcional que el emprendedor escribe para su portada. 19 dic 2026.
@@ -3227,6 +3227,10 @@ def _init_store():
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         c.execute("CREATE INDEX IF NOT EXISTS store_requests_owner ON store_requests(owner, created_at DESC)")
         c.execute("CREATE INDEX IF NOT EXISTS store_requests_slug ON store_requests(slug, status)")
+        # Comprobantes que sube el comprador: privados (solo los ve el dueño) y se borran solos a los 30 días.
+        c.execute("""CREATE TABLE IF NOT EXISTS store_receipts (
+            folio TEXT PRIMARY KEY, mime TEXT NOT NULL, data BYTEA NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
     try:
         _cloud_db(work)
     except Exception as e:
@@ -3236,7 +3240,7 @@ _init_store()
 def _store_held(c, slug):
     """Piezas comprometidas por producto: apartados confirmados y apartados en proceso que no han vencido."""
     c.execute("""SELECT data FROM store_requests WHERE slug=%s AND
-                 (status='confirmado' OR (status='pendiente' AND expires_at > NOW()))""", (slug,))
+                 (status IN ('confirmado','liquidado') OR (status IN ('pendiente','revision') AND expires_at > NOW()))""", (slug,))
     held = {}
     for (data,) in c.fetchall():
         try:
@@ -3251,7 +3255,7 @@ def _store_held(c, slug):
 def _store_state(c, slug):
     """Por producto listo: piezas libres y si hay apartados (para mostrar 'Apartado')."""
     c.execute("""SELECT data, status FROM store_requests WHERE slug=%s AND
-                 (status='confirmado' OR (status='pendiente' AND expires_at > NOW()))""", (slug,))
+                 (status IN ('confirmado','liquidado') OR (status IN ('pendiente','revision') AND expires_at > NOW()))""", (slug,))
     out = {}
     for data, status in c.fetchall():
         try:
@@ -3263,7 +3267,7 @@ def _store_state(c, slug):
                 continue
             s = out.setdefault(it.get("id"), {"held": 0, "paid": 0})
             s["held"] += int(it.get("qty") or 0)
-            if status == "confirmado":
+            if status in ("confirmado", "liquidado"):
                 s["paid"] += int(it.get("qty") or 0)
     return out
 
@@ -3329,7 +3333,7 @@ def store_public_request(slug):
     if not items:
         return jsonify(error="Tu bolsa está vacía."), 400
     pct = _cat_int(biz.get("deposit"), 50, 0, 100)
-    hours = _cat_int(biz.get("hold"), 2, 1, 48)
+    hours = _cat_int(biz.get("hold"), 5, 1, 48)
     # Cómo dice el cliente que va a pagar. "cashFull" (todo en efectivo al entregar) solo si la tienda lo permite:
     # entonces no hay anticipo y el apartado dura 3 horas; el vendedor lo confirma o lo cancela desde su lista.
     pay_with = str(body.get("payWith") or "")
@@ -3338,13 +3342,31 @@ def store_public_request(slug):
         pay_with = "transfer" if pay_with else ""
     if pay_with == "cashFull":
         pct, hours = 0, 3
+    elif body.get("payPct") == 100 or str(body.get("payPct")) == "100":
+        pct = 100  # el cliente eligió pagar todo de una vez
     deposit = round(total * pct / 100.0, 2)
+    key = secrets.token_urlsafe(12)  # llave privada del enlace de seguimiento del comprador
+    sig = "|".join(sorted(f"{i['id']}:{i['qty']}:{i['opt']}:{i['size']}:{i['color']}" for i in items))
 
     def work(c):
         c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("store:" + slug,))
-        c.execute("SELECT COUNT(*) FROM store_requests WHERE slug=%s AND status='pendiente' AND expires_at > NOW()", (slug,))
+        c.execute("SELECT COUNT(*) FROM store_requests WHERE slug=%s AND status IN ('pendiente','revision') AND expires_at > NOW()", (slug,))
         if c.fetchone()[0] >= 60:
             return "full"
+        # Sin duplicados ni abusos: el mismo teléfono no puede tener más de 2 apartados activos en la tienda,
+        # y si vuelve a mandar la misma bolsa en 15 minutos se le regresa el folio que ya tiene.
+        c.execute("""SELECT folio, data, expires_at, created_at FROM store_requests WHERE slug=%s AND phone=%s
+                     AND status IN ('pendiente','revision') AND expires_at > NOW() ORDER BY created_at DESC""", (slug, phone))
+        mine = c.fetchall()
+        for f0, d0, e0, c0 in mine:
+            try:
+                d0 = _cat_json.loads(d0)
+            except Exception:
+                continue
+            if d0.get("sig") == sig and c0 and (datetime.now(c0.tzinfo) - c0).total_seconds() < 900:
+                return ("dup", f0, e0, d0)
+        if len(mine) >= 2:
+            return ("many", mine[0][0])
         held = _store_held(c, slug)
         need = {}
         for it in items:
@@ -3362,7 +3384,9 @@ def store_public_request(slug):
         c.execute("""INSERT INTO store_requests (folio,slug,owner,data,client,phone,total,deposit,status,expires_at)
                      VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'pendiente',NOW() + make_interval(hours => %s))
                      RETURNING expires_at""",
-                  (folio, slug, owner, _cat_json.dumps({"items": items, "notes": notes, "pct": pct, "payWith": pay_with}, ensure_ascii=False),
+                  (folio, slug, owner, _cat_json.dumps({"items": items, "notes": notes, "pct": pct, "payWith": pay_with, "k": key, "sig": sig,
+                                                        "paid": 0, "hist": [{"s": "pendiente", "at": datetime.now().isoformat(timespec="seconds")}]},
+                                                       ensure_ascii=False),
                    client, phone, round(total, 2), deposit, hours))
         exp = c.fetchone()[0]
         c.execute("UPDATE vip_catalogs SET orders=orders+1 WHERE slug=%s", (slug,))
@@ -3374,11 +3398,18 @@ def store_public_request(slug):
         return jsonify(error="No se pudo registrar tu pedido. Intenta de nuevo."), 503
     if res == "full":
         return jsonify(error="La tienda tiene muchos apartados pendientes. Escríbele directo por WhatsApp."), 429
+    if res[0] == "many":
+        return jsonify(error=f"Ya tienes 2 apartados esperando pago en esta tienda (folio {res[1]}). Termina esos o espera a que venzan."), 429
+    if res[0] == "dup":
+        _, folio, exp, d0 = res
+        return jsonify(ok=True, dup=True, folio=folio, key=d0.get("k", ""), total=round(total, 2), deposit=deposit, pct=d0.get("pct", pct),
+                       hours=hours, payWith=d0.get("payWith", pay_with), items=d0.get("items") or items,
+                       expires=exp.isoformat() if hasattr(exp, "isoformat") else str(exp))
     if res[0] == "gone":
         left = res[2]
         return jsonify(error=f"«{res[1]}» ya se apartó" + (f": quedan {left}." if left else "."), gone=True), 409
     _, folio, exp = res
-    return jsonify(ok=True, folio=folio, total=round(total, 2), deposit=deposit, pct=pct, hours=hours, payWith=pay_with,
+    return jsonify(ok=True, folio=folio, key=key, total=round(total, 2), deposit=deposit, pct=pct, hours=hours, payWith=pay_with,
                    expires=exp.isoformat() if hasattr(exp, "isoformat") else str(exp), items=items)
 
 def _store_row_json(r):
@@ -3388,9 +3419,18 @@ def _store_row_json(r):
     except Exception:
         d = {}
     now = datetime.now(created.tzinfo) if getattr(created, "tzinfo", None) else datetime.now()
-    state = "vencido" if status == "pendiente" and expires and expires < now else status
+    # pendiente o revisión cuyo tiempo ya pasó = reserva vencida (las piezas quedan libres solas)
+    state = "vencido" if status in ("pendiente", "revision") and expires and expires < now else status
+    paid = float(d.get("paid") or 0)
+    if status in ("confirmado",) and not paid:
+        paid = float(deposit)  # apartados confirmados antes de este cambio
+    if status in ("liquidado", "entregado") and not paid:
+        paid = float(total)
+    rc = d.get("receipt") or {}
     return {"folio": folio, "items": d.get("items") or [], "notes": d.get("notes") or "", "client": client, "phone": phone,
             "total": float(total), "deposit": float(deposit), "status": state, "payWith": d.get("payWith") or "",
+            "pct": d.get("pct", 50), "paid": round(paid, 2), "receipt": bool(rc), "receiptAt": rc.get("at", ""),
+            "receiptLate": bool(rc.get("late")), "noStock": bool(rc.get("noStock")), "hist": d.get("hist") or [],
             "created": created.isoformat() if created else "", "expires": expires.isoformat() if expires else ""}
 
 @app.route("/api/vip/catalog/requests", methods=["GET"])
@@ -3427,6 +3467,32 @@ def _store_member_order(c, owner, folio, req, status, paid):
                  deleted=FALSE, synced_ms=EXCLUDED.synced_ms""",
               (owner, "tienda-" + folio, _cat_json.dumps(order, ensure_ascii=False), ms, ms))
 
+def _store_free_ok(c, slug, req):
+    """¿Siguen libres las piezas listas de este apartado? (sin contarlo a él mismo: se llama cuando ya venció)."""
+    c.execute("SELECT data FROM vip_catalogs WHERE slug=%s", (slug,))
+    cat = c.fetchone()
+    prods = {p["id"]: p for p in (_cat_json.loads(cat[0]).get("products") or [])} if cat else {}
+    held = _store_held(c, slug)
+    for it in req["items"]:
+        if it.get("kind") == "listo" and int(prods.get(it["id"], {}).get("stock") or 0) - held.get(it["id"], 0) < int(it["qty"]):
+            return it["name"]
+    return None
+
+def _store_save(c, folio, d, status=None, extend_hours=None):
+    """Guarda los datos del apartado y anota el cambio de estado en su historial."""
+    if status:
+        d.setdefault("hist", []).append({"s": status, "at": datetime.now().isoformat(timespec="seconds")})
+        d["hist"] = d["hist"][-20:]
+    sql = "UPDATE store_requests SET data=%s, updated_at=NOW()"
+    args = [_cat_json.dumps(d, ensure_ascii=False)]
+    if status:
+        sql += ", status=%s"; args.append(status)
+    if extend_hours:
+        sql += ", expires_at=GREATEST(expires_at, NOW() + make_interval(hours => %s))"; args.append(extend_hours)
+    c.execute(sql + " WHERE folio=%s", args + [folio])
+
+STORE_REVIEW_HOURS = 24  # plazo controlado: un comprobante en revisión conserva la reserva hasta 24 h más
+
 @app.route("/api/vip/catalog/requests/<folio>", methods=["POST"])
 def store_owner_update(folio):
     member, error = _cat_member()
@@ -3434,9 +3500,16 @@ def store_owner_update(folio):
         return error
     owner = member["email"].lower()
     folio = str(folio or "").upper()
-    action = str((request.get_json(silent=True) or {}).get("action") or "")
-    if not STORE_FOLIO_RE.match(folio) or action not in ("confirm", "deliver", "cancel"):
+    body = request.get_json(silent=True) or {}
+    action = str(body.get("action") or "")
+    if not STORE_FOLIO_RE.match(folio) or action not in ("review", "confirm", "pay", "settle", "deliver", "cancel"):
         return jsonify(error="Solicitud no válida"), 400
+    try:
+        amount = round(float(body.get("amount") or 0), 2)
+    except (TypeError, ValueError):
+        amount = 0
+    if amount < 0 or amount > 10_000_000:
+        return jsonify(error="Escribe una cantidad válida"), 400
 
     def work(c):
         c.execute("""SELECT folio,data,client,phone,total,deposit,status,created_at,expires_at,updated_at,slug
@@ -3445,24 +3518,52 @@ def store_owner_update(folio):
         if not r:
             return "missing"
         req, slug = _store_row_json(r[:10]), r[10]
-        st = req["status"]
-        if action == "confirm":
+        try:
+            d = _cat_json.loads(r[1])
+        except Exception:
+            d = {}
+        st, total, paid = req["status"], req["total"], req["paid"]
+        ready = all(i.get("kind") == "listo" for i in req["items"])
+        if action == "review":
             if st not in ("pendiente", "vencido"):
                 return "state"
-            if st == "vencido":  # si ya venció, se revisa que siga habiendo piezas libres
-                c.execute("SELECT data FROM vip_catalogs WHERE slug=%s", (slug,))
-                cat = c.fetchone()
-                prods = {p["id"]: p for p in (_cat_json.loads(cat[0]).get("products") or [])} if cat else {}
-                held = _store_held(c, slug)
-                for it in req["items"]:
-                    if it.get("kind") == "listo" and int(prods.get(it["id"], {}).get("stock") or 0) - held.get(it["id"], 0) < int(it["qty"]):
-                        return ("gone", it["name"])
-            c.execute("UPDATE store_requests SET status='confirmado', updated_at=NOW() WHERE folio=%s", (folio,))
-            ready = all(i.get("kind") == "listo" for i in req["items"])
-            _store_member_order(c, owner, folio, req, "Listo" if ready else "Pendiente", req["deposit"])
-        elif action == "deliver":
-            if st not in ("pendiente", "vencido", "confirmado"):
+            if st == "vencido":
+                gone = _store_free_ok(c, slug, req)
+                if gone:
+                    return ("gone", gone)
+            _store_save(c, folio, d, "revision", STORE_REVIEW_HOURS)
+        elif action == "confirm":
+            if st not in ("pendiente", "revision", "vencido"):
                 return "state"
+            if st == "vencido":  # pago que llegó tarde: solo si las piezas siguen libres
+                gone = _store_free_ok(c, slug, req)
+                if gone:
+                    return ("gone", gone)
+            got = amount if amount > 0 else (req["deposit"] if req["deposit"] > 0 else 0)
+            d["paid"] = round(min(total, max(paid, got)), 2)
+            new = "liquidado" if d["paid"] >= total and total > 0 else "confirmado"
+            _store_save(c, folio, d, new)
+            _store_member_order(c, owner, folio, req, "Listo" if ready else "Pendiente", d["paid"])
+        elif action == "pay":
+            if st != "confirmado" or amount <= 0:
+                return "state"
+            d["paid"] = round(min(total, paid + amount), 2)
+            new = "liquidado" if d["paid"] >= total else None
+            _store_save(c, folio, d, new)
+            _store_member_order(c, owner, folio, req, "Listo" if ready else "Pendiente", d["paid"])
+        elif action == "settle":
+            if st not in ("confirmado",):
+                return "state"
+            d["paid"] = total
+            _store_save(c, folio, d, "liquidado")
+            _store_member_order(c, owner, folio, req, "Listo" if ready else "Pendiente", total)
+        elif action == "deliver":
+            if st not in ("pendiente", "revision", "vencido", "confirmado", "liquidado"):
+                return "state"
+            if st == "vencido":
+                gone = _store_free_ok(c, slug, req)
+                if gone:
+                    return ("gone", gone)
             c.execute("SELECT data FROM vip_catalogs WHERE slug=%s FOR UPDATE", (slug,))
             cat = c.fetchone()
             if cat:
@@ -3473,14 +3574,15 @@ def store_owner_update(folio):
                             p["stock"] = max(0, int(p.get("stock") or 0) - int(it["qty"]))
                 c.execute("UPDATE vip_catalogs SET data=%s, updated_at=%s WHERE slug=%s",
                           (_cat_json.dumps(data, ensure_ascii=False), datetime.now(), slug))
-            c.execute("UPDATE store_requests SET status='entregado', updated_at=NOW() WHERE folio=%s", (folio,))
-            _store_member_order(c, owner, folio, req, "Entregado", req["total"])
+            d["paid"] = total
+            _store_save(c, folio, d, "entregado")
+            _store_member_order(c, owner, folio, req, "Entregado", total)
         else:
             if st in ("entregado", "cancelado"):
                 return "state"
-            c.execute("UPDATE store_requests SET status='cancelado', updated_at=NOW() WHERE folio=%s", (folio,))
-            if st == "confirmado":
-                _store_member_order(c, owner, folio, req, "Cancelado", req["deposit"])
+            _store_save(c, folio, d, "cancelado")
+            if st in ("confirmado", "liquidado"):
+                _store_member_order(c, owner, folio, req, "Cancelado", paid)
         return "ok"
     try:
         res = _cloud_db(work)
@@ -3492,8 +3594,134 @@ def store_owner_update(folio):
     if res == "state":
         return jsonify(error="Esa solicitud ya cambió de estado. Recarga la lista."), 409
     if isinstance(res, tuple):
-        return jsonify(error=f"«{res[1]}» ya no tiene piezas libres: alguien más lo apartó."), 409
+        return jsonify(error=f"«{res[1]}» ya no tiene piezas libres: alguien más lo apartó. No confirmes este pago; devuélvelo u ofrécele otra pieza."), 409
     return jsonify(ok=True)
+
+@app.route("/api/vip/catalog/requests/<folio>/receipt", methods=["GET"])
+def store_owner_receipt(folio):
+    """El comprobante solo lo ve el dueño de la tienda."""
+    member, error = _cat_member()
+    if error:
+        return error
+    folio = str(folio or "").upper()
+    if not STORE_FOLIO_RE.match(folio):
+        return "", 404
+    try:
+        row = _cloud_db(lambda c: (c.execute("""SELECT r.mime, r.data FROM store_receipts r JOIN store_requests q ON q.folio=r.folio
+                                                WHERE r.folio=%s AND q.owner=%s""", (folio, member["email"].lower())), c.fetchone())[1])
+    except Exception:
+        return jsonify(error="Base de datos no disponible"), 503
+    if not row:
+        return jsonify(error="No hay comprobante"), 404
+    resp = _CatResponse(bytes(row[1]), mimetype=row[0])
+    resp.headers["Cache-Control"] = "private, no-store"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Content-Disposition"] = f'inline; filename="comprobante-{folio}"'
+    return resp
+
+# ---- Seguimiento privado para el comprador (sin cuenta): /c/<slug>#f=FOLIO.LLAVE ----
+STORE_KEY_RE = re.compile(r'^[A-Za-z0-9_-]{10,40}$')
+
+def _store_public_row(c, slug, folio, key, lock=False):
+    c.execute("""SELECT folio,data,client,phone,total,deposit,status,created_at,expires_at,updated_at
+                 FROM store_requests WHERE folio=%s AND slug=%s""" + (" FOR UPDATE" if lock else ""), (folio, slug))
+    r = c.fetchone()
+    if not r:
+        return None, None
+    try:
+        d = _cat_json.loads(r[1])
+    except Exception:
+        d = {}
+    if not d.get("k") or not secrets.compare_digest(str(d.get("k")), key):
+        return None, None
+    return r, d
+
+def _store_public_json(r):
+    j = _store_row_json(r)
+    first = (j["client"] or "").split(" ")[0]  # no se devuelve el teléfono ni el nombre completo
+    return {"folio": j["folio"], "client": first, "items": j["items"], "total": j["total"], "deposit": j["deposit"],
+            "pct": j["pct"], "paid": j["paid"], "status": j["status"], "payWith": j["payWith"], "receipt": j["receipt"],
+            "receiptLate": j["receiptLate"], "noStock": j["noStock"], "hist": j["hist"], "created": j["created"], "expires": j["expires"]}
+
+@app.route("/api/catalog/<slug>/order/<folio>", methods=["GET"])
+@limiter.limit("60/minute")
+def store_public_order(slug, folio):
+    slug, folio, key = str(slug or "").lower(), str(folio or "").upper(), str(request.args.get("k") or "")
+    if not CAT_SLUG_RE.match(slug) or not STORE_FOLIO_RE.match(folio) or not STORE_KEY_RE.match(key):
+        return jsonify(error="Enlace no válido"), 404
+    try:
+        r, d = _cloud_db(lambda c: _store_public_row(c, slug, folio, key))
+    except Exception:
+        return jsonify(error="No se pudo consultar. Intenta en un momento."), 503
+    if not r:
+        return jsonify(error="No encontramos ese pedido. Revisa tu enlace."), 404
+    resp = jsonify(order=_store_public_json(r))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+RECEIPT_MAX = 3 * 1024 * 1024
+RECEIPT_MIMES = {"image/jpeg": b"\xff\xd8\xff", "image/png": b"\x89PNG", "image/webp": b"RIFF", "application/pdf": b"%PDF"}
+
+@app.route("/api/catalog/<slug>/order/<folio>/receipt", methods=["POST"])
+@limiter.limit("8/10 minutes;30/day")
+def store_public_receipt(slug, folio):
+    slug, folio = str(slug or "").lower(), str(folio or "").upper()
+    body = request.get_json(silent=True) or {}
+    key = str(body.get("k") or "")
+    if not CAT_SLUG_RE.match(slug) or not STORE_FOLIO_RE.match(folio) or not STORE_KEY_RE.match(key):
+        return jsonify(error="Enlace no válido"), 404
+    mime = str(body.get("mime") or "")
+    try:
+        raw = base64.b64decode(str(body.get("data") or ""), validate=True)
+    except Exception:
+        return jsonify(error="No se pudo leer el archivo. Intenta con una foto o PDF."), 400
+    if mime not in RECEIPT_MIMES or not raw.startswith(RECEIPT_MIMES[mime]) or (mime == "image/webp" and raw[8:12] != b"WEBP"):
+        return jsonify(error="Sube una foto (JPG, PNG o WEBP) o un PDF."), 400
+    if len(raw) > RECEIPT_MAX:
+        return jsonify(error="El archivo pesa más de 3 MB. Manda una captura de pantalla."), 413
+
+    def work(c):
+        c.execute("DELETE FROM store_receipts WHERE created_at < NOW() - INTERVAL '30 days'")
+        c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("store:" + slug,))
+        r, d = _store_public_row(c, slug, folio, key, lock=True)
+        if not r:
+            return "missing"
+        j = _store_row_json(r)
+        st = j["status"]
+        if st in ("cancelado", "entregado", "liquidado"):
+            return "state"
+        rc = {"at": datetime.now().isoformat(timespec="seconds"), "mime": mime, "size": len(raw)}
+        c.execute("""INSERT INTO store_receipts (folio, mime, data) VALUES (%s,%s,%s)
+                     ON CONFLICT (folio) DO UPDATE SET mime=EXCLUDED.mime, data=EXCLUDED.data, created_at=NOW()""",
+                  (folio, mime, raw))
+        if st == "confirmado":  # comprobante del saldo
+            rc["kind"] = "saldo"; d["receipt"] = rc
+            _store_save(c, folio, d)
+        elif st == "vencido":  # llegó tarde: se vuelve a apartar solo si las piezas siguen libres
+            rc["late"] = True
+            gone = _store_free_ok(c, slug, j)
+            if gone:
+                rc["noStock"] = True; d["receipt"] = rc
+                _store_save(c, folio, d)
+            else:
+                d["receipt"] = rc
+                _store_save(c, folio, d, "revision", STORE_REVIEW_HOURS)
+        else:
+            d["receipt"] = rc
+            _store_save(c, folio, d, "revision" if st == "pendiente" else None, STORE_REVIEW_HOURS)
+        c.execute("""SELECT folio,data,client,phone,total,deposit,status,created_at,expires_at,updated_at
+                     FROM store_requests WHERE folio=%s""", (folio,))
+        return c.fetchone()
+    try:
+        res = _cloud_db(work)
+    except Exception:
+        app.logger.exception("Error al guardar comprobante")
+        return jsonify(error="No se pudo subir. Intenta de nuevo."), 503
+    if res == "missing":
+        return jsonify(error="No encontramos ese pedido."), 404
+    if res == "state":
+        return jsonify(error="Este pedido ya no necesita comprobante."), 409
+    return jsonify(ok=True, order=_store_public_json(res))
 
 @app.route("/c/img/<img_id>", methods=["GET"])
 @limiter.limit("1200/minute")
