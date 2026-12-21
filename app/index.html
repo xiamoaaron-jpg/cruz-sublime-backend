@@ -17,6 +17,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cruz Sublime">
 <link rel="stylesheet" href="/static/letras.css">
+<script src="/static/apartados.js" defer></script>
 <style>
 :root{--bg:#fff8f7;--card:#ffffff;--card2:#fffbfa;--ln:#ede2e8;--ln2:#e3d3dc;--g:#c43d78;--g2:#c43d78;--g3:#302536;--tx:#302536;--mu:#786b7a;--mu2:#786b7a;--ok:#23865b;--bad:#c33d52;--warn:#a96518;
  --gold:linear-gradient(135deg,#c43d78,#8064c8 60%,#8064c8);--serif:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -464,6 +465,12 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
 .due{color:#9e2f60}.due.today{color:#fff}
 .csx-legend div:first-child span{color:#1b6a47!important}.csx-legend div:last-child span{color:#7a4710!important}.csx-legend em{color:#5e5163}
 .csx-ci{color:#5e46b0}
+
+/* r3 · apartados en la app */
+.csx-ap h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.csx-apn{padding:3px 9px;border-radius:999px;background:#fbf1e4;color:#7a4710;font:800 12px Inter,system-ui,sans-serif}
+#apRef{margin-left:auto;width:40px;height:40px;border:1px solid var(--ln);border-radius:12px;background:#fff;color:var(--tx);font-size:16px}
+.csx-apl{display:grid;gap:10px}
 </style>
 </head>
 <body>
@@ -511,6 +518,7 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
         <div class="csx-split" aria-hidden="true"><i id="csxSplitPaid"></i><i></i></div><p class="csx-splitl" id="csxSplitTxt"></p>
         <div class="row csx-legend"><div><span><i class="g"></i>Ya cobraste</span><b class="ok" id="heroPaid">$0</b><em>anticipos y pagos</em></div><div><span><i class="a"></i>Te deben (en total)</span><b class="pend" id="heroDue">$0</b><em id="csxDueWho">—</em></div></div></div>
       <div id="goalBox"></div>
+      <div id="csxApBox"></div>
       <div id="shopBox"></div>
       <div class="grid4">
         <div class="stat"><span id="sOrdLbl">Pedidos del mes</span><b id="sOrd">0</b></div>
@@ -565,14 +573,16 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
  var API="https://cruz-sublime-api.onrender.com",
      KEY="cs_orders_studio_pro_v1",DEL="cs_orders_deleted_v1",SINCE="cs_orders_since_v1",PUSHED="cs_orders_pushed_v1",OWNER="cs_orders_owner_v1",
      RETRY="cs_orders_retry_v1",STASH="cs_orders_stash_v1_";  // RETRY: pedidos que el servidor no aceptó; STASH: pendientes guardados por cuenta (19 dic 2026)
- var listeners=[],busy=null,again=false,timer=null,state="idle";
+ var listeners=[],busy=null,again=false,timer=null,state="idle",MEM=null;  // MEM: copia en memoria si el celular se queda sin espacio
  function J(k,d){try{var v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}}
  function S(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
  function ms(o){return +o.updated_ms||Date.parse(o.updated||o.created||"")||0;}
  function token(){try{return sessionStorage.getItem("cruz_member_token")||"";}catch(e){return "";}}
  function email(){try{return (localStorage.getItem("cruz_sublime_user")||"").trim().toLowerCase();}catch(e){return "";}}
  function emit(st,info){state=st;listeners.forEach(function(f){try{f(st,info||{});}catch(e){}});}
- function list(){var a=J(KEY,[]);return Array.isArray(a)?a.filter(function(o){return o&&typeof o.id==="string";}):[];}
+ function list(){var a=MEM||J(KEY,[]);return Array.isArray(a)?a.filter(function(o){return o&&typeof o.id==="string";}):[];}
+ // Guardar pedidos: si el celular no tiene espacio, no se pierden: quedan en memoria y se suben a la nube de inmediato.
+ function putList(l){if(S(KEY,l)){MEM=null;return true;}MEM=l.slice();emit("nospace");return false;}
  function resetLocal(){[KEY,DEL,SINCE,PUSHED,OWNER,RETRY].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});}
  // Lo que todavía no está en la nube: cambios nuevos, rechazados por el servidor y borrados sin avisar.
  function pendingNow(){var pushed=J(PUSHED,0),retry={};J(RETRY,[]).forEach(function(id){retry[id]=1;});
@@ -584,7 +594,7 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
   S(STASH+who,{orders:Object.keys(map).map(function(k){return map[k];}),dels:(old.dels||[]).concat(p.dels),at:Date.now()});}
  function unstash(who){var s=J(STASH+who,null);if(!s)return;var map={};list().forEach(function(o){map[o.id]=o;});
   (s.orders||[]).forEach(function(o){var c=map[o.id];if(!c||ms(c)<=ms(o)){o.updated_ms=Math.max(ms(o),Date.now());map[o.id]=o;}});
-  S(KEY,Object.keys(map).map(function(k){return map[k];}));S(DEL,J(DEL,[]).concat(s.dels||[]));
+  putList(Object.keys(map).map(function(k){return map[k];}));S(DEL,J(DEL,[]).concat(s.dels||[]));
   try{localStorage.removeItem(STASH+who);}catch(e){}emit("changed");}
  function safeClear(){stashFor(J(OWNER,"")||email());resetLocal();}
  function merge(rows){
@@ -592,7 +602,7 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
   rows.forEach(function(r){var cur=map[r.id];
    if(r.deleted){if(cur&&ms(cur)<=r.updated_ms){delete map[r.id];changed=true;}}
    else if(!cur||ms(cur)<r.updated_ms){map[r.id]=r;changed=true;}});
-  if(changed){S(KEY,Object.keys(map).map(function(k){return map[k];}));emit("changed");}
+  if(changed){putList(Object.keys(map).map(function(k){return map[k];}));emit("changed");}
  }
  async function run(){
   var t=token(),me=email();
@@ -633,6 +643,8 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
  window.CSCloud={
   key:KEY,
   list:list,
+  save:putList,
+  memOnly:function(){return !!MEM;},
   sync:sync,
   soon:function(){clearTimeout(timer);timer=setTimeout(sync,1200);},
   touch:function(o){o.updated_ms=Date.now();o.updated=new Date().toISOString();return o;},
@@ -645,6 +657,7 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
  };
  document.addEventListener("cs:verify",function(e){var d=e.detail||{};if(d.valid&&d.token)setTimeout(sync,200);});
  window.addEventListener("online",function(){sync();});
+ window.addEventListener("beforeunload",function(e){if(MEM&&pendingCount()){e.preventDefault();e.returnValue="";}});
  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")sync();});
  setInterval(function(){if(document.visibilityState==="visible")sync();},90000);
 })();
@@ -691,7 +704,7 @@ function toast(t){var d=document.createElement("div");d.className="toast";d.text
 function balance(o){return Math.max(0,(+o.total||0)-(+o.paid||0));}
 function active(o){return o.status!=="Entregado"&&o.status!=="Cancelado";}
 function orders(){return window.CSCloud.list();}
-function saveAll(list){try{localStorage.setItem(window.CSCloud.key,JSON.stringify(list));}catch(e){toast("No se pudo guardar en el celular");return false;}window.CSCloud.soon();return true;}
+function saveAll(list){if(!window.CSCloud.save(list)){toast("Tu celular no tiene espacio. Tus cambios se están subiendo a la nube: no cierres la app hasta ver «En la nube».");window.CSCloud.sync();return true;}window.CSCloud.soon();return true;}
 
 /* ---------- Sesión ---------- */
 function member(){var m=null;try{m=JSON.parse(ls(CK)||"null");}catch(e){}
@@ -775,8 +788,8 @@ function csxHome(per,valid){var sold=per.reduce(function(a,o){return a+(+o.total
  $("#csxCollectTot").textContent=col.length?money(valid.filter(function(o){return active(o);}).reduce(function(a,o){return a+balance(o);},0))+" en pedidos activos":"";
  $("#csxCollect").innerHTML=col.map(function(o){var d=o.due,tm=new Date();tm.setDate(tm.getDate()+1);var dl2=!d?"Sin fecha":d<t?"Atrasado":d===t?"Entrega hoy":d===ymd(tm)?"Mañana":shortDate(d);
   return '<div class="csx-cr"><div><b>'+esc(o.client||"Sin nombre")+'</b><small>'+esc(o.product)+' × '+(+o.qty||1)+' · '+esc(dl2)+'</small></div><b class="csx-crb">'+money(balance(o))+'</b><button type="button" class="csx-cbtn" data-collect="'+esc(o.id)+'">Cobrar</button></div>';}).join("");}
-function csxEarn(valid){var g={},now=new Date();for(var i=5;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");g[k]={k:k,d:d,v:0,p:0,n:0,q:0,c:0,cn:0,top:{}};}
- valid.forEach(function(o){var k=cday(o).slice(0,7);var m=g[k];if(!m)return;m.v+=+o.total||0;m.p+=+o.paid||0;m.n++;m.q+=+o.qty||0;if(+o.cost>0){m.c+=+o.cost;m.cn++;}var pn=String(o.product||"Otro").trim(),pk=pn.toLowerCase();m.top[pk]=m.top[pk]||{n:pn,q:0};m.top[pk].q+=+o.qty||0;});
+function csxEarn(valid){var g={},now=new Date();for(var i=5;i>=0;i--){var d=new Date(now.getFullYear(),now.getMonth()-i,1),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");g[k]={k:k,d:d,v:0,p:0,n:0,q:0,c:0,cn:0,vc:0,top:{}};}
+ valid.forEach(function(o){var k=cday(o).slice(0,7);var m=g[k];if(!m)return;m.v+=+o.total||0;m.p+=+o.paid||0;m.n++;m.q+=+o.qty||0;if(+o.cost>0){m.c+=+o.cost;m.cn++;m.vc+=+o.total||0;}var pn=String(o.product||"Otro").trim(),pk=pn.toLowerCase();m.top[pk]=m.top[pk]||{n:pn,q:0};m.top[pk].q+=+o.qty||0;});
  var ks=Object.keys(g);if(ks.indexOf(csxSelM)<0)csxSelM=ks[ks.length-1];var max=Math.max.apply(null,ks.map(function(k){return g[k].v;}).concat([1]));
  var ch=$("#csxEarnChart");if(!ch)return;
  ch.innerHTML=ks.map(function(k){var m=g[k],on=k===csxSelM;return '<button type="button" data-em="'+k+'" class="'+(on?"on":"")+'" aria-pressed="'+on+'" aria-label="'+esc(m.d.toLocaleDateString("es-MX",{month:"long"}))+': vendido '+money(m.v)+', cobrado '+money(m.p)+'"><span class="csx-bb"><i class="v" style="height:'+Math.max(3,Math.round(m.v/max*100))+'%"></i><i class="g" style="height:'+Math.max(3,Math.round(m.p/max*100))+'%"></i></span><small>'+esc(m.d.toLocaleDateString("es-MX",{month:"short"}).replace(".",""))+'</small></button>';}).join("");
@@ -785,7 +798,7 @@ function csxEarn(valid){var g={},now=new Date();for(var i=5;i>=0;i--){var d=new 
   '<div class="grid4 csx-g2"><div class="stat csx-okc"><span>Ya cobraste</span><b>'+money(m.p)+'</b><em>anticipos y pagos</em></div><div class="stat csx-duec"><span>Falta cobrar</span><b>'+money(Math.max(0,m.v-m.p))+'</b><em>de ese mes</em></div></div>'+
   (top.length?'<div class="card"><h3>Lo que más vendiste</h3><div class="top-p">'+top.map(function(x){return '<div><span>'+esc(x.n)+'</span><b>'+x.q+' pzs</b><i style="--w:'+(x.q/tq*100)+'%"></i></div>';}).join("")+'</div></div>':'');
  var on=ls("cs_costs")==="1",cb=$("#csxCost");
- cb.innerHTML=on?(m.cn?'<div class="card csx-profit"><h3>Ganancia estimada <span class="csx-sub">'+m.cn+' de '+m.n+' pedidos con costo</span></h3><b>'+money(m.v-m.c)+'</b><p>Vendido '+money(m.v)+' menos costos anotados '+money(m.c)+'. Solo cuenta los costos que anotaste.</p></div>':
+ cb.innerHTML=on?(m.cn?'<div class="card csx-profit"><h3>Ganancia estimada <span class="csx-sub">'+m.cn+' de '+m.n+' pedidos con costo</span></h3><b>'+money(m.vc-m.c)+'</b><p>De los '+m.cn+' pedido'+(m.cn===1?'':'s')+' con costo: vendiste '+money(m.vc)+' y te costaron '+money(m.c)+'.'+(m.n>m.cn?' Los '+(m.n-m.cn)+' pedidos sin costo ('+money(m.v-m.vc)+') <b>no se cuentan</b> para no inflar tu ganancia.':'')+'</p></div>':
    '<div class="card csx-profit"><h3>Ganancia estimada</h3><p>Anota el costo de tus pedidos (material, tinta, envío) al crearlos o editarlos y aquí verás lo que te queda.</p><button type="button" class="csx-lnk" data-costs-off>Ocultar costos</button></div>'):
   '<div class="card csx-costad"><div class="csx-ci">$</div><div><h3>Ganancia estimada <span class="csx-new">NUEVO · OPCIONAL</span></h3><p>Anota cuánto te costó cada pedido y aquí verás lo que de verdad te queda.</p><button type="button" class="csx-lnk" data-costs-on>Activar costos</button></div></div>';}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-collect],[data-em],[data-costs-on],[data-costs-off]");if(!b)return;
@@ -793,6 +806,26 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-coll
  if(b.hasAttribute("data-em")){csxSelM=b.getAttribute("data-em");renderEarn();return;}
  if(b.hasAttribute("data-costs-on")){lset("cs_costs","1");toast("Listo: al crear o editar un pedido verás el campo «Costo»");renderEarn();return;}
  if(b.hasAttribute("data-costs-off")){lset("cs_costs","0");renderEarn();}});
+/* ===== r3 · Apartados de la tienda dentro de la app (20 dic 2026): aviso con sonido, revisar, confirmar, abonos y entregar ===== */
+var AP={list:[],at:0,all:false,timer:0,err:""};
+function apOn(){return SHOP_PLANS.indexOf(ls("cruz_sublime_plan"))>=0&&!!window.CSAp;}
+async function apLoad(force){if(!apOn()||!mtok())return;if(!force&&Date.now()-AP.at<20000)return;AP.at=Date.now();
+ try{var j=await sapi("/api/vip/catalog/requests",{method:"GET"});AP.list=j.requests||[];AP.err="";
+  var nw=CSAp.check(AP.list,(ls("cruz_sublime_user")||"").toLowerCase());if(nw.length)toast(nw.some(function(r){return r.receipt;})?"🧾 Llegó un comprobante · folio "+nw[0].folio:"🛍️ ¡Nuevo apartado! Folio "+nw[0].folio);}
+ catch(e){AP.err=e.message||"";}apPaint();}
+function apPaint(){var box=$("#csxApBox");if(!box)return;if(!apOn()||(!AP.list.length&&!AP.err)){box.innerHTML="";return;}
+ var open=AP.list.filter(CSAp.open),need=AP.list.filter(CSAp.needs),show=(AP.all?AP.list:open).slice(0,AP.all?30:5);
+ box.innerHTML='<div class="card csx-ap"><h3>Apartados de tu tienda'+(need.length?' <span class="csx-apn">'+need.length+' por revisar</span>':'')+' <button type="button" id="apRef" aria-label="Actualizar apartados">↻</button></h3>'+
+  (AP.err?'<p class="empty">'+esc(AP.err)+'</p>':show.length?'<div class="csx-apl">'+show.map(CSAp.card).join("")+'</div>':'<p class="empty">No tienes apartados por atender. 🙌</p>')+
+  (AP.list.length>open.length||open.length>5?'<button type="button" class="csx-lnk" id="apAll">'+(AP.all?"Ver solo los activos":"Ver todos ("+AP.list.length+")")+'</button>':'')+'</div>';}
+document.addEventListener("click",function(e){if(e.target.closest("#apRef")){apLoad(true);return;}if(e.target.closest("#apAll")){AP.all=!AP.all;apPaint();return;}
+ var b=e.target.closest("#csxApBox [data-ra]");if(!b)return;var a=b.getAttribute("data-ra");
+ CSAp.act(b,{list:function(){return AP.list;},call:sapi,raw:function(p){return fetch(API+p,{headers:{"Authorization":"Bearer "+mtok()}});},msg:function(m){toast(m);},
+  done:function(){apLoad(true);if(a==="confirm"||a==="pay"||a==="settle"||a==="deliver")setTimeout(function(){if(window.CSCloud)CSCloud.sync();},600);}});});
+function apTick(){clearTimeout(AP.timer);AP.timer=setTimeout(function(){if(document.visibilityState==="visible")apLoad(true);apTick();},60000);}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")apLoad(false);});
+window.addEventListener("load",function(){setTimeout(function(){apLoad(true);apTick();},1500);});
+window.CSApLoad=function(){return apLoad(true);};
 function renderEarn(){renderAch();var valid=orders().filter(function(o){return o.status!=="Cancelado";}),g={};
  valid.forEach(function(o){var k=cday(o).slice(0,7);if(!k)return;g[k]=g[k]||{k:k,v:0,p:0,n:0,q:0};g[k].v+=+o.total||0;g[k].p+=+o.paid||0;g[k].n++;g[k].q+=+o.qty||0;});
  var months=Object.keys(g).sort().reverse().slice(0,12).map(function(k){return g[k];}),max=Math.max.apply(null,months.map(function(m){return m.v;}).concat([1])),cur=today().slice(0,7);
@@ -1179,7 +1212,7 @@ $("#q").oninput=function(){query=this.value.trim();renderOrders();};
 document.addEventListener("click",function(e){var c=e.target.closest(".oc[data-id]");if(c)detail(c.getAttribute("data-id"));});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
 window.CSCloud.on(function(st){var el=$("#sync");
- var t={syncing:["↻ Guardando…",""],ok:["☁️ En la nube","ok"],partial:["⚠ Faltan pedidos por subir","err"],error:["⚠ Sin conexión","err"],local:["📱 En este celular",""],auth:["↻ Conectando…",""]}[st];
+ var t={syncing:["↻ Guardando…",""],ok:["☁️ En la nube","ok"],partial:["⚠ Faltan pedidos por subir","err"],nospace:["⚠ Sin espacio en el celular · subiendo…","err"],error:["⚠ Sin conexión","err"],local:["📱 En este celular",""],auth:["↻ Conectando…",""]}[st];
  if(t){var sp=t[0].indexOf(" ");el.innerHTML='<i style="font-style:normal">'+esc(t[0].slice(0,sp))+'</i><span class="tx"> '+esc(t[0].slice(sp+1))+'</span>';el.title=t[0].slice(sp+1);el.className="sync "+t[1];}
  if(st==="changed")render();
  if(st==="auth")refresh();
