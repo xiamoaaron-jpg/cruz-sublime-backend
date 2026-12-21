@@ -1729,7 +1729,13 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
         <span class="csv-play" aria-hidden="true"><i></i></span>
         <span class="csv-cap"><b>Tu país, tu moneda</b><small>Para emprendedores de toda Latinoamérica · 18 s</small></span>
       </button>
+      <button type="button" class="csv-card" data-csv="static/video-paquetes.mp4" data-poster="static/video-paquetes.jpg" aria-label="Ver video: ¿cuál paquete es para ti?">
+        <img src="static/video-paquetes.jpg" alt="" loading="lazy" width="360" height="640">
+        <span class="csv-play" aria-hidden="true"><i></i></span>
+        <span class="csv-cap"><b>¿Cuál paquete es para ti?</b><small>Básico, Medio y Premium · 37 s</small></span>
+      </button>
     </div>
+    <p class="csv-hint">Desliza para ver los 3 videos →</p>
     <button type="button" class="csv-cta" data-csv="static/video-3-en-1.mp4" data-poster="static/video-3-en-1.jpg">▶ Ver video</button>
   </section>
 </header>
@@ -15534,7 +15540,14 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
 @keyframes csvPulse{0%{box-shadow:0 0 0 0 rgba(249,168,200,.7)}100%{box-shadow:0 0 0 18px rgba(249,168,200,0)}}
 @keyframes csvShine{0%{background-position:0 0}100%{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.csv-play,.csv-cta{animation:none}}
-@media(min-width:900px){.csv-grid{grid-template-columns:repeat(2,minmax(0,240px));justify-content:center}}
+.csv-hint{display:none}
+@media(min-width:900px){.csv-grid{grid-template-columns:repeat(3,minmax(0,220px));justify-content:center}}
+/* 3 videos: en celular se deslizan de lado; se asoma el siguiente para invitar a deslizar */
+@media(max-width:899px){.csv-band{padding-left:0;padding-right:0}.csv-band .csv-eyebrow,.csv-band .csv-title{padding:0 18px}
+ .csv-grid{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 18px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .csv-grid::-webkit-scrollbar{display:none}
+ .csv-card{flex:0 0 min(44%,210px);scroll-snap-align:start}
+ .csv-hint{display:block;margin:2px 0 0;font:600 12.5px Inter,system-ui,sans-serif;color:#d8cbe0;opacity:.85}}
 .csv-dlg,.csv-dlg[open]{position:fixed!important;inset:0!important;margin:auto!important;transform:none!important;padding:0;border:0;background:transparent;max-width:min(92vw,420px,calc(86vh*9/16));width:100%;height:fit-content;max-height:92vh;overflow:visible}
 .csv-dlg::backdrop{background:rgba(12,8,18,.86)}
 .csv-dlg video{display:block;width:100%;max-height:86vh;aspect-ratio:9/16;border-radius:20px;background:#000}
