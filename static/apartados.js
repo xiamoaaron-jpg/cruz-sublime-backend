@@ -7,7 +7,7 @@
              entregado: "Entregado", vencido: "Reserva vencida", cancelado: "Cancelado" };
   var PW = { transfer: "💳 Transferencia", cashDep: "💵 Anticipo en efectivo", cashFull: "💵 Todo en efectivo al entregar" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function money(n) { n = Math.round((+n || 0) * 100) / 100; return "$" + n.toLocaleString("es-MX", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function money(n) { n = Math.round((+n || 0) * 100) / 100; if (window.CSMoneda && CSMoneda.code !== "MXN") return CSMoneda.fmt(n, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); return "$" + n.toLocaleString("es-MX", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
   function left(iso) { var s = Math.floor((Date.parse(iso) - Date.now()) / 1000); if (!(s > 0)) return ""; var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " h " + m + " min" : m + " min"; }
   function open(r) { return r.status === "pendiente" || r.status === "revision" || r.status === "confirmado" || r.status === "liquidado" || (r.status === "vencido" && r.receipt && !r.noStock); }
   function needs(r) { return r.status === "pendiente" || r.status === "revision" || (r.status === "vencido" && r.receipt); }
