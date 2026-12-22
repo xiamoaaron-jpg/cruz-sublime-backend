@@ -1440,6 +1440,16 @@ def admin():
       {% else %}<tr><td colspan="15">Todavía no hay códigos.</td></tr>{% endfor %}
     </table></div>
     <p class="muted">WhatsApp abre un mensaje preparado; tú eliges al destinatario y lo envías manualmente.</p>
+    <h3 id="pagos">💳 Pagos con código automático</h3>
+    <p class="muted">Tarjeta (Stripe): {% if pay_on %}🟢 encendido{% else %}⚪ apagado, falta STRIPE_WEBHOOK_SECRET en Render{% endif %} ·
+      Mercado Pago: {% if mp_on %}🟢 encendido{% else %}⚪ apagado, falta MP_ACCESS_TOKEN en Render{% endif %}.
+      El código se crea y se manda solo por correo: <b>no generes otro a mano para estos pagos.</b> La transferencia se sigue activando a mano.</p>
+    <div class="table-wrap"><table><tr><th>Fecha</th><th>Medio</th><th>Cliente</th><th>Correo</th><th>Plan</th><th>Pago</th><th>Código</th><th>Estado</th></tr>
+      {% for p in pays %}<tr><td>{{ p.when }}</td><td>{{ p.via }}</td><td>{{ p.name or "—" }}</td><td>{{ p.email or "—" }}</td><td>{{ pay_names.get(p.plan, "—") }}</td>
+        <td>${{ "%.2f"|format((p.amount or 0) / 100) }} {{ (p.currency or "")|upper }}</td><td><b>{{ p.code or "—" }}</b></td>
+        <td>{% if not p.code %}🔴 Revisar a mano: {{ p.note }}{% elif not p.mail_ok %}🟡 Código {{ p.action }}, pero el correo no salió: mándaselo tú{% else %}🟢 Código {{ p.action }} y enviado{% endif %}</td></tr>
+      {% else %}<tr><td colspan="8">Todavía no hay pagos automáticos.</td></tr>{% endfor %}
+    </table></div>
     <h3 id="pruebas">🎁 Pruebas gratuitas de 24 horas</h3>
     <p class="muted">Códigos generados automáticamente. Se muestran las últimas 500 solicitudes.</p>
     <form action="/admin/invite-trials-all" method="post" style="margin:6px 0 12px" onsubmit="return confirm('¿Mandar la invitación por correo a las pruebas vencidas que todavía no la tienen ({{ trials_to_invite }})? Se mandan hasta 40 por vez.')">
@@ -1550,7 +1560,8 @@ def admin():
         canva = _canva_status()
     except Exception:
         canva = None
-    return render_template_string(html, codes=codes, usages=usages, trials=trials, trials_to_invite=trials_to_invite, attempts=attempts, sec_events=sec_events, sec_fails=sec_fails, csrf=session["admin_csrf"], canva=canva)
+    return render_template_string(html, codes=codes, usages=usages, trials=trials, trials_to_invite=trials_to_invite, attempts=attempts, sec_events=sec_events, sec_fails=sec_fails, csrf=session["admin_csrf"], canva=canva,
+                                  pays=_pay_recent(), pay_on=bool(STRIPE_WEBHOOK_SECRET), mp_on=bool(MP_ACCESS_TOKEN), pay_names=PAY_NAMES)
 
 @app.route("/admin/generate", methods=["POST"])
 def admin_generate():
@@ -4174,6 +4185,401 @@ def canva_slots():
     resp = jsonify(info)
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+# ===================== Entrega automática de códigos al pagar con tarjeta (Stripe) =====================
+# 21 dic 2026. Stripe avisa a /api/pagos/stripe cuando un pago queda cobrado; aquí se crea (o renueva) el código
+# y se le manda al cliente por correo. El panel manual sigue igual. Mientras no exista la variable
+# STRIPE_WEBHOOK_SECRET en Render, todo esto queda apagado.
+import hmac as _pay_hmac, hashlib as _pay_hashlib, json as _pay_json
+
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
+# Precio cobrado en MXN (centavos) -> plan y días. Si cambias un precio en Stripe, cámbialo también aquí.
+PAY_PLANS = {5500: ("basico", 30), 9900: ("medio", 30), 49900: ("anual", 365), 28000: ("premium_vip", 30)}
+PAY_NAMES = {"basico": "Básico", "medio": "Medio", "anual": "Anual", "premium_vip": "Premium VIP"}
+PAY_MAIL_TRIES = 5  # veces que se intenta mandar el correo antes de dejarlo para revisar a mano
+
+def _init_pagos():
+    def work(c):
+        c.execute("""CREATE TABLE IF NOT EXISTS auto_payments (
+            id TEXT PRIMARY KEY, email TEXT, name TEXT, plan TEXT, amount INTEGER, currency TEXT,
+            code TEXT, action TEXT NOT NULL, expires TEXT, show_code BOOLEAN NOT NULL DEFAULT FALSE,
+            mail_ok BOOLEAN NOT NULL DEFAULT FALSE, mail_tries INTEGER NOT NULL DEFAULT 0,
+            note TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        c.execute("ALTER TABLE auto_payments ADD COLUMN IF NOT EXISTS ref TEXT")
+        c.execute("CREATE INDEX IF NOT EXISTS auto_payments_ref ON auto_payments(ref)")
+        c.execute("""CREATE TABLE IF NOT EXISTS mp_orders (
+            ref TEXT PRIMARY KEY, plan TEXT NOT NULL, email TEXT NOT NULL, name TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+    try:
+        _cloud_db(work)
+    except Exception as e:
+        print("Pagos init:", type(e).__name__)
+_init_pagos()
+
+def _pay_signature_ok(payload, header):
+    """Comprueba que el aviso lo firmó Stripe y que tiene menos de 5 minutos."""
+    stamp, sigs = "", []
+    for part in str(header or "").split(","):
+        k, _, v = part.strip().partition("=")
+        if k == "t": stamp = v
+        elif k == "v1": sigs.append(v)
+    if not stamp.isdigit() or abs(time.time() - int(stamp)) > 300:
+        return False
+    good = _pay_hmac.new(STRIPE_WEBHOOK_SECRET.encode(), stamp.encode() + b"." + payload, _pay_hashlib.sha256).hexdigest()
+    return any(_pay_hmac.compare_digest(good.encode(), s.encode("utf-8", "replace")) for s in sigs)
+
+def _pay_mail(to, subject, html, text):
+    if not RESEND_API_KEY or not to:
+        return False
+    payload = {"from": RESEND_FROM_EMAIL, "to": [to], "subject": subject, "html": html, "text": text}
+    if INVITE_REPLY_TO:
+        payload["reply_to"] = INVITE_REPLY_TO
+    try:
+        r = requests.post("https://api.resend.com/emails", json=payload, timeout=10,
+                          headers={"Authorization": f"Bearer {RESEND_API_KEY}", "Content-Type": "application/json"})
+        if r.status_code == 200:
+            return True
+        print("Error de Resend (pago):", r.status_code, r.text[:300])
+    except Exception as ex:
+        print("Error al mandar código de pago:", type(ex).__name__)
+    return False
+
+def _pay_mail_client(p):
+    """Correo del cliente: mismos pasos que el de la prueba de 24 h."""
+    plan, renewed = PAY_NAMES[p["plan"]], p["action"] == "renovado"
+    vence = datetime.strptime(p["expires"], "%Y-%m-%d %H:%M:%S").strftime("%d/%m/%Y")
+    title = "¡Tu membresía fue renovada! 🎉" if renewed else "¡Tu membresía está lista! 🎉"
+    canva = "Tu plan incluye 1 mes de Canva Pro de regalo. Para pedirlo, escríbenos por WhatsApp al 720 152 0366." \
+        if p["plan"] in CANVA_PLANS and not renewed else ""
+    e, c = escape(p["email"]), escape(p["code"])
+    html = f"""
+    <div style="font-family:Arial,sans-serif;background:#0b0907;color:#f2e6c8;padding:28px;border-radius:18px;max-width:520px;margin:auto">
+      <p style="text-align:center;color:#e2bd6a;font-weight:bold;letter-spacing:3px;font-size:12px;margin:0">PLAN {plan.upper()}</p>
+      <h1 style="text-align:center;color:#f6dc93;font-family:Georgia,serif;margin:6px 0 18px">{title}</h1>
+      <p style="margin:0 0 6px;color:#d9c393;font-size:12px;font-weight:bold">1. CORREO ELECTRÓNICO</p>
+      <div style="background:#000;border:2px solid #6b5833;border-radius:12px;padding:12px;color:#fff;font-weight:bold">{e}</div>
+      <p style="margin:14px 0 6px;color:#d9c393;font-size:12px;font-weight:bold">2. CÓDIGO DE ACCESO</p>
+      <div style="background:#000;border:2px solid #e2bd6a;border-radius:12px;padding:12px;color:#ffe39a;font-family:Consolas,monospace;font-weight:bold;font-size:22px;text-align:center">{c}</div>
+      <p style="text-align:center;margin:14px 0 0">Vigente hasta el <b>{vence}</b></p>
+      <p style="text-align:center;margin:22px 0 8px"><a href="https://cruzsublim.com" style="background:#d9a63f;color:#1b1407;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:12px;display:inline-block">Ir a cruzsublim.com →</a></p>
+      <ol style="color:#efe3c4;line-height:1.7;padding-left:20px">
+        <li>Entra a cruzsublim.com y toca <b>INICIAR SESIÓN</b>.</li>
+        <li>Escribe este mismo correo y tu código.</li>
+        <li>Toca <b>Entrar</b> ¡y listo!</li>
+      </ol>
+      {f'<p style="line-height:1.6">🎨 {canva}</p>' if canva else ''}
+      <p style="color:#9c8c6a;font-size:12px;text-align:center">Guarda este correo. ¿Dudas con tu membresía? WhatsApp 720 152 0366</p>
+    </div>"""
+    text = (f"{title}\n\nPlan: {plan}\nCorreo: {p['email']}\nCódigo de acceso: {p['code']}\nVigente hasta el {vence}\n\n"
+            "1. Entra a cruzsublim.com y toca INICIAR SESIÓN.\n2. Escribe este mismo correo y tu código.\n3. Toca Entrar.\n\n"
+            + (canva + "\n\n" if canva else "") + "¿Dudas con tu membresía? WhatsApp 720 152 0366")
+    return _pay_mail(p["email"], ("Membresía renovada" if renewed else "Tu código de acceso") + " - Cruz Sublime", html, text)
+
+def _pay_mail_owner(p):
+    """Aviso corto para el dueño. Si falla, no detiene nada: el pago también sale en el panel."""
+    lines = [("Mercado Pago · " if str(p["id"]).startswith("mp_") else "Tarjeta (Stripe) · ") + f"{PAY_NAMES.get(p['plan'], 'Plan sin identificar')} · ${(p['amount'] or 0) / 100:.2f} {str(p['currency'] or '').upper()}",
+             f"Cliente: {p['name'] or '—'} · {p['email'] or 'sin correo'}",
+             f"Código: {p['code']} ({p['action']}), vence {p['expires'][:10]}" if p["code"] else f"REVÍSALO A MANO: {p['note']}"]
+    subject = "Pago recibido: código entregado" if p["code"] and p["mail_ok"] else "Pago recibido: revísalo en el panel"
+    _pay_mail(INVITE_REPLY_TO, subject, "<br>".join(escape(x) for x in lines), "\n".join(lines))
+
+def _pay_issue(pid, email, name, amount, currency, ref=None):
+    """Registra el pago una sola vez y crea o renueva el código. Devuelve (pago, es_nuevo)."""
+    cols = "id,email,name,plan,amount,currency,code,action,expires,show_code,mail_ok,mail_tries,note,ref"
+    plan, days = PAY_PLANS.get(amount, (None, 0)) if currency == "mxn" else (None, 0)
+    def work(c):
+        c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("pago:" + (email or pid),))
+        c.execute(f"SELECT {cols} FROM auto_payments WHERE id=%s", (pid,))
+        row = c.fetchone()
+        if row:
+            return dict(zip(cols.split(","), row)), False
+        p = {"id": pid, "email": email, "name": name, "plan": plan, "amount": amount, "currency": currency, "code": None,
+             "action": "revisar", "expires": None, "show_code": False, "mail_ok": False, "mail_tries": 0, "note": None, "ref": ref}
+        if not plan:
+            p["note"] = "El precio no corresponde a ningún plan"
+        elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            p["note"] = "El pago llegó sin un correo válido"
+        else:
+            now = datetime.now().replace(microsecond=0)
+            c.execute("SELECT code, plan, days, created_at FROM codes WHERE LOWER(TRIM(email))=%s FOR UPDATE", (email,))
+            mine = []
+            for code, old_plan, old_days, created_at in c.fetchall():
+                start = datetime.strptime(str(created_at), "%Y-%m-%d %H:%M:%S")
+                mine.append((start + timedelta(days=int(old_days)), code, old_plan, int(old_days), start))
+            mine.sort(reverse=True)
+            # Mismo plan: se renueva su código. Otro plan todavía vigente: código aparte, para no regalar
+            # días de un plan más caro ni quitarle los que ya pagó. Todo vencido: se reactiva su último código.
+            target = next((m for m in mine if m[2] == plan), None)
+            if not target and mine and mine[0][0] <= now:
+                target = mine[0]
+            if target:
+                old_expiry, code, _, old_days, start = target
+                new_start, new_days = (start, old_days + days) if old_expiry > now else (now, days)
+                c.execute("UPDATE codes SET plan=%s, days=%s, created_at=%s WHERE code=%s",
+                          (plan, new_days, new_start.strftime("%Y-%m-%d %H:%M:%S"), code))
+                expires = new_start + timedelta(days=new_days)
+                c.execute("""INSERT INTO code_renewals (code, plan, days_added, old_expiry, new_expiry)
+                             VALUES (%s,%s,%s,%s,%s)""", (code, plan, days, old_expiry.strftime("%Y-%m-%d %H:%M:%S"),
+                                                          expires.strftime("%Y-%m-%d %H:%M:%S")))
+                p["action"] = "renovado"
+            else:
+                raw = "".join(secrets.choice(ALFABETO_CODIGOS) for _ in range(8))
+                code, expires = f"{raw[:4]}-{raw[4:]}", now + timedelta(days=days)
+                c.execute("INSERT INTO codes (code, plan, days, created_at, email, username) VALUES (%s,%s,%s,%s,%s,%s)",
+                          (code, plan, days, now.strftime("%Y-%m-%d %H:%M:%S"), email, name or "Cliente"))
+                p["action"] = "nuevo"
+                # En pantalla solo se enseña a clientes nuevos: si el correo ya tenía cuenta, el código
+                # va únicamente a ese correo (nadie puede entrar a una cuenta ajena pagando con su correo).
+                p["show_code"] = not mine
+            p["code"], p["expires"] = code, expires.strftime("%Y-%m-%d %H:%M:%S")
+        c.execute(f"INSERT INTO auto_payments ({cols}) VALUES ({','.join(['%s'] * 14)})", tuple(p[k] for k in cols.split(",")))
+        return p, True
+    return _cloud_db(work)
+
+def _pay_from_event(event):
+    """Saca los datos de un aviso de Stripe. None = no es un pago de membresía cobrado."""
+    kind, o = event.get("type"), (event.get("data") or {}).get("object") or {}
+    if kind in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
+        if o.get("payment_status") != "paid":
+            return None  # p. ej. OXXO: todavía no paga; Stripe avisa otra vez cuando se cobra
+        who = o.get("customer_details") or {}
+        amount, currency = o.get("amount_subtotal"), o.get("currency")
+        conv = o.get("currency_conversion") or {}
+        if conv.get("source_currency"):  # pagó en la moneda de su país: se usa el precio original en MXN
+            amount, currency = conv.get("amount_subtotal"), conv.get("source_currency")
+        email, name = who.get("email") or o.get("customer_email"), who.get("name")
+    elif kind == "invoice.paid" and o.get("billing_reason") == "subscription_cycle":
+        amount, currency = o.get("subtotal"), o.get("currency")  # cobro automático del siguiente mes
+        email, name = o.get("customer_email"), o.get("customer_name")
+    else:
+        return None
+    return (str(o.get("id") or "")[:200], str(email or "").strip().lower()[:160], limpiar_nombre(name),
+            amount if isinstance(amount, int) else 0, str(currency or "").lower()[:10])
+
+@app.route("/api/pagos/stripe", methods=["POST"])
+@limiter.exempt
+def pagos_stripe():
+    if not STRIPE_WEBHOOK_SECRET:
+        return jsonify(error="Entrega automática apagada"), 503
+    payload = request.get_data()
+    if not _pay_signature_ok(payload, request.headers.get("Stripe-Signature")):
+        return jsonify(error="Firma inválida"), 400
+    try:
+        event = _pay_json.loads(payload)
+    except ValueError:
+        return jsonify(error="Aviso ilegible"), 400
+    data = _pay_from_event(event)
+    if not data or not data[0]:
+        return jsonify(ok=True, ignored=True)
+    try:
+        p, retry = _pay_deliver(*data)
+    except Exception:
+        app.logger.exception("No se pudo registrar el pago")
+        return jsonify(error="Intenta de nuevo"), 503  # Stripe vuelve a avisar solo
+    if retry:
+        return jsonify(error="El código está guardado, falta el correo"), 503
+    return jsonify(ok=True)
+
+def _pay_deliver(pid, email, name, amount, currency, ref=None):
+    """Crea o renueva el código y manda los correos. Devuelve (pago, hay_que_reintentar_el_correo)."""
+    p, fresh = _pay_issue(pid, email, name, amount, currency, ref)
+    if fresh and p["action"] == "nuevo":
+        try:
+            _canva_take(p["code"], p["plan"])
+        except Exception:
+            app.logger.exception("Error en contador Canva")
+    retry = False
+    if p["code"] and not p["mail_ok"] and p["mail_tries"] < PAY_MAIL_TRIES:
+        p["mail_ok"], p["mail_tries"] = _pay_mail_client(p), p["mail_tries"] + 1
+        try:
+            _cloud_db(lambda c: c.execute("UPDATE auto_payments SET mail_ok=%s, mail_tries=%s WHERE id=%s",
+                                          (p["mail_ok"], p["mail_tries"], p["id"])))
+        except Exception:
+            app.logger.exception("No se pudo anotar el envío del correo")
+        retry = not p["mail_ok"] and p["mail_tries"] < PAY_MAIL_TRIES
+    if fresh:
+        _pay_mail_owner(p)
+    return p, retry
+
+@app.route("/pago/listo", methods=["GET"])
+@limiter.limit("60/minute")
+def pago_listo():
+    """Página a la que Stripe regresa al cliente: le enseña su código, como en la prueba gratuita."""
+    sid, ref = request.args.get("s", "")[:200], request.args.get("r", "")[:60]
+    mp_pay = re.sub(r"\D", "", request.args.get("payment_id", ""))[:20]
+    row, key = None, None
+    if re.fullmatch(r"cs_[A-Za-z0-9_]{20,}", sid):
+        key = ("id", sid)
+    elif re.fullmatch(r"[A-Za-z0-9_-]{20,40}", ref):
+        key = ("ref", ref)
+        sid = ref
+    def look():
+        def work(c):
+            c.execute(f"""SELECT email, plan, code, action, show_code FROM auto_payments
+                          WHERE {key[0]}=%s AND created_at > NOW() - INTERVAL '24 hours'
+                          ORDER BY (code IS NOT NULL) DESC, created_at DESC LIMIT 1""", (key[1],))
+            return c.fetchone()
+        try:
+            return _cloud_db(work)
+        except Exception:
+            return None
+    if key:
+        row = look()
+        if not row and key[0] == "ref" and mp_pay and MP_ACCESS_TOKEN:
+            # Si el aviso de Mercado Pago todavía no llega, se pregunta directo a Mercado Pago.
+            try:
+                _mp_process(mp_pay)
+            except Exception:
+                app.logger.exception("No se pudo revisar el pago de Mercado Pago")
+            row = look()
+    try:
+        n = min(99, max(0, int(request.args.get("n", 0))))
+    except ValueError:
+        n = 0
+    refresh, wa = "", '<p class="m">¿Necesitas ayuda? <a href="https://wa.me/527201520366">WhatsApp 720 152 0366</a></p>'
+    if row and row[2] and row[4]:
+        body = (f'<h1>¡Tu membresía está lista! 🎉</h1><p>Plan <b>{PAY_NAMES[row[1]]}</b></p><small>TU CORREO</small>'
+                f'<div class="b">{escape(row[0])}</div><small>TU CÓDIGO DE ACCESO</small><div class="b c">{escape(row[2])}</div>'
+                '<p>Guárdalo o tómale captura. También te lo mandamos por correo.</p>'
+                '<a class="go" href="https://cruzsublim.com">Ir a cruzsublim.com →</a><p class="m">Toca INICIAR SESIÓN y escribe tu correo y tu código.</p>')
+    elif row and row[2]:
+        body = ('<h1>¡Pago recibido! 🎉</h1><p>Este correo ya tenía una membresía, así que por seguridad mandamos '
+                'los datos de acceso <b>a tu correo</b>. Revisa también la carpeta de spam.</p>'
+                '<a class="go" href="https://cruzsublim.com">Ir a cruzsublim.com →</a>')
+    elif row or not sid or n >= 24:
+        body = ('<h1>¡Gracias por tu pago!</h1><p>Tu código te llega por correo. Si no lo ves en unos minutos, revisa spam '
+                'o escríbenos por WhatsApp y te lo damos.</p>')
+    else:
+        from urllib.parse import quote
+        q = (f"r={quote(ref)}&amp;payment_id={quote(mp_pay)}" if key and key[0] == "ref" else f"s={quote(sid)}")
+        refresh = f'<meta http-equiv="refresh" content="5;url=/pago/listo?{q}&amp;n={n + 1}">'
+        body = '<h1>Estamos preparando tu código…</h1><p>No cierres esta página, tarda unos segundos.</p>'
+    page = ('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="robots" content="noindex">' + refresh + '<title>Tu membresía · Cruz Sublime</title><style>'
+            'body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FFF8F7;color:#302536;font:17px/1.5 system-ui,Arial,sans-serif}'
+            'main{box-sizing:border-box;width:min(92vw,440px);padding:28px;margin:20px 0;background:#fff;border:1px solid #F9E4EC;border-radius:22px;text-align:center;box-shadow:0 12px 40px #C43D7822}'
+            'h1{font-size:25px;line-height:1.2;margin:0 0 12px}small{display:block;margin:16px 0 5px;font-weight:700;color:#6b4bb8}'
+            '.b{background:#F1ECFA;border-radius:12px;padding:12px;font-weight:700;overflow-wrap:anywhere}.c{font-size:29px;letter-spacing:2px;color:#a82c62}'
+            '.go{display:block;margin-top:18px;padding:14px;border-radius:14px;background:#C43D78;color:#fff;font-weight:700;text-decoration:none}'
+            '.m{font-size:14px;color:#6b5d72}.m a{color:#a82c62}</style></head><body><main>' + body + wa + '</main></body></html>')
+    resp = app.make_response(page)
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    return resp
+
+
+# ===================== Mercado Pago (21 dic 2026) =====================
+# La página pide el correo, el servidor crea el cobro y Mercado Pago avisa a /api/pagos/mp cuando se aprueba.
+# El aviso no se cree tal cual: siempre se consulta el pago directo a Mercado Pago con tu clave.
+# Mientras no exista MP_ACCESS_TOKEN en Render, todo esto queda apagado y la página usa los enlaces de siempre.
+MP_ACCESS_TOKEN = os.environ.get("MP_ACCESS_TOKEN", "").strip()
+PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL", "https://cruz-sublime-api.onrender.com").rstrip("/")
+MP_PRICES = {plan: cents for cents, (plan, _days) in PAY_PLANS.items()}
+
+def _mp_api(method, path, **kw):
+    return requests.request(method, "https://api.mercadopago.com" + path, timeout=12,
+                            headers={"Authorization": "Bearer " + MP_ACCESS_TOKEN, "Content-Type": "application/json",
+                                     **kw.pop("headers", {})}, **kw)
+
+@app.route("/api/pagos/mp/estado", methods=["GET"])
+def mp_estado():
+    return jsonify(on=bool(MP_ACCESS_TOKEN))
+
+@app.route("/api/pagos/mp/crear", methods=["POST"])
+@limiter.limit("8/minute;40/hour")
+def mp_crear():
+    if not MP_ACCESS_TOKEN:
+        return jsonify(error="apagado"), 503
+    body = request.get_json(silent=True) or {}
+    plan = str(body.get("plan") or "")
+    email = str(body.get("email") or "").strip().lower()[:160]
+    name = limpiar_nombre(body.get("name"))
+    if plan not in MP_PRICES:
+        return jsonify(error="Plan inválido"), 400
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return jsonify(error="Escribe un correo válido"), 400
+    ref = secrets.token_urlsafe(18)
+    try:
+        _cloud_db(lambda c: (c.execute("DELETE FROM mp_orders WHERE created_at < NOW() - INTERVAL '60 days'"),
+                             c.execute("INSERT INTO mp_orders (ref, plan, email, name) VALUES (%s,%s,%s,%s)",
+                                       (ref, plan, email, name))))
+    except Exception:
+        app.logger.exception("No se pudo guardar la orden de Mercado Pago")
+        return jsonify(error="Intenta de nuevo"), 503
+    back = PUBLIC_API_URL + "/pago/listo?r=" + ref
+    pref = {"items": [{"id": plan, "title": "Cruz Sublime · Plan " + PAY_NAMES[plan], "quantity": 1,
+                       "unit_price": MP_PRICES[plan] / 100, "currency_id": "MXN"}],
+            "payer": {"email": email, **({"name": name} if name else {})},
+            "external_reference": ref, "back_urls": {"success": back, "pending": back,
+                                                     "failure": "https://cruzsublim.com/#panel-plans"},
+            "auto_return": "approved", "notification_url": PUBLIC_API_URL + "/api/pagos/mp",
+            "statement_descriptor": "CRUZSUBLIME"}
+    try:
+        r = _mp_api("POST", "/checkout/preferences", json=pref, headers={"X-Idempotency-Key": ref})
+        url = (r.json() or {}).get("init_point") if r.status_code in (200, 201) else None
+    except Exception:
+        url = None
+    if not url:
+        print("Mercado Pago no creó el cobro:", getattr(locals().get("r"), "status_code", "sin respuesta"))
+        return jsonify(error="Mercado Pago no respondió"), 502
+    return jsonify(url=url)
+
+def _mp_process(payment_id):
+    """Consulta el pago en Mercado Pago y, si está aprobado y cuadra con su orden, entrega el código.
+    Devuelve False si hay que reintentar (Mercado Pago vuelve a avisar solo)."""
+    r = _mp_api("GET", "/v1/payments/" + payment_id)
+    if r.status_code == 404:
+        return True
+    if r.status_code != 200:
+        return False
+    pay = r.json() or {}
+    if pay.get("status") != "approved":
+        return True  # pendiente (OXXO, revisión) o rechazado: llegará otro aviso si se aprueba
+    ref = str(pay.get("external_reference") or "")[:60]
+    order = _cloud_db(lambda c: (c.execute("SELECT plan, email, name FROM mp_orders WHERE ref=%s", (ref,)), c.fetchone())[1]) if ref else None
+    if not order:
+        return True  # cobro de un enlace viejo o hecho a mano: se activa a mano, como siempre
+    plan, email, name = order
+    try:
+        amount = int(round(float(pay.get("transaction_amount") or 0) * 100))
+    except (TypeError, ValueError):
+        amount = 0
+    currency = str(pay.get("currency_id") or "").lower()
+    # El plan sale de lo que de verdad se cobró; un monto que no es de ningún plan queda "para revisar".
+    p, retry = _pay_deliver("mp_" + payment_id, email, name, amount, currency, ref)
+    return not retry
+
+@app.route("/api/pagos/mp", methods=["POST", "GET"])
+@limiter.limit("120/minute")
+def mp_aviso():
+    if not MP_ACCESS_TOKEN:
+        return jsonify(error="apagado"), 503
+    body = request.get_json(silent=True) or {}
+    kind = str(body.get("type") or request.args.get("type") or request.args.get("topic") or "")
+    pid = str((body.get("data") or {}).get("id") or request.args.get("data.id") or request.args.get("id") or "")
+    pid = re.sub(r"\D", "", pid)[:20]
+    if kind != "payment" or not pid:
+        return jsonify(ok=True, ignored=True)
+    try:
+        done = _mp_process(pid)
+    except Exception:
+        app.logger.exception("Error al procesar aviso de Mercado Pago")
+        done = False
+    return (jsonify(ok=True), 200) if done else (jsonify(error="Intenta de nuevo"), 503)
+
+def _pay_recent():
+    """Últimos pagos automáticos, para el panel."""
+    def work(c):
+        c.execute("""SELECT to_char(created_at AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'), name, email, plan,
+                            amount, currency, code, action, mail_ok, note,
+                            CASE WHEN id LIKE 'mp\\_%%' THEN 'Mercado Pago' ELSE 'Tarjeta' END
+                     FROM auto_payments ORDER BY created_at DESC LIMIT 40""")
+        return [dict(zip(("when", "name", "email", "plan", "amount", "currency", "code", "action", "mail_ok", "note", "via"), r)) for r in c.fetchall()]
+    try:
+        return _cloud_db(work)
+    except Exception:
+        return []
 
 
 _harden_db()
