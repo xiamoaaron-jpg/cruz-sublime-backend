@@ -1442,13 +1442,21 @@ def admin():
     <p class="muted">WhatsApp abre un mensaje preparado; tú eliges al destinatario y lo envías manualmente.</p>
     <h3 id="pagos">💳 Pagos con código automático</h3>
     <p class="muted">Tarjeta (Stripe): {% if pay_on %}🟢 encendido{% else %}⚪ apagado, falta STRIPE_WEBHOOK_SECRET en Render{% endif %} ·
-      Mercado Pago: {% if mp_on %}🟢 encendido{% else %}⚪ apagado, falta MP_ACCESS_TOKEN en Render{% endif %}.
+      Mercado Pago: {% if mp_on %}🟢 encendido{% else %}⚪ apagado, falta MP_ACCESS_TOKEN en Render{% endif %} ·
+      Sandbox de Stripe: {% if test_on %}🧪 encendida (solo códigos de PRUEBA, se borran en 24 h){% else %}⚪ apagada{% endif %}.
       El código se crea y se manda solo por correo: <b>no generes otro a mano para estos pagos.</b> La transferencia se sigue activando a mano.</p>
     <div class="table-wrap"><table><tr><th>Fecha</th><th>Medio</th><th>Cliente</th><th>Correo</th><th>Plan</th><th>Pago</th><th>Código</th><th>Estado</th></tr>
-      {% for p in pays %}<tr><td>{{ p.when }}</td><td>{{ p.via }}</td><td>{{ p.name or "—" }}</td><td>{{ p.email or "—" }}</td><td>{{ pay_names.get(p.plan, "—") }}</td>
+      {% for p in pays %}<tr><td>{{ p.when }}</td><td>{% if p.test %}🧪 PRUEBA · {% endif %}{{ p.via }}</td><td>{{ p.name or "—" }}</td><td>{{ p.email or "—" }}</td><td>{{ pay_names.get(p.plan, "—") }}</td>
         <td>${{ "%.2f"|format((p.amount or 0) / 100) }} {{ (p.currency or "")|upper }}</td><td><b>{{ p.code or "—" }}</b></td>
         <td>{% if not p.code %}🔴 Revisar a mano: {{ p.note }}{% elif not p.mail_ok %}🟡 Código {{ p.action }}, pero el correo no salió: mándaselo tú{% else %}🟢 Código {{ p.action }} y enviado{% endif %}</td></tr>
       {% else %}<tr><td colspan="8">Todavía no hay pagos automáticos.</td></tr>{% endfor %}
+    </table></div>
+    <h4>🔁 Suscripciones de Stripe</h4>
+    <div class="table-wrap"><table><tr><th>Actualizada</th><th>Correo</th><th>Plan</th><th>Código</th><th>Vence</th><th>Estado</th></tr>
+      {% for s in subs %}<tr><td>{{ s.when }}</td><td>{% if s.test %}🧪 PRUEBA · {% endif %}{{ s.email or "—" }}</td><td>{{ pay_names.get(s.plan, "—") }}</td>
+        <td><b>{{ s.code or "—" }}</b></td><td>{{ s.vence }}</td>
+        <td>{% if s.status == "activa" %}🟢 Activa{% elif s.status == "cancelará" %}🟡 Cancelada, sin más cobros{% elif s.status == "cancelada" %}⚪ Terminada{% elif s.status == "cobro_fallido" %}🔴 Cobro rechazado{% else %}{{ s.status }}{% endif %}{% if s.note %}: {{ s.note }}{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6">Todavía no hay suscripciones.</td></tr>{% endfor %}
     </table></div>
     <h3 id="pruebas">🎁 Pruebas gratuitas de 24 horas</h3>
     <p class="muted">Códigos generados automáticamente. Se muestran las últimas 500 solicitudes.</p>
@@ -1561,7 +1569,8 @@ def admin():
     except Exception:
         canva = None
     return render_template_string(html, codes=codes, usages=usages, trials=trials, trials_to_invite=trials_to_invite, attempts=attempts, sec_events=sec_events, sec_fails=sec_fails, csrf=session["admin_csrf"], canva=canva,
-                                  pays=_pay_recent(), pay_on=bool(STRIPE_WEBHOOK_SECRET), mp_on=bool(MP_ACCESS_TOKEN), pay_names=PAY_NAMES)
+                                  pays=(_pay_cleanup_tests(), _pay_recent())[1], subs=_pay_subs(), pay_on=bool(STRIPE_WEBHOOK_SECRET),
+                                  test_on=bool(STRIPE_WEBHOOK_SECRET_TEST), mp_on=bool(MP_ACCESS_TOKEN), pay_names=PAY_NAMES)
 
 @app.route("/admin/generate", methods=["POST"])
 def admin_generate():
@@ -4194,6 +4203,22 @@ def canva_slots():
 import hmac as _pay_hmac, hashlib as _pay_hashlib, json as _pay_json
 
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
+# Sandbox de Stripe (pruebas). Llega a otra dirección (/api/pagos/stripe-prueba), con otra clave, y solo crea
+# códigos de PRUEBA para los correos de STRIPE_TEST_EMAILS; nunca toca códigos reales y se borran a las 24 horas.
+STRIPE_WEBHOOK_SECRET_TEST = os.environ.get("STRIPE_WEBHOOK_SECRET_TEST", "").strip()
+STRIPE_TEST_EMAILS = {e.strip().lower() for e in os.environ.get("STRIPE_TEST_EMAILS", "").split(",") if "@" in e}
+# Portal de clientes de Stripe (donde el cliente cancela su suscripción). Opcional.
+STRIPE_PORTAL_URL = os.environ.get("STRIPE_PORTAL_URL", "").strip()
+STRIPE_PORTAL_URL_TEST = os.environ.get("STRIPE_PORTAL_URL_TEST", "").strip()
+PAY_TEST_PREFIX = "PRUEBA · "
+# Periodicidad de cada plan en Stripe: si una factura no cuadra (p. ej. el Anual cobrado cada mes),
+# no se da acceso y queda "para revisar", porque el precio en Stripe estaría mal configurado.
+PAY_PERIOD = {"basico": "mes", "medio": "mes", "premium_vip": "mes", "anual": "año"}
+# El acceso termina en la fecha real de fin del periodo que facturó Stripe, más este margen. El margen cubre
+# la hora o dos que Stripe tarda en cobrar la renovación, para que el cliente no se quede fuera mientras tanto.
+# Solo aplica a suscripciones que se van a renovar: una cancelada vence justo al terminar lo que pagó.
+# Ponlo en 0 para cortar exactamente en la fecha de Stripe.
+PAY_GRACE = timedelta(hours=int(os.environ.get("STRIPE_GRACE_HOURS", "24") or 0))
 # Precio cobrado en MXN (centavos) -> plan y días. Si cambias un precio en Stripe, cámbialo también aquí.
 PAY_PLANS = {5500: ("basico", 30), 9900: ("medio", 30), 49900: ("anual", 365), 28000: ("premium_vip", 30)}
 PAY_NAMES = {"basico": "Básico", "medio": "Medio", "anual": "Anual", "premium_vip": "Premium VIP"}
@@ -4208,6 +4233,20 @@ def _init_pagos():
             note TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         c.execute("ALTER TABLE auto_payments ADD COLUMN IF NOT EXISTS ref TEXT")
         c.execute("CREATE INDEX IF NOT EXISTS auto_payments_ref ON auto_payments(ref)")
+        c.execute("ALTER TABLE auto_payments ADD COLUMN IF NOT EXISTS test BOOLEAN NOT NULL DEFAULT FALSE")
+        c.execute("ALTER TABLE auto_payments ADD COLUMN IF NOT EXISTS sub TEXT")
+        c.execute("CREATE INDEX IF NOT EXISTS auto_payments_sub ON auto_payments(sub)")
+        # Una fila por suscripción de Stripe: a qué código renueva y en qué estado está.
+        c.execute("""CREATE TABLE IF NOT EXISTS stripe_subs (
+            sub_id TEXT PRIMARY KEY, test BOOLEAN NOT NULL DEFAULT FALSE, code TEXT, email TEXT, plan TEXT,
+            session_id TEXT, status TEXT NOT NULL DEFAULT 'activa', note TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        c.execute("CREATE INDEX IF NOT EXISTS stripe_subs_session ON stripe_subs(session_id)")
+        c.execute("ALTER TABLE stripe_subs ADD COLUMN IF NOT EXISTS period_end TEXT")
+        # Hora (de Stripe) del último aviso que cambió el estado: uno más viejo que llegue tarde no lo pisa.
+        c.execute("ALTER TABLE stripe_subs ADD COLUMN IF NOT EXISTS status_at BIGINT")
+        c.execute("""CREATE TABLE IF NOT EXISTS stripe_events (
+            id TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
         c.execute("""CREATE TABLE IF NOT EXISTS mp_orders (
             ref TEXT PRIMARY KEY, plan TEXT NOT NULL, email TEXT NOT NULL, name TEXT,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
@@ -4217,7 +4256,7 @@ def _init_pagos():
         print("Pagos init:", type(e).__name__)
 _init_pagos()
 
-def _pay_signature_ok(payload, header):
+def _pay_signature_ok(payload, header, secret):
     """Comprueba que el aviso lo firmó Stripe y que tiene menos de 5 minutos."""
     stamp, sigs = "", []
     for part in str(header or "").split(","):
@@ -4226,7 +4265,9 @@ def _pay_signature_ok(payload, header):
         elif k == "v1": sigs.append(v)
     if not stamp.isdigit() or abs(time.time() - int(stamp)) > 300:
         return False
-    good = _pay_hmac.new(STRIPE_WEBHOOK_SECRET.encode(), stamp.encode() + b"." + payload, _pay_hashlib.sha256).hexdigest()
+    if not secret:
+        return False
+    good = _pay_hmac.new(secret.encode(), stamp.encode() + b"." + payload, _pay_hashlib.sha256).hexdigest()
     return any(_pay_hmac.compare_digest(good.encode(), s.encode("utf-8", "replace")) for s in sigs)
 
 def _pay_mail(to, subject, html, text):
@@ -4253,6 +4294,10 @@ def _pay_mail_client(p):
     canva = "Tu plan incluye 1 mes de Canva Pro de regalo. Para pedirlo, escríbenos por WhatsApp al 720 152 0366." \
         if p["plan"] in CANVA_PLANS and not renewed else ""
     e, c = escape(p["email"]), escape(p["code"])
+    portal = (STRIPE_PORTAL_URL_TEST if p.get("test") else STRIPE_PORTAL_URL) if p.get("sub") else ""
+    cada = "cada año" if p.get("plan") == "anual" else "cada mes"
+    cancel = (f"Tu suscripción se renueva sola {cada}. Puedes cancelarla cuando quieras y conservas el acceso "
+              "hasta que termine el periodo que ya pagaste.") if p.get("sub") else ""
     html = f"""
     <div style="font-family:Arial,sans-serif;background:#0b0907;color:#f2e6c8;padding:28px;border-radius:18px;max-width:520px;margin:auto">
       <p style="text-align:center;color:#e2bd6a;font-weight:bold;letter-spacing:3px;font-size:12px;margin:0">PLAN {plan.upper()}</p>
@@ -4269,12 +4314,16 @@ def _pay_mail_client(p):
         <li>Toca <b>Entrar</b> ¡y listo!</li>
       </ol>
       {f'<p style="line-height:1.6">🎨 {canva}</p>' if canva else ''}
+      {f'<p style="line-height:1.6;font-size:14px">🔁 {cancel}' + (f' <a href="{escape(portal)}" style="color:#f6dc93">Administrar o cancelar mi suscripción</a>' if portal else ' Para cancelarla, escríbenos por WhatsApp.') + '</p>' if cancel else ''}
       <p style="color:#9c8c6a;font-size:12px;text-align:center">Guarda este correo. ¿Dudas con tu membresía? WhatsApp 720 152 0366</p>
     </div>"""
     text = (f"{title}\n\nPlan: {plan}\nCorreo: {p['email']}\nCódigo de acceso: {p['code']}\nVigente hasta el {vence}\n\n"
             "1. Entra a cruzsublim.com y toca INICIAR SESIÓN.\n2. Escribe este mismo correo y tu código.\n3. Toca Entrar.\n\n"
-            + (canva + "\n\n" if canva else "") + "¿Dudas con tu membresía? WhatsApp 720 152 0366")
-    return _pay_mail(p["email"], ("Membresía renovada" if renewed else "Tu código de acceso") + " - Cruz Sublime", html, text)
+            + (canva + "\n\n" if canva else "")
+            + (cancel + (" Administrar o cancelar: " + portal if portal else " Para cancelarla, escríbenos por WhatsApp.") + "\n\n" if cancel else "")
+            + "¿Dudas con tu membresía? WhatsApp 720 152 0366")
+    subject = ("[PRUEBA] " if p.get("test") else "") + ("Membresía renovada" if renewed else "Tu código de acceso") + " - Cruz Sublime"
+    return _pay_mail(p["email"], subject, html, text)
 
 def _pay_mail_owner(p):
     """Aviso corto para el dueño. Si falla, no detiene nada: el pago también sale en el panel."""
@@ -4282,12 +4331,24 @@ def _pay_mail_owner(p):
              f"Cliente: {p['name'] or '—'} · {p['email'] or 'sin correo'}",
              f"Código: {p['code']} ({p['action']}), vence {p['expires'][:10]}" if p["code"] else f"REVÍSALO A MANO: {p['note']}"]
     subject = "Pago recibido: código entregado" if p["code"] and p["mail_ok"] else "Pago recibido: revísalo en el panel"
-    _pay_mail(INVITE_REPLY_TO, subject, "<br>".join(escape(x) for x in lines), "\n".join(lines))
+    _pay_owner_note(subject, lines, p.get("test"))
 
-def _pay_issue(pid, email, name, amount, currency, ref=None):
-    """Registra el pago una sola vez y crea o renueva el código. Devuelve (pago, es_nuevo)."""
-    cols = "id,email,name,plan,amount,currency,code,action,expires,show_code,mail_ok,mail_tries,note,ref"
-    plan, days = PAY_PLANS.get(amount, (None, 0)) if currency == "mxn" else (None, 0)
+def _pay_owner_note(subject, lines, test=False):
+    _pay_mail(INVITE_REPLY_TO, ("[PRUEBA] " if test else "") + subject, "<br>".join(escape(x) for x in lines), "\n".join(lines))
+
+def _pay_fmt(d):
+    return d.strftime("%Y-%m-%d %H:%M:%S")
+
+def _pay_issue(pid, email, name, amount, currency, ref=None, test=False, sub=None, days=None, period_end=None, period_days=None,
+               event_at=None):
+    """Registra el pago una sola vez y crea o renueva el código. Devuelve (pago, es_nuevo).
+    sub: suscripción de Stripe (cada cobro renueva el mismo código).
+    period_end: fin real del periodo que pagó (fecha de Stripe). Con él, el acceso queda hasta esa fecha
+    (+ PAY_GRACE) y nunca se acorta; una factura repetida o atrasada no suma nada.
+    Sin period_end (pagos de un solo cobro y Mercado Pago) se suman los días del plan, como antes."""
+    cols = "id,email,name,plan,amount,currency,code,action,expires,show_code,mail_ok,mail_tries,note,ref,test,sub"
+    plan, plan_days = PAY_PLANS.get(amount, (None, 0)) if currency == "mxn" else (None, 0)
+    days = days or plan_days
     def work(c):
         c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("pago:" + (email or pid),))
         c.execute(f"SELECT {cols} FROM auto_payments WHERE id=%s", (pid,))
@@ -4295,85 +4356,245 @@ def _pay_issue(pid, email, name, amount, currency, ref=None):
         if row:
             return dict(zip(cols.split(","), row)), False
         p = {"id": pid, "email": email, "name": name, "plan": plan, "amount": amount, "currency": currency, "code": None,
-             "action": "revisar", "expires": None, "show_code": False, "mail_ok": False, "mail_tries": 0, "note": None, "ref": ref}
+             "action": "revisar", "expires": None, "show_code": False, "mail_ok": False, "mail_tries": 0, "note": None,
+             "ref": ref, "test": bool(test), "sub": sub}
+        now = datetime.now().replace(microsecond=0)
+        sub_status = None
+        if sub:
+            c.execute("SELECT status FROM stripe_subs WHERE sub_id=%s", (sub,))
+            r = c.fetchone()
+            sub_status = r[0] if r else None
+        grace = timedelta(0) if sub_status in PAY_ENDING else PAY_GRACE
+        until = period_end + grace if period_end else None
+        wrong_period = period_days is not None and plan and (
+            (PAY_PERIOD.get(plan) == "año") != (period_days > 300) or not 27 <= period_days <= 367)
         if not plan:
             p["note"] = "El precio no corresponde a ningún plan"
+        elif wrong_period:
+            p["note"] = (f"El plan {PAY_NAMES[plan]} debe cobrarse cada {PAY_PERIOD[plan]}, pero Stripe facturó "
+                         f"{period_days} días: revisa el precio en Stripe")
         elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             p["note"] = "El pago llegó sin un correo válido"
+        elif test and email not in STRIPE_TEST_EMAILS:
+            p["note"] = "Pago de prueba con un correo que no está en STRIPE_TEST_EMAILS: no se crea código"
         else:
-            now = datetime.now().replace(microsecond=0)
-            c.execute("SELECT code, plan, days, created_at FROM codes WHERE LOWER(TRIM(email))=%s FOR UPDATE", (email,))
+            target = None
+            if sub:  # la suscripción ya tiene su código: se renueva ese y ningún otro
+                c.execute("""SELECT k.code, k.plan, k.days, k.created_at FROM stripe_subs s JOIN codes k ON k.code = s.code
+                             WHERE s.sub_id=%s AND s.test=%s FOR UPDATE OF k""", (sub, bool(test)))
+                r = c.fetchone()
+                if r:
+                    start = datetime.strptime(str(r[3]), "%Y-%m-%d %H:%M:%S")
+                    target = (start + timedelta(days=int(r[2])), r[0], r[1], int(r[2]), start)
             mine = []
-            for code, old_plan, old_days, created_at in c.fetchall():
-                start = datetime.strptime(str(created_at), "%Y-%m-%d %H:%M:%S")
-                mine.append((start + timedelta(days=int(old_days)), code, old_plan, int(old_days), start))
-            mine.sort(reverse=True)
-            # Mismo plan: se renueva su código. Otro plan todavía vigente: código aparte, para no regalar
-            # días de un plan más caro ni quitarle los que ya pagó. Todo vencido: se reactiva su último código.
-            target = next((m for m in mine if m[2] == plan), None)
-            if not target and mine and mine[0][0] <= now:
-                target = mine[0]
+            if not target and not test:
+                c.execute("SELECT code, plan, days, created_at FROM codes WHERE LOWER(TRIM(email))=%s FOR UPDATE", (email,))
+                for code, old_plan, old_days, created_at in c.fetchall():
+                    start = datetime.strptime(str(created_at), "%Y-%m-%d %H:%M:%S")
+                    mine.append((start + timedelta(days=int(old_days)), code, old_plan, int(old_days), start))
+                mine.sort(reverse=True)
+                # Mismo plan: se renueva su código. Otro plan todavía vigente: código aparte, para no regalar
+                # días de un plan más caro ni quitarle los que ya pagó. Todo vencido: se reactiva su último código.
+                target = next((m for m in mine if m[2] == plan), None)
+                if not target and mine and mine[0][0] <= now:
+                    target = mine[0]
             if target:
                 old_expiry, code, _, old_days, start = target
-                new_start, new_days = (start, old_days + days) if old_expiry > now else (now, days)
-                c.execute("UPDATE codes SET plan=%s, days=%s, created_at=%s WHERE code=%s",
-                          (plan, new_days, new_start.strftime("%Y-%m-%d %H:%M:%S"), code))
-                expires = new_start + timedelta(days=new_days)
+                if old_expiry <= now:
+                    start = now
+                if until:
+                    expires = max(old_expiry, until)  # fecha real de Stripe; nunca se acorta ni se suma dos veces
+                else:
+                    expires = max(old_expiry, now) + timedelta(days=days)
+                new_days = max(1, -(-int((expires - start).total_seconds()) // 86400))
+                start = expires - timedelta(days=new_days)  # así inicio + días = vencimiento exacto
+                c.execute("UPDATE codes SET plan=%s, days=%s, created_at=%s WHERE code=%s", (plan, new_days, _pay_fmt(start), code))
                 c.execute("""INSERT INTO code_renewals (code, plan, days_added, old_expiry, new_expiry)
-                             VALUES (%s,%s,%s,%s,%s)""", (code, plan, days, old_expiry.strftime("%Y-%m-%d %H:%M:%S"),
-                                                          expires.strftime("%Y-%m-%d %H:%M:%S")))
+                             VALUES (%s,%s,%s,%s,%s)""", (code, plan, days, _pay_fmt(old_expiry), _pay_fmt(expires)))
                 p["action"] = "renovado"
             else:
                 raw = "".join(secrets.choice(ALFABETO_CODIGOS) for _ in range(8))
-                code, expires = f"{raw[:4]}-{raw[4:]}", now + timedelta(days=days)
+                code = f"{raw[:4]}-{raw[4:]}"
+                expires = until if until else now + timedelta(days=days)
+                new_days = max(1, -(-int((expires - now).total_seconds()) // 86400))
+                start = expires - timedelta(days=new_days)
+                user = (PAY_TEST_PREFIX if test else "") + (name or "Cliente")
                 c.execute("INSERT INTO codes (code, plan, days, created_at, email, username) VALUES (%s,%s,%s,%s,%s,%s)",
-                          (code, plan, days, now.strftime("%Y-%m-%d %H:%M:%S"), email, name or "Cliente"))
+                          (code, plan, new_days, _pay_fmt(start), email, user[:60]))
                 p["action"] = "nuevo"
                 # En pantalla solo se enseña a clientes nuevos: si el correo ya tenía cuenta, el código
                 # va únicamente a ese correo (nadie puede entrar a una cuenta ajena pagando con su correo).
                 p["show_code"] = not mine
-            p["code"], p["expires"] = code, expires.strftime("%Y-%m-%d %H:%M:%S")
-        c.execute(f"INSERT INTO auto_payments ({cols}) VALUES ({','.join(['%s'] * 14)})", tuple(p[k] for k in cols.split(",")))
+            p["code"], p["expires"] = code, _pay_fmt(expires)
+            if sub:
+                c.execute("""INSERT INTO stripe_subs (sub_id, test, code, email, plan, status, period_end, status_at)
+                             VALUES (%s,%s,%s,%s,%s,'activa',%s,%s)
+                             ON CONFLICT (sub_id) DO UPDATE SET code=EXCLUDED.code, email=EXCLUDED.email, plan=EXCLUDED.plan,
+                               status=CASE WHEN stripe_subs.status IN ('cancelará','cancelada') THEN stripe_subs.status
+                                           WHEN stripe_subs.status_at IS NOT NULL AND EXCLUDED.status_at IS NOT NULL
+                                                AND EXCLUDED.status_at < stripe_subs.status_at THEN stripe_subs.status
+                                           ELSE 'activa' END,
+                               note=CASE WHEN stripe_subs.status = 'cobro_fallido' AND (stripe_subs.status_at IS NULL OR EXCLUDED.status_at IS NULL
+                                              OR EXCLUDED.status_at >= stripe_subs.status_at) THEN NULL ELSE stripe_subs.note END,
+                               period_end=GREATEST(COALESCE(stripe_subs.period_end, ''), COALESCE(EXCLUDED.period_end, '')),
+                               status_at=GREATEST(stripe_subs.status_at, EXCLUDED.status_at),
+                               updated_at=NOW()""", (sub, bool(test), code, email, plan, _pay_fmt(period_end) if period_end else None, event_at))
+        c.execute(f"INSERT INTO auto_payments ({cols}) VALUES ({','.join(['%s'] * 16)})", tuple(p[k] for k in cols.split(",")))
         return p, True
     return _cloud_db(work)
 
-def _pay_from_event(event):
-    """Saca los datos de un aviso de Stripe. None = no es un pago de membresía cobrado."""
+def _pay_obj_sub(o):
+    """Id de la suscripción de una factura (sirve con versiones viejas y nuevas de la API de Stripe)."""
+    sub = o.get("subscription")
+    if isinstance(sub, dict):
+        sub = sub.get("id")
+    if not sub:
+        sub = (((o.get("parent") or {}).get("subscription_details") or {}).get("subscription"))
+    return str(sub or "")[:200] or None
+
+PAY_ENDING = ("cancelará", "cancelada")
+
+def _pay_set_expiry(c, code, expires):
+    days = max(1, -(-int((expires - datetime.now()).total_seconds()) // 86400))
+    c.execute("UPDATE codes SET days=%s, created_at=%s WHERE code=%s", (days, _pay_fmt(expires - timedelta(days=days)), code))
+
+def _pay_sub_status(sub, test, status, note=None, at=None, email=None):
+    """Cambia el estado de la suscripción. Al cancelarla se quita el margen: vence justo al terminar el
+    periodo pagado. Si la reactiva, el margen vuelve. Nunca toca días que no correspondan a ese periodo."""
+    def work(c):
+        c.execute("""INSERT INTO stripe_subs (sub_id, test, status, note, status_at, email) VALUES (%s,%s,%s,%s,%s,%s)
+                     ON CONFLICT (sub_id) DO UPDATE SET status=EXCLUDED.status, note=EXCLUDED.note,
+                       status_at=EXCLUDED.status_at, email=COALESCE(stripe_subs.email, EXCLUDED.email), updated_at=NOW()
+                     WHERE stripe_subs.status_at IS NULL OR EXCLUDED.status_at IS NULL OR EXCLUDED.status_at >= stripe_subs.status_at
+                     RETURNING email, code, plan, period_end""", (sub, bool(test), status, note, at, email))
+        r = c.fetchone()
+        if not r:
+            return None  # aviso viejo que llegó tarde: ya hay uno más nuevo aplicado
+        if r and r[1] and r[3]:
+            c.execute("SELECT days, created_at FROM codes WHERE code=%s FOR UPDATE", (r[1],))
+            k = c.fetchone()
+            if k:
+                end = datetime.strptime(r[3], "%Y-%m-%d %H:%M:%S")
+                now_exp = datetime.strptime(str(k[1]), "%Y-%m-%d %H:%M:%S") + timedelta(days=int(k[0]))
+                want = end if status in PAY_ENDING else end + PAY_GRACE
+                # solo se mueve dentro del margen de ese periodo: [fin, fin + margen]
+                if now_exp != want and end <= now_exp <= end + PAY_GRACE:
+                    _pay_set_expiry(c, r[1], want)
+        return r[:3] if r else None
+    return _cloud_db(work)
+
+def _pay_first_time(event_id):
+    """True la primera vez que llega este aviso (para no avisar dos veces de un fallo o una cancelación)."""
+    def work(c):
+        c.execute("INSERT INTO stripe_events (id) VALUES (%s) ON CONFLICT DO NOTHING", (event_id,))
+        return c.rowcount == 1
+    return _cloud_db(work)
+
+def _pay_cleanup_tests():
+    """Borra los códigos de PRUEBA con más de 24 horas. Solo toca códigos que nacieron de un pago de prueba
+    y cuyo nombre empieza con «PRUEBA · », así que nunca puede borrar un código real."""
+    def work(c):
+        c.execute("""SELECT DISTINCT a.code FROM auto_payments a JOIN codes k ON k.code = a.code
+                     WHERE a.test AND a.action = 'nuevo' AND a.created_at < NOW() - INTERVAL '24 hours'
+                       AND k.username LIKE %s""", (PAY_TEST_PREFIX + "%",))
+        gone = [r[0] for r in c.fetchall()]
+        if gone:
+            c.execute("DELETE FROM usages WHERE code = ANY(%s)", (gone,))
+            c.execute("DELETE FROM codes WHERE code = ANY(%s)", (gone,))
+        return len(gone)
+    try:
+        return _cloud_db(work)
+    except Exception:
+        app.logger.exception("No se pudieron limpiar los códigos de prueba")
+        return 0
+
+def _pay_handle(event, test):
+    """Atiende un aviso de Stripe ya verificado. Devuelve la respuesta para Stripe."""
     kind, o = event.get("type"), (event.get("data") or {}).get("object") or {}
+    eid = str(event.get("id") or "")[:200]
+    if test:
+        _pay_cleanup_tests()
     if kind in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
-        if o.get("payment_status") != "paid":
-            return None  # p. ej. OXXO: todavía no paga; Stripe avisa otra vez cuando se cobra
         who = o.get("customer_details") or {}
+        email = str(who.get("email") or o.get("customer_email") or "").strip().lower()[:160]
+        if o.get("mode") == "subscription":
+            # El código se da con la factura pagada (invoice.paid); aquí solo se anota la sesión
+            # para que la página /pago/listo encuentre el código de esta suscripción.
+            sub = str(o.get("subscription") or "")[:200]
+            if sub:
+                _cloud_db(lambda c: c.execute("""INSERT INTO stripe_subs (sub_id, test, email, session_id) VALUES (%s,%s,%s,%s)
+                    ON CONFLICT (sub_id) DO UPDATE SET session_id=EXCLUDED.session_id, updated_at=NOW()""",
+                    (sub, bool(test), email, str(o.get("id") or "")[:200])))
+            return jsonify(ok=True)
+        if o.get("payment_status") != "paid":
+            return jsonify(ok=True, ignored=True)  # p. ej. OXXO: todavía no paga; Stripe avisa otra vez cuando se cobra
         amount, currency = o.get("amount_subtotal"), o.get("currency")
         conv = o.get("currency_conversion") or {}
         if conv.get("source_currency"):  # pagó en la moneda de su país: se usa el precio original en MXN
             amount, currency = conv.get("amount_subtotal"), conv.get("source_currency")
-        email, name = who.get("email") or o.get("customer_email"), who.get("name")
-    elif kind == "invoice.paid" and o.get("billing_reason") == "subscription_cycle":
-        amount, currency = o.get("subtotal"), o.get("currency")  # cobro automático del siguiente mes
-        email, name = o.get("customer_email"), o.get("customer_name")
+        data = dict(pid=str(o.get("id") or "")[:200], email=email, name=limpiar_nombre(who.get("name")),
+                    amount=amount if isinstance(amount, int) else 0, currency=str(currency or "").lower()[:10], test=test)
+    elif kind == "invoice.paid":
+        sub = _pay_obj_sub(o)
+        if not sub:
+            return jsonify(ok=True, ignored=True)  # factura suelta, no es de una suscripción
+        if o.get("subtotal") == 0 and o.get("total") == 0:
+            return jsonify(ok=True, ignored=True)  # factura de $0 (periodo de prueba gratis): no es un cobro
+        # Fecha real del periodo pagado: la línea que termina más tarde (en un cobro normal hay una sola).
+        pers = [(l.get("period") or {}) for l in ((o.get("lines") or {}).get("data") or [])]
+        pers = [(q["start"], q["end"]) for q in pers if isinstance(q.get("start"), int) and isinstance(q.get("end"), int) and q["end"] > q["start"]]
+        if not pers:
+            app.logger.warning("Factura de suscripción sin periodo: %s", o.get("id"))
+            return jsonify(ok=True, ignored=True)
+        start, end = max(pers, key=lambda q: q[1])
+        period_end, period_days = datetime.fromtimestamp(end), round((end - start) / 86400)
+        amount = o.get("subtotal")
+        data = dict(pid=str(o.get("id") or "")[:200], email=str(o.get("customer_email") or "").strip().lower()[:160],
+                    name=limpiar_nombre(o.get("customer_name")), amount=amount if isinstance(amount, int) else 0,
+                    currency=str(o.get("currency") or "").lower()[:10], test=test, sub=sub, period_end=period_end,
+                    period_days=period_days, event_at=event.get("created"))
+    elif kind == "invoice.payment_failed":
+        sub = _pay_obj_sub(o)
+        if sub and _pay_first_time(eid):
+            nxt = o.get("next_payment_attempt")
+            when = datetime.fromtimestamp(nxt).strftime("%d/%m/%Y") if isinstance(nxt, int) else None
+            note = f"Cobro rechazado (intento {o.get('attempt_count') or 1})." + (f" Stripe lo reintenta el {when}." if when else "")
+            r = _pay_sub_status(sub, test, "cobro_fallido", note, event.get("created"),
+                                str(o.get("customer_email") or "").strip().lower()[:160] or None)
+            # Stripe reintenta varias veces: te avisa solo del primer rechazo (y luego, si se cancela, de eso).
+            if r is not None and (o.get("attempt_count") or 1) == 1:
+                _pay_owner_note("Cobro de suscripción rechazado", [
+                    f"Cliente: {o.get('customer_email') or (r and r[0]) or '—'}", f"Código: {(r and r[1]) or '—'}",
+                    note + " No se suman días; el acceso sigue hasta su fecha de vencimiento."], test)
+        return jsonify(ok=True)
+    elif kind in ("customer.subscription.updated", "customer.subscription.deleted"):
+        sub = str(o.get("id") or "")[:200]
+        if not sub:
+            return jsonify(ok=True, ignored=True)
+        if kind == "customer.subscription.deleted" or o.get("status") == "canceled":
+            status, note = "cancelada", "Suscripción terminada. Ya no habrá cobros; el acceso sigue hasta su fecha."
+            if ((o.get("cancellation_details") or {}).get("reason")) == "payment_failed":
+                note = "Stripe la canceló porque no pudo cobrar después de todos sus reintentos. El acceso sigue hasta lo último que pagó."
+        elif o.get("cancel_at_period_end") or o.get("cancel_at"):
+            at = o.get("cancel_at")
+            status = "cancelará"
+            note = "El cliente canceló: no habrá más cobros" + (
+                f" después del {datetime.fromtimestamp(at).strftime('%d/%m/%Y')}" if isinstance(at, int) else "") + ". Conserva el acceso hasta su fecha."
+        elif o.get("status") in ("past_due", "unpaid"):
+            status, note = "cobro_fallido", "Hay un cobro pendiente; Stripe lo está reintentando."
+        else:
+            status, note = "activa", None
+        r = _pay_sub_status(sub, test, status, note, event.get("created"))
+        if r is not None and status in ("cancelará", "cancelada") and _pay_first_time(eid):
+            _pay_owner_note("Suscripción cancelada" if status == "cancelada" else "Un cliente canceló su suscripción",
+                            [f"Cliente: {(r and r[0]) or '—'}", f"Código: {(r and r[1]) or '—'}", note], test)
+        return jsonify(ok=True)
     else:
-        return None
-    return (str(o.get("id") or "")[:200], str(email or "").strip().lower()[:160], limpiar_nombre(name),
-            amount if isinstance(amount, int) else 0, str(currency or "").lower()[:10])
-
-@app.route("/api/pagos/stripe", methods=["POST"])
-@limiter.exempt
-def pagos_stripe():
-    if not STRIPE_WEBHOOK_SECRET:
-        return jsonify(error="Entrega automática apagada"), 503
-    payload = request.get_data()
-    if not _pay_signature_ok(payload, request.headers.get("Stripe-Signature")):
-        return jsonify(error="Firma inválida"), 400
-    try:
-        event = _pay_json.loads(payload)
-    except ValueError:
-        return jsonify(error="Aviso ilegible"), 400
-    data = _pay_from_event(event)
-    if not data or not data[0]:
+        return jsonify(ok=True, ignored=True)
+    if not data["pid"]:
         return jsonify(ok=True, ignored=True)
     try:
-        p, retry = _pay_deliver(*data)
+        p, retry = _pay_deliver(**data)
     except Exception:
         app.logger.exception("No se pudo registrar el pago")
         return jsonify(error="Intenta de nuevo"), 503  # Stripe vuelve a avisar solo
@@ -4381,10 +4602,39 @@ def pagos_stripe():
         return jsonify(error="El código está guardado, falta el correo"), 503
     return jsonify(ok=True)
 
-def _pay_deliver(pid, email, name, amount, currency, ref=None):
+def _pay_webhook(secret, test):
+    if not secret:
+        return jsonify(error="Entrega automática apagada"), 503
+    payload = request.get_data()
+    if not _pay_signature_ok(payload, request.headers.get("Stripe-Signature"), secret):
+        return jsonify(error="Firma inválida"), 400
+    try:
+        event = _pay_json.loads(payload)
+    except ValueError:
+        return jsonify(error="Aviso ilegible"), 400
+    # Un aviso de la sandbox nunca se acepta en la dirección real, ni uno real en la de prueba.
+    if bool(event.get("livemode")) == bool(test):
+        return jsonify(error="Este aviso es de " + ("la cuenta real" if event.get("livemode") else "la sandbox")), 400
+    try:
+        return _pay_handle(event, test)
+    except Exception:
+        app.logger.exception("No se pudo procesar el aviso de Stripe")
+        return jsonify(error="Intenta de nuevo"), 503  # Stripe vuelve a avisar solo
+
+@app.route("/api/pagos/stripe", methods=["POST"])
+@limiter.exempt
+def pagos_stripe():
+    return _pay_webhook(STRIPE_WEBHOOK_SECRET, False)
+
+@app.route("/api/pagos/stripe-prueba", methods=["POST"])
+@limiter.exempt
+def pagos_stripe_prueba():
+    return _pay_webhook(STRIPE_WEBHOOK_SECRET_TEST, True)
+
+def _pay_deliver(pid, email, name, amount, currency, ref=None, **extra):
     """Crea o renueva el código y manda los correos. Devuelve (pago, hay_que_reintentar_el_correo)."""
-    p, fresh = _pay_issue(pid, email, name, amount, currency, ref)
-    if fresh and p["action"] == "nuevo":
+    p, fresh = _pay_issue(pid, email, name, amount, currency, ref, **extra)
+    if fresh and p["action"] == "nuevo" and not p.get("test"):
         try:
             _canva_take(p["code"], p["plan"])
         except Exception:
@@ -4402,6 +4652,15 @@ def _pay_deliver(pid, email, name, amount, currency, ref=None):
         _pay_mail_owner(p)
     return p, retry
 
+def _pay_listo_sub(row):
+    if not row[5]:
+        return ""
+    portal = STRIPE_PORTAL_URL_TEST if row[6] else STRIPE_PORTAL_URL
+    cada = "cada año" if row[1] == "anual" else "cada mes"
+    return (f'<p class="m">🔁 Tu suscripción se renueva sola {cada}. Si la cancelas, conservas el acceso hasta que termine '
+            'el periodo que ya pagaste.' + (f' <a href="{escape(portal)}">Administrar o cancelar</a>' if portal else '') + '</p>'
+            + ('<p class="m"><b>PAGO DE PRUEBA</b>: este código se borra solo en 24 horas.</p>' if row[6] else ''))
+
 @app.route("/pago/listo", methods=["GET"])
 @limiter.limit("60/minute")
 def pago_listo():
@@ -4416,9 +4675,11 @@ def pago_listo():
         sid = ref
     def look():
         def work(c):
-            c.execute(f"""SELECT email, plan, code, action, show_code FROM auto_payments
-                          WHERE {key[0]}=%s AND created_at > NOW() - INTERVAL '24 hours'
-                          ORDER BY (code IS NOT NULL) DESC, created_at DESC LIMIT 1""", (key[1],))
+            # Con suscripción, el código sale de la primera factura pagada, no de la sesión.
+            c.execute(f"""SELECT email, plan, code, action, show_code, sub, test FROM auto_payments
+                          WHERE ({key[0]}=%s OR sub=(SELECT sub_id FROM stripe_subs WHERE session_id=%s LIMIT 1))
+                            AND created_at > NOW() - INTERVAL '24 hours'
+                          ORDER BY (code IS NOT NULL) DESC, created_at ASC LIMIT 1""", (key[1], key[1]))
             return c.fetchone()
         try:
             return _cloud_db(work)
@@ -4442,11 +4703,12 @@ def pago_listo():
         body = (f'<h1>¡Tu membresía está lista! 🎉</h1><p>Plan <b>{PAY_NAMES[row[1]]}</b></p><small>TU CORREO</small>'
                 f'<div class="b">{escape(row[0])}</div><small>TU CÓDIGO DE ACCESO</small><div class="b c">{escape(row[2])}</div>'
                 '<p>Guárdalo o tómale captura. También te lo mandamos por correo.</p>'
-                '<a class="go" href="https://cruzsublim.com">Ir a cruzsublim.com →</a><p class="m">Toca INICIAR SESIÓN y escribe tu correo y tu código.</p>')
+                '<a class="go" href="https://cruzsublim.com">Ir a cruzsublim.com →</a><p class="m">Toca INICIAR SESIÓN y escribe tu correo y tu código.</p>'
+                + _pay_listo_sub(row))
     elif row and row[2]:
         body = ('<h1>¡Pago recibido! 🎉</h1><p>Este correo ya tenía una membresía, así que por seguridad mandamos '
                 'los datos de acceso <b>a tu correo</b>. Revisa también la carpeta de spam.</p>'
-                '<a class="go" href="https://cruzsublim.com">Ir a cruzsublim.com →</a>')
+                '<a class="go" href="https://cruzsublim.com">Ir a cruzsublim.com →</a>' + _pay_listo_sub(row))
     elif row or not sid or n >= 24:
         body = ('<h1>¡Gracias por tu pago!</h1><p>Tu código te llega por correo. Si no lo ves en unos minutos, revisa spam '
                 'o escríbenos por WhatsApp y te lo damos.</p>')
@@ -4568,14 +4830,34 @@ def mp_aviso():
         done = False
     return (jsonify(ok=True), 200) if done else (jsonify(error="Intenta de nuevo"), 503)
 
+def _pay_subs():
+    """Suscripciones de Stripe y su estado, para el panel."""
+    def work(c):
+        c.execute("""SELECT to_char(s.updated_at AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'), s.email, s.plan, s.code,
+                            s.status, s.note, s.test, k.created_at, k.days
+                     FROM stripe_subs s LEFT JOIN codes k ON k.code = s.code ORDER BY s.updated_at DESC LIMIT 40""")
+        out = []
+        for when, email, plan, code, status, note, test, created, days in c.fetchall():
+            vence = "—"
+            try:
+                vence = (datetime.strptime(str(created), "%Y-%m-%d %H:%M:%S") + timedelta(days=int(days))).strftime("%d/%m/%Y")
+            except (TypeError, ValueError):
+                pass
+            out.append(dict(when=when, email=email, plan=plan, code=code, status=status, note=note, test=test, vence=vence))
+        return out
+    try:
+        return _cloud_db(work)
+    except Exception:
+        return []
+
 def _pay_recent():
     """Últimos pagos automáticos, para el panel."""
     def work(c):
         c.execute("""SELECT to_char(created_at AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'), name, email, plan,
                             amount, currency, code, action, mail_ok, note,
-                            CASE WHEN id LIKE 'mp\\_%%' THEN 'Mercado Pago' ELSE 'Tarjeta' END
+                            CASE WHEN id LIKE 'mp\\_%%' THEN 'Mercado Pago' WHEN sub IS NOT NULL THEN 'Suscripción' ELSE 'Tarjeta' END, test
                      FROM auto_payments ORDER BY created_at DESC LIMIT 40""")
-        return [dict(zip(("when", "name", "email", "plan", "amount", "currency", "code", "action", "mail_ok", "note", "via"), r)) for r in c.fetchall()]
+        return [dict(zip(("when", "name", "email", "plan", "amount", "currency", "code", "action", "mail_ok", "note", "via", "test"), r)) for r in c.fetchall()]
     try:
         return _cloud_db(work)
     except Exception:
