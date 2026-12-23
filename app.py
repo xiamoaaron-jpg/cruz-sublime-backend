@@ -1451,13 +1451,15 @@ def admin():
         <td>{% if not p.code %}🔴 Revisar a mano: {{ p.note }}{% elif not p.mail_ok %}🟡 Código {{ p.action }}, pero el correo no salió: mándaselo tú{% else %}🟢 Código {{ p.action }} y enviado{% endif %}</td></tr>
       {% else %}<tr><td colspan="8">Todavía no hay pagos automáticos.</td></tr>{% endfor %}
     </table></div>
-    <h4>🔁 Suscripciones de Stripe</h4>
+    <h4>🔁 Suscripciones (tarjeta y Mercado Pago)</h4>
     <div class="table-wrap"><table><tr><th>Actualizada</th><th>Correo</th><th>Plan</th><th>Código</th><th>Vence</th><th>Estado</th></tr>
       {% for s in subs %}<tr><td>{{ s.when }}</td><td>{% if s.test %}🧪 PRUEBA · {% endif %}{{ s.email or "—" }}</td><td>{{ pay_names.get(s.plan, "—") }}</td>
         <td><b>{{ s.code or "—" }}</b></td><td>{{ s.vence }}</td>
-        <td>{% if s.status == "activa" %}🟢 Activa{% elif s.status == "cancelará" %}🟡 Cancelada, sin más cobros{% elif s.status == "cancelada" %}⚪ Terminada{% elif s.status == "cobro_fallido" %}🔴 Cobro rechazado{% else %}{{ s.status }}{% endif %}{% if s.note %}: {{ s.note }}{% endif %}</td></tr>
+        <td>{% if s.status == "activa" %}🟢 Activa{% elif s.status == "cancelará" %}🟡 Cancelada, sin más cobros{% elif s.status == "cancelada" %}⚪ Terminada{% elif s.status == "cobro_fallido" %}🔴 Cobro rechazado{% else %}{{ s.status }}{% endif %}{% if s.note %}: {{ s.note }}{% endif %}
+        {% if s.mp and s.status != "cancelada" and mp_on %}<form action="/admin/mp-cancel" method="post" style="margin-top:6px" onsubmit="return confirm('¿Cancelar la suscripción de Mercado Pago de {{ s.email }}? Ya no se le cobrará; conserva el acceso hasta el fin del periodo que ya pagó.')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sub" value="{{ s.sub_id }}"><button type="submit" class="small">Cancelar suscripción</button></form>{% endif %}</td></tr>
       {% else %}<tr><td colspan="6">Todavía no hay suscripciones.</td></tr>{% endfor %}
     </table></div>
+    {% if mp_on %}<p class="muted">Revisión diaria de Mercado Pago: {{ mp_daily or "todavía no corre" }}.</p>{% endif %}
     <h3 id="pruebas">🎁 Pruebas gratuitas de 24 horas</h3>
     <p class="muted">Códigos generados automáticamente. Se muestran las últimas 500 solicitudes.</p>
     <form action="/admin/invite-trials-all" method="post" style="margin:6px 0 12px" onsubmit="return confirm('¿Mandar la invitación por correo a las pruebas vencidas que todavía no la tienen ({{ trials_to_invite }})? Se mandan hasta 40 por vez.')">
@@ -1569,7 +1571,7 @@ def admin():
     except Exception:
         canva = None
     return render_template_string(html, codes=codes, usages=usages, trials=trials, trials_to_invite=trials_to_invite, attempts=attempts, sec_events=sec_events, sec_fails=sec_fails, csrf=session["admin_csrf"], canva=canva,
-                                  pays=(_pay_cleanup_tests(), _pay_recent())[1], subs=_pay_subs(), pay_on=bool(STRIPE_WEBHOOK_SECRET),
+                                  pays=(_pay_cleanup_tests(), _pay_recent())[1], subs=_pay_subs(), mp_daily=_mp_daily_last(), pay_on=bool(STRIPE_WEBHOOK_SECRET),
                                   test_on=bool(STRIPE_WEBHOOK_SECRET_TEST), mp_on=bool(MP_ACCESS_TOKEN), pay_names=PAY_NAMES)
 
 @app.route("/admin/generate", methods=["POST"])
@@ -4250,6 +4252,11 @@ def _init_pagos():
         c.execute("""CREATE TABLE IF NOT EXISTS mp_orders (
             ref TEXT PRIMARY KEY, plan TEXT NOT NULL, email TEXT NOT NULL, name TEXT,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        # Suscripción de Mercado Pago (preapproval) que nació de esta orden.
+        c.execute("ALTER TABLE mp_orders ADD COLUMN IF NOT EXISTS preapproval_id TEXT")
+        c.execute("CREATE INDEX IF NOT EXISTS mp_orders_preapproval ON mp_orders(preapproval_id)")
+        # Control de tareas automáticas (la revisión diaria de Mercado Pago corre una sola vez al día).
+        c.execute("CREATE TABLE IF NOT EXISTS pay_jobs (name TEXT PRIMARY KEY, last_run TIMESTAMPTZ, last_note TEXT)")
     try:
         _cloud_db(work)
     except Exception as e:
@@ -4294,7 +4301,8 @@ def _pay_mail_client(p):
     canva = "Tu plan incluye 1 mes de Canva Pro de regalo. Para pedirlo, escríbenos por WhatsApp al 720 152 0366." \
         if p["plan"] in CANVA_PLANS and not renewed else ""
     e, c = escape(p["email"]), escape(p["code"])
-    portal = (STRIPE_PORTAL_URL_TEST if p.get("test") else STRIPE_PORTAL_URL) if p.get("sub") else ""
+    is_mp = str(p.get("sub") or "").startswith("mp:")
+    portal = (STRIPE_PORTAL_URL_TEST if p.get("test") else STRIPE_PORTAL_URL) if p.get("sub") and not is_mp else ""
     cada = "cada año" if p.get("plan") == "anual" else "cada mes"
     cancel = (f"Tu suscripción se renueva sola {cada}. Puedes cancelarla cuando quieras y conservas el acceso "
               "hasta que termine el periodo que ya pagaste.") if p.get("sub") else ""
@@ -4314,13 +4322,13 @@ def _pay_mail_client(p):
         <li>Toca <b>Entrar</b> ¡y listo!</li>
       </ol>
       {f'<p style="line-height:1.6">🎨 {canva}</p>' if canva else ''}
-      {f'<p style="line-height:1.6;font-size:14px">🔁 {cancel}' + (f' <a href="{escape(portal)}" style="color:#f6dc93">Administrar o cancelar mi suscripción</a>' if portal else ' Para cancelarla, escríbenos por WhatsApp.') + '</p>' if cancel else ''}
+      {f'<p style="line-height:1.6;font-size:14px">🔁 {cancel}' + (f' <a href="{escape(portal)}" style="color:#f6dc93">Administrar o cancelar mi suscripción</a>' if portal else (' Para cancelarla, entra a tu cuenta de Mercado Pago, en Suscripciones, o escríbenos por WhatsApp.' if is_mp else ' Para cancelarla, escríbenos por WhatsApp.')) + '</p>' if cancel else ''}
       <p style="color:#9c8c6a;font-size:12px;text-align:center">Guarda este correo. ¿Dudas con tu membresía? WhatsApp 720 152 0366</p>
     </div>"""
     text = (f"{title}\n\nPlan: {plan}\nCorreo: {p['email']}\nCódigo de acceso: {p['code']}\nVigente hasta el {vence}\n\n"
             "1. Entra a cruzsublim.com y toca INICIAR SESIÓN.\n2. Escribe este mismo correo y tu código.\n3. Toca Entrar.\n\n"
             + (canva + "\n\n" if canva else "")
-            + (cancel + (" Administrar o cancelar: " + portal if portal else " Para cancelarla, escríbenos por WhatsApp.") + "\n\n" if cancel else "")
+            + (cancel + (" Administrar o cancelar: " + portal if portal else (" Para cancelarla, entra a tu cuenta de Mercado Pago, en Suscripciones, o escríbenos por WhatsApp." if is_mp else " Para cancelarla, escríbenos por WhatsApp.")) + "\n\n" if cancel else "")
             + "¿Dudas con tu membresía? WhatsApp 720 152 0366")
     subject = ("[PRUEBA] " if p.get("test") else "") + ("Membresía renovada" if renewed else "Tu código de acceso") + " - Cruz Sublime"
     return _pay_mail(p["email"], subject, html, text)
@@ -4655,10 +4663,11 @@ def _pay_deliver(pid, email, name, amount, currency, ref=None, **extra):
 def _pay_listo_sub(row):
     if not row[5]:
         return ""
-    portal = STRIPE_PORTAL_URL_TEST if row[6] else STRIPE_PORTAL_URL
+    is_mp = str(row[5]).startswith("mp:")
+    portal = "" if is_mp else (STRIPE_PORTAL_URL_TEST if row[6] else STRIPE_PORTAL_URL)
     cada = "cada año" if row[1] == "anual" else "cada mes"
     return (f'<p class="m">🔁 Tu suscripción se renueva sola {cada}. Si la cancelas, conservas el acceso hasta que termine '
-            'el periodo que ya pagaste.' + (f' <a href="{escape(portal)}">Administrar o cancelar</a>' if portal else '') + '</p>'
+            'el periodo que ya pagaste.' + (f' <a href="{escape(portal)}">Administrar o cancelar</a>' if portal else (' Para cancelarla, entra a tu cuenta de Mercado Pago, en Suscripciones.' if is_mp else '')) + '</p>'
             + ('<p class="m"><b>PAGO DE PRUEBA</b>: este código se borra solo en 24 horas.</p>' if row[6] else ''))
 
 @app.route("/pago/listo", methods=["GET"])
@@ -4687,10 +4696,14 @@ def pago_listo():
             return None
     if key:
         row = look()
-        if not row and key[0] == "ref" and mp_pay and MP_ACCESS_TOKEN:
+        if not row and key[0] == "ref" and MP_ACCESS_TOKEN:
             # Si el aviso de Mercado Pago todavía no llega, se pregunta directo a Mercado Pago.
             try:
-                _mp_process(mp_pay)
+                pre = _cloud_db(lambda c: (c.execute("SELECT preapproval_id FROM mp_orders WHERE ref=%s", (ref,)), c.fetchone())[1])
+                if pre and pre[0]:
+                    _mpsub_sync(pre[0])
+                elif mp_pay:
+                    _mp_process(mp_pay)
             except Exception:
                 app.logger.exception("No se pudo revisar el pago de Mercado Pago")
             row = look()
@@ -4731,18 +4744,47 @@ def pago_listo():
     return resp
 
 
-# ===================== Mercado Pago (21 dic 2026) =====================
-# La página pide el correo, el servidor crea el cobro y Mercado Pago avisa a /api/pagos/mp cuando se aprueba.
-# El aviso no se cree tal cual: siempre se consulta el pago directo a Mercado Pago con tu clave.
-# Mientras no exista MP_ACCESS_TOKEN en Render, todo esto queda apagado y la página usa los enlaces de siempre.
+# ===================== Mercado Pago: suscripciones (22 dic 2026) =====================
+# La página pide el correo; el servidor crea una SUSCRIPCIÓN de Mercado Pago (preapproval, sin plan) que cobra sola
+# cada mes (el Anual, cada 12 meses) y manda al cliente a autorizarla. Mercado Pago avisa a /api/pagos/mp:
+#   subscription_authorized_payment -> un cobro de la suscripción (aprobado: da o renueva el código)
+#   subscription_preapproval        -> la suscripción cambió (autorizada, pausada, cancelada)
+# Ningún aviso se cree tal cual: siempre se consulta a Mercado Pago con tu clave. Si MP_WEBHOOK_SECRET existe,
+# además se verifica la firma del aviso. Sin MP_ACCESS_TOKEN todo queda apagado.
 MP_ACCESS_TOKEN = os.environ.get("MP_ACCESS_TOKEN", "").strip()
+MP_WEBHOOK_SECRET = os.environ.get("MP_WEBHOOK_SECRET", "").strip()
 PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL", "https://cruz-sublime-api.onrender.com").rstrip("/")
 MP_PRICES = {plan: cents for cents, (plan, _days) in PAY_PLANS.items()}
+MP_MONTHS = {"basico": 1, "medio": 1, "premium_vip": 1, "anual": 12}
 
 def _mp_api(method, path, **kw):
     return requests.request(method, "https://api.mercadopago.com" + path, timeout=12,
                             headers={"Authorization": "Bearer " + MP_ACCESS_TOKEN, "Content-Type": "application/json",
                                      **kw.pop("headers", {})}, **kw)
+
+def _mp_time(value):
+    """Fecha de Mercado Pago (ISO con zona) -> hora local sin zona, como el resto del servidor."""
+    try:
+        d = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return d.astimezone().replace(tzinfo=None, microsecond=0) if d.tzinfo else d.replace(microsecond=0)
+    except (TypeError, ValueError):
+        return None
+
+def _mp_add_months(d, months):
+    y, m = divmod(d.month - 1 + months, 12)
+    y, m = d.year + y, m + 1
+    last = [31, 29 if (y % 4 == 0 and (y % 100 or y % 400 == 0)) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+    return d.replace(year=y, month=m, day=min(d.day, last))
+
+def _mp_signature_ok(data_id):
+    """Firma x-signature de Mercado Pago (solo si configuraste MP_WEBHOOK_SECRET)."""
+    if not MP_WEBHOOK_SECRET:
+        return True
+    parts = dict(p.strip().split("=", 1) for p in request.headers.get("x-signature", "").split(",") if "=" in p)
+    ts, v1 = parts.get("ts", ""), parts.get("v1", "")
+    manifest = f"id:{str(data_id).lower()};request-id:{request.headers.get('x-request-id', '')};ts:{ts};"
+    good = _pay_hmac.new(MP_WEBHOOK_SECRET.encode(), manifest.encode(), _pay_hashlib.sha256).hexdigest()
+    return bool(ts and v1) and _pay_hmac.compare_digest(good, v1)
 
 @app.route("/api/pagos/mp/estado", methods=["GET"])
 def mp_estado():
@@ -4763,33 +4805,121 @@ def mp_crear():
         return jsonify(error="Escribe un correo válido"), 400
     ref = secrets.token_urlsafe(18)
     try:
-        _cloud_db(lambda c: (c.execute("DELETE FROM mp_orders WHERE created_at < NOW() - INTERVAL '60 days'"),
+        _cloud_db(lambda c: (c.execute("DELETE FROM mp_orders WHERE created_at < NOW() - INTERVAL '60 days' AND preapproval_id IS NULL"),
                              c.execute("INSERT INTO mp_orders (ref, plan, email, name) VALUES (%s,%s,%s,%s)",
                                        (ref, plan, email, name))))
     except Exception:
         app.logger.exception("No se pudo guardar la orden de Mercado Pago")
         return jsonify(error="Intenta de nuevo"), 503
-    back = PUBLIC_API_URL + "/pago/listo?r=" + ref
-    pref = {"items": [{"id": plan, "title": "Cruz Sublime · Plan " + PAY_NAMES[plan], "quantity": 1,
-                       "unit_price": MP_PRICES[plan] / 100, "currency_id": "MXN"}],
-            "payer": {"email": email, **({"name": name} if name else {})},
-            "external_reference": ref, "back_urls": {"success": back, "pending": back,
-                                                     "failure": "https://cruzsublim.com/#panel-plans"},
-            "auto_return": "approved", "notification_url": PUBLIC_API_URL + "/api/pagos/mp",
-            "statement_descriptor": "CRUZSUBLIME"}
+    sub = {"reason": ("Cruz Sublime · Plan " + PAY_NAMES[plan])[:60], "external_reference": ref, "payer_email": email,
+           "auto_recurring": {"frequency": MP_MONTHS[plan], "frequency_type": "months",
+                              "transaction_amount": MP_PRICES[plan] / 100, "currency_id": "MXN"},
+           "back_url": PUBLIC_API_URL + "/pago/listo?r=" + ref, "status": "pending"}
+    r = None
     try:
-        r = _mp_api("POST", "/checkout/preferences", json=pref, headers={"X-Idempotency-Key": ref})
-        url = (r.json() or {}).get("init_point") if r.status_code in (200, 201) else None
+        r = _mp_api("POST", "/preapproval", json=sub, headers={"X-Idempotency-Key": ref})
+        j = r.json() if r.status_code in (200, 201) else {}
+        url, pid = j.get("init_point"), str(j.get("id") or "")[:80]
     except Exception:
-        url = None
-    if not url:
-        print("Mercado Pago no creó el cobro:", getattr(locals().get("r"), "status_code", "sin respuesta"))
+        url, pid = None, ""
+    if not url or not pid:
+        print("Mercado Pago no creó la suscripción:", getattr(r, "status_code", "sin respuesta"), (getattr(r, "text", "") or "")[:200])
         return jsonify(error="Mercado Pago no respondió"), 502
+    _cloud_db(lambda c: c.execute("UPDATE mp_orders SET preapproval_id=%s WHERE ref=%s", (pid, ref)))
     return jsonify(url=url)
 
+def _mp_order_of(pre):
+    ref = str(pre.get("external_reference") or "")[:60]
+    if not ref:
+        return None
+    return _cloud_db(lambda c: (c.execute("SELECT ref, plan, email, name FROM mp_orders WHERE ref=%s", (ref,)), c.fetchone())[1])
+
+def _mp_get_preapproval(pre_id):
+    r = _mp_api("GET", "/preapproval/" + pre_id)
+    if r.status_code == 404:
+        return {}
+    if r.status_code != 200:
+        raise RuntimeError("preapproval %s" % r.status_code)
+    return r.json() or {}
+
+def _mpsub_payment(ap_id):
+    """Un cobro de una suscripción. Devuelve False si hay que reintentar."""
+    r = _mp_api("GET", "/authorized_payments/" + ap_id)
+    if r.status_code == 404:
+        return True
+    if r.status_code != 200:
+        return False
+    ap = r.json() or {}
+    pre_id = str(ap.get("preapproval_id") or "")[:80]
+    pre = _mp_get_preapproval(pre_id) if pre_id else {}
+    order = _mp_order_of(pre) if pre else None
+    if not order:
+        return True  # suscripción que no nació de esta página: se atiende a mano
+    ref, plan, email, name = order
+    key = "mp:" + pre_id
+    pay = ap.get("payment") or {}
+    when = _mp_time(ap.get("last_modified") or ap.get("date_created"))
+    at = int(when.timestamp()) if when else None
+    if pay.get("status") == "approved":
+        start = _mp_time(ap.get("debit_date") or ap.get("date_created")) or datetime.now().replace(microsecond=0)
+        months = int(((pre.get("auto_recurring") or {}).get("frequency")) or MP_MONTHS.get(plan, 1))
+        end = _mp_add_months(start, months)  # fin del periodo que se acaba de cobrar
+        nxt = _mp_time(pre.get("next_payment_date"))
+        if nxt and end - timedelta(days=5) <= nxt <= end + timedelta(days=5):
+            end = nxt  # si Mercado Pago ya programó el siguiente cobro, se usa esa fecha real
+        try:
+            amount = int(round(float(ap.get("transaction_amount") or 0) * 100))
+        except (TypeError, ValueError):
+            amount = 0
+        p, retry = _pay_deliver("mpap_" + ap_id, email, name, amount, str(ap.get("currency_id") or "").lower(), ref,
+                                sub=key, period_end=end, period_days=round((end - start).total_seconds() / 86400), event_at=at)
+        return not retry
+    if pay.get("status") in ("rejected", "cancelled") or ap.get("status") in ("recycling",):
+        attempt = ap.get("retry_attempt")
+        note = "Mercado Pago rechazó el cobro" + (f" (intento {attempt})" if attempt else "") + "; lo reintenta solo."
+        res = _pay_sub_status(key, False, "cobro_fallido", note, at, email)
+        if res is not None and (attempt in (None, 0, 1)) and _pay_first_time("mpfail:" + ap_id):
+            _pay_owner_note("Cobro de suscripción rechazado (Mercado Pago)",
+                            [f"Cliente: {email}", f"Código: {(res and res[1]) or '—'}", note + " El acceso sigue hasta su fecha."])
+    return True
+
+def _mpsub_preapproval(pre_id):
+    """La suscripción cambió de estado. Devuelve False si hay que reintentar."""
+    pre = _mp_get_preapproval(pre_id)
+    order = _mp_order_of(pre) if pre else None
+    if not order:
+        return True
+    ref, plan, email, name = order
+    _cloud_db(lambda c: c.execute("UPDATE mp_orders SET preapproval_id=%s WHERE ref=%s AND preapproval_id IS NULL", (pre_id, ref)))
+    when = _mp_time(pre.get("last_modified") or pre.get("date_created"))
+    at = int(when.timestamp()) if when else None
+    st = pre.get("status")
+    if st == "cancelled":
+        status, note = "cancelada", "Suscripción de Mercado Pago cancelada: no habrá más cobros; el acceso sigue hasta lo que ya pagó."
+    elif st == "paused":
+        status, note = "cancelará", "Suscripción de Mercado Pago en pausa: sin cobros; el acceso sigue hasta lo que ya pagó."
+    elif st == "authorized":
+        status, note = "activa", None
+    else:
+        return True  # pending: el cliente todavía no autoriza
+    res = _pay_sub_status("mp:" + pre_id, False, status, note, at, email)
+    if res is not None and status in PAY_ENDING and _pay_first_time(f"mppre:{pre_id}:{status}"):
+        _pay_owner_note("Suscripción de Mercado Pago " + ("cancelada" if status == "cancelada" else "en pausa"),
+                        [f"Cliente: {email}", f"Código: {(res and res[1]) or '—'}", note])
+    return True
+
+def _mpsub_sync(pre_id):
+    """Si el aviso todavía no llega (p. ej. al regresar a /pago/listo), se pregunta directo a Mercado Pago."""
+    r = _mp_api("GET", "/authorized_payments/search", params={"preapproval_id": pre_id})
+    if r.status_code != 200:
+        return
+    for ap in ((r.json() or {}).get("results") or []):
+        if ap.get("id"):
+            _mpsub_payment(str(ap["id"]))
+
 def _mp_process(payment_id):
-    """Consulta el pago en Mercado Pago y, si está aprobado y cuadra con su orden, entrega el código.
-    Devuelve False si hay que reintentar (Mercado Pago vuelve a avisar solo)."""
+    """Pago único de Mercado Pago (órdenes viejas, de antes de las suscripciones).
+    Los cobros de una suscripción se atienden por subscription_authorized_payment, nunca aquí."""
     r = _mp_api("GET", "/v1/payments/" + payment_id)
     if r.status_code == 404:
         return True
@@ -4798,18 +4928,19 @@ def _mp_process(payment_id):
     pay = r.json() or {}
     if pay.get("status") != "approved":
         return True  # pendiente (OXXO, revisión) o rechazado: llegará otro aviso si se aprueba
+    if pay.get("operation_type") == "recurring_payment" or (pay.get("metadata") or {}).get("preapproval_id") \
+            or (pay.get("point_of_interaction") or {}).get("type") == "SUBSCRIPTIONS":
+        return True  # cobro de una suscripción: no se cuenta dos veces
     ref = str(pay.get("external_reference") or "")[:60]
-    order = _cloud_db(lambda c: (c.execute("SELECT plan, email, name FROM mp_orders WHERE ref=%s", (ref,)), c.fetchone())[1]) if ref else None
-    if not order:
-        return True  # cobro de un enlace viejo o hecho a mano: se activa a mano, como siempre
-    plan, email, name = order
+    order = _cloud_db(lambda c: (c.execute("SELECT plan, email, name, preapproval_id FROM mp_orders WHERE ref=%s", (ref,)), c.fetchone())[1]) if ref else None
+    if not order or order[3]:
+        return True  # enlace viejo, cobro hecho a mano, u orden de suscripción (se atiende por su propio aviso)
+    plan, email, name, _ = order
     try:
         amount = int(round(float(pay.get("transaction_amount") or 0) * 100))
     except (TypeError, ValueError):
         amount = 0
-    currency = str(pay.get("currency_id") or "").lower()
-    # El plan sale de lo que de verdad se cobró; un monto que no es de ningún plan queda "para revisar".
-    p, retry = _pay_deliver("mp_" + payment_id, email, name, amount, currency, ref)
+    p, retry = _pay_deliver("mp_" + payment_id, email, name, amount, str(pay.get("currency_id") or "").lower(), ref)
     return not retry
 
 @app.route("/api/pagos/mp", methods=["POST", "GET"])
@@ -4819,31 +4950,150 @@ def mp_aviso():
         return jsonify(error="apagado"), 503
     body = request.get_json(silent=True) or {}
     kind = str(body.get("type") or request.args.get("type") or request.args.get("topic") or "")
-    pid = str((body.get("data") or {}).get("id") or request.args.get("data.id") or request.args.get("id") or "")
-    pid = re.sub(r"\D", "", pid)[:20]
-    if kind != "payment" or not pid:
+    did = str((body.get("data") or {}).get("id") or request.args.get("data.id") or request.args.get("id") or "")[:80]
+    if not did or not re.fullmatch(r"[A-Za-z0-9_-]+", did):
         return jsonify(ok=True, ignored=True)
+    if not _mp_signature_ok(request.args.get("data.id") or did):
+        return jsonify(error="Firma inválida"), 400
     try:
-        done = _mp_process(pid)
+        if kind == "payment":
+            done = _mp_process(re.sub(r"\D", "", did)[:20]) if re.sub(r"\D", "", did) else True
+        elif kind in ("subscription_authorized_payment", "authorized_payment"):
+            done = _mpsub_payment(re.sub(r"\D", "", did)[:20])
+        elif kind in ("subscription_preapproval", "preapproval"):
+            done = _mpsub_preapproval(did)
+        else:
+            return jsonify(ok=True, ignored=True)
     except Exception:
         app.logger.exception("Error al procesar aviso de Mercado Pago")
         done = False
     return (jsonify(ok=True), 200) if done else (jsonify(error="Intenta de nuevo"), 503)
 
+# ---------- Cancelar desde el panel y revisión diaria de respaldo (Mercado Pago) ----------
+def _mpsub_cancel(pre_id):
+    """Cancela en Mercado Pago (no habrá más cobros). El código sigue hasta el fin del periodo ya pagado.
+    Devuelve (ok, mensaje)."""
+    r = _mp_api("PUT", "/preapproval/" + pre_id, json={"status": "cancelled"})
+    if r.status_code not in (200, 201):
+        try:
+            why = (r.json() or {}).get("message") or ""
+        except Exception:
+            why = ""
+        return False, ("Mercado Pago no la canceló (%s) %s" % (r.status_code, why)).strip()
+    _pay_first_time(f"mppre:{pre_id}:cancelada")  # para no mandarte otro correo cuando llegue el aviso
+    res = _pay_sub_status("mp:" + pre_id, False, "cancelada",
+                          "Cancelada por ti desde el panel: no habrá más cobros; el acceso sigue hasta lo que ya pagó.",
+                          int(time.time()))
+    return True, ("Cancelada. " + (("El código " + res[1] + " sigue activo hasta el fin del periodo pagado.") if res and res[1] else ""))
+
+@app.route("/admin/mp-cancel", methods=["POST"])
+def admin_mp_cancel():
+    denied = _admin_post_guard()
+    if denied: return denied
+    sub = request.form.get("sub", "").strip()
+    pre_id = sub[3:] if sub.startswith("mp:") else ""
+    if not MP_ACCESS_TOKEN:
+        return "Mercado Pago no está conectado (falta MP_ACCESS_TOKEN en Render).", 503
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", pre_id or "-") or not pre_id:
+        return "Suscripción inválida", 400
+    row = _cloud_db(lambda c: (c.execute("SELECT email, code, status FROM stripe_subs WHERE sub_id=%s", (sub,)), c.fetchone())[1])
+    if not row:
+        return "Esa suscripción no existe", 404
+    if row[2] == "cancelada":
+        ok, msg = True, "Esa suscripción ya estaba cancelada."
+    else:
+        try:
+            ok, msg = _mpsub_cancel(pre_id)
+        except Exception:
+            app.logger.exception("No se pudo cancelar la suscripción de Mercado Pago")
+            ok, msg = False, "No se pudo hablar con Mercado Pago. Intenta de nuevo en un momento."
+    return f"""<html><body style="font-family:Arial;background:#111;color:#eee;padding:40px;text-align:center">
+    <h2>{"Suscripción cancelada ✅" if ok else "No se canceló ⚠️"}</h2><p>{escape(row[0] or "")}</p><p>{escape(msg)}</p>
+    <a href="/admin" style="color:#3b82f6">Volver al panel</a></body></html>""", (200 if ok else 502)
+
+MP_DAILY_HOURS = 20
+
+def _mpsub_daily(force=False):
+    """Revisión de respaldo: pregunta a Mercado Pago por cada suscripción que siga viva, por si algún aviso
+    se perdió. No puede duplicar: cada cobro tiene su id (mpap_<id>) y se cuenta una sola vez, y el vencimiento
+    nunca pasa del periodo realmente cobrado (+24 h). Corre como máximo una vez cada 20 horas."""
+    if not MP_ACCESS_TOKEN:
+        return None
+    if not force:
+        won = _cloud_db(lambda c: (c.execute("""INSERT INTO pay_jobs (name, last_run) VALUES ('mp_daily', NOW())
+                ON CONFLICT (name) DO UPDATE SET last_run = NOW()
+                WHERE pay_jobs.last_run IS NULL OR pay_jobs.last_run < NOW() - make_interval(hours => %s)
+                RETURNING 1""", (MP_DAILY_HOURS,)), c.fetchone())[1])
+        if not won:
+            return None  # ya corrió hace poco (o la está corriendo otro proceso)
+    subs = _cloud_db(lambda c: (c.execute("""SELECT substr(sub_id, 4) FROM stripe_subs
+            WHERE sub_id LIKE 'mp:%%' AND COALESCE(status, '') <> 'cancelada'
+            ORDER BY updated_at LIMIT 300"""), [r[0] for r in c.fetchall()])[1])
+    # Órdenes recientes cuya suscripción todavía no aparece (el primer aviso pudo perderse).
+    news = _cloud_db(lambda c: (c.execute("""SELECT o.preapproval_id FROM mp_orders o
+            WHERE o.preapproval_id IS NOT NULL AND o.created_at > NOW() - INTERVAL '10 days'
+              AND NOT EXISTS (SELECT 1 FROM stripe_subs s WHERE s.sub_id = 'mp:' || o.preapproval_id)
+            LIMIT 100"""), [r[0] for r in c.fetchall()])[1])
+    done = fails = 0
+    for pre_id in dict.fromkeys(subs + news):
+        try:
+            _mpsub_sync(pre_id)
+            _mpsub_preapproval(pre_id)
+            done += 1
+        except Exception:
+            fails += 1
+            app.logger.exception("Revisión diaria: no se pudo revisar %s", pre_id)
+    note = f"{done} revisadas" + (f", {fails} con error" if fails else "")
+    _cloud_db(lambda c: c.execute("UPDATE pay_jobs SET last_note=%s WHERE name='mp_daily'", (note,)))
+    return done, fails
+
+def _mpsub_daily_safe():
+    try:
+        _mpsub_daily()
+    except Exception:
+        app.logger.exception("Falló la revisión diaria de Mercado Pago")
+
+_mp_daily_started = False
+
+def _mp_daily_loop():
+    time.sleep(600)  # deja arrancar el servidor
+    while True:
+        _mpsub_daily_safe()
+        time.sleep(3600)  # cada hora pregunta si ya toca; solo trabaja una vez cada 20 horas
+
+@app.before_request
+def _mp_daily_start():
+    global _mp_daily_started
+    if _mp_daily_started or not MP_ACCESS_TOKEN:
+        return
+    _mp_daily_started = True
+    import threading
+    threading.Thread(target=_mp_daily_loop, daemon=True, name="mp-daily").start()
+
+def _mp_daily_last():
+    try:
+        r = _cloud_db(lambda c: (c.execute("""SELECT to_char(last_run AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'), last_note
+                                               FROM pay_jobs WHERE name='mp_daily'"""), c.fetchone())[1])
+        return (r[0] + (" · " + r[1] if r[1] else "")) if r else None
+    except Exception:
+        return None
+
 def _pay_subs():
     """Suscripciones de Stripe y su estado, para el panel."""
     def work(c):
-        c.execute("""SELECT to_char(s.updated_at AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'), s.email, s.plan, s.code,
-                            s.status, s.note, s.test, k.created_at, k.days
+        c.execute("""SELECT to_char(s.updated_at AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'),
+                            s.email || CASE WHEN s.sub_id LIKE 'mp:%%' THEN ' (Mercado Pago)' ELSE '' END, s.plan, s.code,
+                            s.status, s.note, s.test, k.created_at, k.days, s.sub_id
                      FROM stripe_subs s LEFT JOIN codes k ON k.code = s.code ORDER BY s.updated_at DESC LIMIT 40""")
         out = []
-        for when, email, plan, code, status, note, test, created, days in c.fetchall():
+        for when, email, plan, code, status, note, test, created, days, sub_id in c.fetchall():
             vence = "—"
             try:
                 vence = (datetime.strptime(str(created), "%Y-%m-%d %H:%M:%S") + timedelta(days=int(days))).strftime("%d/%m/%Y")
             except (TypeError, ValueError):
                 pass
-            out.append(dict(when=when, email=email, plan=plan, code=code, status=status, note=note, test=test, vence=vence))
+            out.append(dict(when=when, email=email, plan=plan, code=code, status=status, note=note, test=test, vence=vence,
+                            sub_id=sub_id, mp=str(sub_id or "").startswith("mp:")))
         return out
     try:
         return _cloud_db(work)
@@ -4855,7 +5105,8 @@ def _pay_recent():
     def work(c):
         c.execute("""SELECT to_char(created_at AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'), name, email, plan,
                             amount, currency, code, action, mail_ok, note,
-                            CASE WHEN id LIKE 'mp\\_%%' THEN 'Mercado Pago' WHEN sub IS NOT NULL THEN 'Suscripción' ELSE 'Tarjeta' END, test
+                            CASE WHEN id LIKE 'mpap\\_%%' THEN 'Mercado Pago (suscripción)' WHEN id LIKE 'mp\\_%%' THEN 'Mercado Pago'
+                                 WHEN sub IS NOT NULL THEN 'Tarjeta (suscripción)' ELSE 'Tarjeta' END, test
                      FROM auto_payments ORDER BY created_at DESC LIMIT 40""")
         return [dict(zip(("when", "name", "email", "plan", "amount", "currency", "code", "action", "mail_ok", "note", "via", "test"), r)) for r in c.fetchall()]
     try:
