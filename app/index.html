@@ -514,8 +514,8 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
 
     <div data-view="home">
       <div class="hello"><h2 id="hello"></h2><p id="today"></p><div class="streak" id="streak" hidden></div></div>
-      <div class="seg" id="period"><button type="button" data-p="day">Hoy</button><button type="button" data-p="week">Semana</button><button type="button" data-p="month" class="on">Mes</button></div>
-      <div class="hero csx-hero"><div class="csx-hrow"><div><small id="heroLbl">Vendido este mes</small><span class="big" id="heroVal">$0</span></div><span class="csx-delta" id="csxDelta" hidden></span></div>
+      <div class="seg" id="period"><button type="button" data-p="day" class="on">Hoy</button><button type="button" data-p="week">Semana</button><button type="button" data-p="month">Mes</button></div>
+      <div class="hero csx-hero"><div class="csx-hrow"><div><small id="heroLbl">Vendido hoy</small><span class="big" id="heroVal">$0</span></div><span class="csx-delta" id="csxDelta" hidden></span></div>
         <div class="csx-split" aria-hidden="true"><i id="csxSplitPaid"></i><i></i></div><p class="csx-splitl" id="csxSplitTxt"></p>
         <div class="row csx-legend"><div><span><i class="g"></i>Ya cobraste</span><b class="ok" id="heroPaid">$0</b><em>anticipos y pagos</em></div><div><span><i class="a"></i>Te deben (en total)</span><b class="pend" id="heroDue">$0</b><em id="csxDueWho">—</em></div></div></div>
       <div id="goalBox"></div>
@@ -529,7 +529,7 @@ h1,h2,h3,.hello h2{font-family:var(--serif)}
       </div>
       <div class="card csx-chartc"><h3>Últimos 7 días <span class="csx-sub">ventas por día</span></h3><div class="chart" id="chart"></div></div>
       <div class="card csx-collect" id="csxCollectBox" hidden><h3>Cobra hoy <span class="csx-sub" id="csxCollectTot"></span></h3><div id="csxCollect"></div></div>
-      <div class="card"><h3>Lo que más vendes <span style="font:600 12px system-ui;color:var(--mu)" id="topLbl">este mes</span></h3><div class="top-p" id="topP"></div></div>
+      <div class="card"><h3>Lo que más vendes <span style="font:600 12px system-ui;color:var(--mu)" id="topLbl">hoy</span></h3><div class="top-p" id="topP"></div></div>
       <div class="card"><h3>Próximas entregas <button type="button" id="seeAll">Ver todos →</button></h3><div id="todoList"></div></div>
     </div>
 
@@ -671,7 +671,7 @@ var API="https://cruz-sublime-api.onrender.com",WA="527201520366",CK="cruz_subli
 var PLAN={basico:"Básico",medio:"Medio",anual:"Anual",premium_vip:"Premium VIP"};
 var STATUS=["Pendiente","En producción","Listo","Entregado","Cancelado"];
 var $=function(s){return document.querySelector(s);};
-var view="home",period="month",filter="todo",query="",deferredInstall=null;
+var view="home",period="day",filter="todo",query="",deferredInstall=null;
 function ls(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
 function lset(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 function ldel(k){try{localStorage.removeItem(k);}catch(e){}}
