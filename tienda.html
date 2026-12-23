@@ -637,7 +637,7 @@ function openBag(){if(!bag.length){close();return;}var b=biz(),phone=String(b.ph
    '<div class="r2-itr"><b>'+money(i.qty*i.price)+'</b><div class="r2-qty sm"><button type="button" data-ci="'+ix+'" data-d="-1" aria-label="Quitar uno">−</button><span>'+i.qty+'</span><button type="button" data-ci="'+ix+'" data-d="1" aria-label="Agregar uno">+</button></div></div></div></div>';}).join("")+'</div>'+
   (csxPws().length>1?'<div class="r2-box">'+csxPwPick(f,t)+'</div>':'')+
   '<div class="r2-box r2-flds"><p class="lbl">Tus datos</p><label class="fld">Nombre<input id="czN" maxlength="60" autocomplete="name" value="'+esc(f.name)+'" placeholder="¿A nombre de quién?"></label>'+
-  '<label class="fld">Teléfono para avisarte<input id="czP" maxlength="15" inputmode="tel" autocomplete="tel" value="'+esc(f.phone)+'" placeholder="10 dígitos"></label><small class="r2-mu">Solo lo ve la tienda. No necesitas WhatsApp para apartar.</small>'+
+  '<label class="fld">Teléfono (opcional)<input id="czP" maxlength="15" inputmode="tel" autocomplete="tel" value="'+esc(f.phone)+'" placeholder="10 dígitos"></label><small class="r2-mu">Puedes dejarlo vacío. Si lo escribes, solo lo ve la tienda para avisarte.</small>'+
   '<label class="fld">Notas (opcional)<textarea id="czT" rows="2" maxlength="300" placeholder="Ej. diseño, nombre a estampar, dónde entregamos…">'+esc(f.notes)+'</textarea></label></div>'+
   '<div class="r2-sum"><div><span>Total</span><b>'+money(t)+'</b></div><div><span>'+(cash?"Anticipo":pc?"Anticipo para apartar ("+pc+" %)":"Pagas")+'</span><b>'+(cash?"Sin anticipo":money(pc?dep:t))+'</b></div>'+(pc&&pc<100||cash?'<div class="r2-m"><span>Pagas al recoger</span><span>'+money(t-dep)+'</span></div>':'')+
   '<p>'+(hasL?(cash?'Las piezas listas quedan apartadas 3 horas. ':'Las piezas listas quedan apartadas '+holdH()+(holdH()===1?" hora":" horas")+' mientras mandas tu anticipo. '):'')+(days?'Lo sobre pedido queda listo aprox. el <b>'+when.toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"})+'</b>.':'')+'</p></div>'+
@@ -651,8 +651,8 @@ function openBag(){if(!bag.length){close();return;}var b=biz(),phone=String(b.ph
   if(t.hasAttribute("data-pw")){f.pw=t.getAttribute("data-pw");o.querySelector(".sheet").innerHTML=body();return;}
   if(t.hasAttribute("data-send"))send(o,f,t);});}
 function send(o,f,btn){var err=o.querySelector("[data-err]"),ph=String(f.phone||"").replace(/\D/g,"");err.textContent="";
- if(String(f.name).trim().length<2){err.textContent="Escribe tu nombre.";return;}if(ph.length<10){err.textContent="Escribe tu teléfono a 10 dígitos.";return;}
- try{localStorage.setItem("cz_me",JSON.stringify({name:f.name.trim(),phone:ph}));}catch(e){}
+ if(String(f.name).trim().length<2){err.textContent="Escribe tu nombre.";return;}if(ph&&ph.length<10){err.textContent="Tu teléfono está incompleto: escríbelo a 10 dígitos o déjalo vacío.";return;}
+ try{localStorage.setItem("cz_me",JSON.stringify({name:f.name.trim(),phone:ph||""}));}catch(e){}
  btn.disabled=true;btn.textContent="Apartando…";var slowT=setTimeout(function(){err.style.color="var(--mu)";err.textContent="Conectando con la tienda… puede tardar hasta un minuto la primera vez. No cierres esta página.";},5000);
  var multi=csxPws().length>1,payload={name:f.name.trim(),phone:ph,notes:String(f.notes||"").trim(),payWith:multi?(f.pw==="full"?"transfer":f.pw):"",payPct:multi&&f.pw==="full"?100:undefined,items:bag.map(function(i){return{id:i.id,qty:i.qty,opt:i.opt,size:i.size,color:i.color};})};
  if(IS_PREVIEW){setTimeout(function(){var cf=payload.payWith==="cashFull",pp=cf?0:payload.payPct===100?100:pct(),hh=cf?3:holdH();done({folio:"DEMO01",total:total(),deposit:total()*pp/100,pct:pp,hours:hh,payWith:payload.payWith,expires:new Date(Date.now()+hh*3600000).toISOString(),items:bag.slice()},payload);},500);return;}
@@ -742,6 +742,7 @@ function csxTrackHtml(o,k,fresh){var b=biz(),phone=String(b.phone||"").replace(/
  h+='<div class="r3-sum"><div><span>Total</span><b>'+money(o.total)+'</b></div><div><span>Pagado</span><b>'+money(o.paid||0)+'</b></div><div><span>Saldo</span><b>'+money(Math.max(0,o.total-(o.paid||0)))+'</b></div></div>';
  var showPay=!cash&&bank&&(st==="pendiente"||st==="vencido"&&!o.noStock||st==="confirmado"&&due>0);
  if(showPay)h+=csxPayBox({folio:o.folio,pct:st==="confirmado"?100:o.pct,deposit:due,total:due,payWith:o.payWith},b,st==="confirmado"?"Saldo por pagar":o.pct===100?"Pago completo":"Anticipo ("+o.pct+" %)");
+ if(!cash&&!bank&&(st==="pendiente"||st==="confirmado"&&due>0))h+='<p class="r3-note csx-nobank"><b>Datos para pagar:</b> la tienda todavía no los ha puesto aquí. '+(phone?'Pídeselos por WhatsApp con el botón de abajo.':'La tienda te los enviará; también puedes escribirle.')+'</p>';
  if(st==="pendiente"&&!cash)h+='<p class="r3-note"><b>Importante:</b> Para confirmar tu apartado, realiza la transferencia y envía tu comprobante de pago antes de que termine el tiempo de reserva.</p>';
  if(o.receipt&&st==="revision")h+='<p class="r3-okmsg">✓ Recibimos tu comprobante. La tienda lo está revisando.</p>';
  var canSend=!done2&&!bad||st==="confirmado"&&due>0||st==="vencido"&&!o.noStock;

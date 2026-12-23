@@ -3334,8 +3334,10 @@ def store_public_request(slug):
     notes = _cat_s(body.get("notes"), 300)
     if len(client) < 2:
         return jsonify(error="Escribe tu nombre."), 400
-    if len(phone) < 10:
-        return jsonify(error="Escribe tu WhatsApp a 10 dígitos."), 400
+    # El teléfono es opcional (23 dic 2026): muchos clientes ya hablan con la tienda por WhatsApp.
+    # Si lo escriben, tiene que estar completo.
+    if phone and len(phone) < 10:
+        return jsonify(error="Tu teléfono está incompleto: escríbelo a 10 dígitos o déjalo vacío."), 400
     raw = body.get("items") if isinstance(body.get("items"), list) else []
     items, total = [], 0.0
     for it in raw[:30]:
@@ -3382,8 +3384,13 @@ def store_public_request(slug):
             return "full"
         # Sin duplicados ni abusos: el mismo teléfono no puede tener más de 2 apartados activos en la tienda,
         # y si vuelve a mandar la misma bolsa en 15 minutos se le regresa el folio que ya tiene.
-        c.execute("""SELECT folio, data, expires_at, created_at FROM store_requests WHERE slug=%s AND phone=%s
-                     AND status IN ('pendiente','revision') AND expires_at > NOW() ORDER BY created_at DESC""", (slug, phone))
+        # Sin teléfono se reconoce al cliente por su nombre (solo para no duplicar la misma bolsa).
+        if phone:
+            c.execute("""SELECT folio, data, expires_at, created_at FROM store_requests WHERE slug=%s AND phone=%s
+                         AND status IN ('pendiente','revision') AND expires_at > NOW() ORDER BY created_at DESC""", (slug, phone))
+        else:
+            c.execute("""SELECT folio, data, expires_at, created_at FROM store_requests WHERE slug=%s AND phone='' AND lower(client)=lower(%s)
+                         AND status IN ('pendiente','revision') AND expires_at > NOW() ORDER BY created_at DESC""", (slug, client))
         mine = c.fetchall()
         for f0, d0, e0, c0 in mine:
             try:
