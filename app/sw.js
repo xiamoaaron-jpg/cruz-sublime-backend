@@ -1,6 +1,6 @@
 /* Cruz Sublime · App de pedidos. Guarda la app para abrirla aunque no haya internet.
    Atiende los archivos de esta carpeta y las letras de /static; la API y el resto del sitio van directo a la red. */
-const CACHE = "cs-app-v15";
+const CACHE = "cs-app-v16";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "../icon-192.png", "../icon-512.png", "../apple-touch-icon.png"];
 // Letras y el panel de apartados viven en /static: se guardan para que la app se vea bien sin internet.
 const STATIC = ["../static/letras.css", "../static/apartados.js", "../static/moneda.js", "../static/inter-latin-400-normal.woff2", "../static/inter-latin-500-normal.woff2",
