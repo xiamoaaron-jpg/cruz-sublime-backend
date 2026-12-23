@@ -15573,7 +15573,7 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
 })();
 </script>
 <style id="csmp-css">
-#csmpDlg{border:0;border-radius:22px;padding:0;width:min(92vw,420px);background:#FFF8F7;color:#302536;box-shadow:0 20px 60px rgba(48,37,54,.35)}
+#csmpDlg{position:fixed;inset:0;margin:auto!important;height:fit-content;max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:22px;padding:0;width:min(92vw,420px);background:#FFF8F7;color:#302536;box-shadow:0 20px 60px rgba(48,37,54,.35)}
 #csmpDlg [hidden]{display:none!important}
 #csmpDlg::backdrop{background:rgba(48,37,54,.55)}
 #csmpDlg form,#csmpDlg .csmp-box{padding:24px;display:grid;gap:12px;font:16px/1.45 system-ui,Arial,sans-serif}
@@ -15589,8 +15589,8 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
 </style>
 <dialog id="csmpDlg" aria-labelledby="csmpT"><form id="csmpForm" method="dialog" novalidate>
 <h3 id="csmpT">Pagar con Mercado Pago</h3>
-<p id="csmpSub">Escribe el <b>mismo correo de tu cuenta de Mercado Pago</b>: si es otro, Mercado Pago rechaza el pago. Ahí te llega tu código. Es una suscripción: se renueva sola (Anual, cada 12 meses) y la cancelas cuando quieras desde tu cuenta de Mercado Pago.</p>
-<label>Correo de tu cuenta de Mercado Pago<input id="csmpEmail" type="email" autocomplete="email" inputmode="email" required maxlength="160" placeholder="correo@ejemplo.com"></label>
+<p id="csmpSub">Puedes pagar con tu tarjeta aunque no tengas cuenta de Mercado Pago. Escribe <b>el mismo correo que vas a usar al pagar</b>: si es otro, Mercado Pago rechaza el pago. Ahí te llega tu código. Es una suscripción: <span id="csmpCada">se cobra sola cada mes</span> y la cancelas cuando quieras desde Mercado Pago o escribiéndonos por WhatsApp.</p>
+<label>Tu correo (el mismo que usarás en Mercado Pago)<input id="csmpEmail" type="email" autocomplete="email" inputmode="email" required maxlength="160" placeholder="correo@ejemplo.com"></label>
 <label>Tu nombre o el de tu negocio<input id="csmpName" type="text" autocomplete="name" maxlength="40" placeholder="Ej. Estampados Luna"></label>
 <p class="csmp-msg" id="csmpMsg" role="status"></p>
 <button type="submit" class="csmp-go" id="csmpGo">Continuar a Mercado Pago →</button>
@@ -15638,6 +15638,8 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
   plan=p;busy=false;f.hidden=false;old.hidden=true;msg.textContent="";go.disabled=false;go.textContent="Continuar a Mercado Pago →";
   var o=old.querySelector("p span");if(o)o.remove();
   document.getElementById("csmpT").textContent="Pagar con Mercado Pago · "+NAME[p];
+  var cada=document.getElementById("csmpCada");
+  if(cada)cada.textContent=p==="anual"?"se cobran solos $499 cada 12 meses":"se cobran solos "+({basico:"$55",medio:"$99",premium_vip:"$280"}[p]||"")+" cada mes";
   try{if(!em.value)em.value=localStorage.getItem("cruz_sublime_user")||"";}catch(e){}
   try{d.showModal();}catch(e){d.setAttribute("open","");}
   estado().then(function(on){if(on===false&&!busy)showOld("");});
@@ -15650,7 +15652,7 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
  f.addEventListener("submit",function(e){
   e.preventDefault();if(busy)return;
   var mail=em.value.trim().toLowerCase();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){msg.textContent="Escribe el correo de tu cuenta de Mercado Pago.";em.focus();return;}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){msg.textContent="Escribe el correo que vas a usar en Mercado Pago.";em.focus();return;}
   busy=true;go.disabled=true;go.textContent="Preparando tu pago…";msg.textContent="";
   estado().then(function(on){
    if(!on)throw new Error("off");
