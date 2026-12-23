@@ -1,0 +1,20 @@
+# Despierta al servidor dos veces al día para mandar los avisos de renovación (7 días antes del cobro)
+# y revisar Mercado Pago. Gratis. Necesita el secreto TAREAS_SECRET en GitHub (Settings > Secrets and variables > Actions)
+# con el MISMO valor que la variable TAREAS_SECRET de Render.
+name: Tareas diarias de pagos
+on:
+  schedule:
+    - cron: "17 14 * * *"   # 08:17 hora de México
+    - cron: "17 2 * * *"    # 20:17 hora de México
+  workflow_dispatch: {}
+jobs:
+  diario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Llamar a la tarea diaria
+        env:
+          CLAVE: ${{ secrets.TAREAS_SECRET }}
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 --max-time 120 -X POST \
+            -H "X-Tareas-Clave: $CLAVE" https://cruz-sublime-api.onrender.com/api/tareas/diario
