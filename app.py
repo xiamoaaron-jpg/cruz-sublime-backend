@@ -4275,6 +4275,8 @@ def _init_pagos():
             amount INTEGER, periodicidad TEXT, email TEXT, texto TEXT NOT NULL, version_terminos TEXT, version_aviso TEXT,
             ip TEXT, ua TEXT, ref TEXT, sub TEXT, session_id TEXT, linked_at TIMESTAMPTZ)""")
         c.execute("CREATE INDEX IF NOT EXISTS consents_sub ON consents(sub)")
+        # Nombre que el cliente escribió en la ventana (para el saludo de bienvenida).
+        c.execute("ALTER TABLE consents ADD COLUMN IF NOT EXISTS nombre TEXT")
         # Cancelaciones con folio (LFPC art. 76 Bis, fr. IX).
         c.execute("""CREATE TABLE IF NOT EXISTS cancelaciones (
             folio TEXT PRIMARY KEY, sub_id TEXT NOT NULL, test BOOLEAN NOT NULL DEFAULT FALSE, email TEXT, code TEXT, plan TEXT,
@@ -4452,7 +4454,13 @@ def _pay_issue(pid, email, name, amount, currency, ref=None, test=False, sub=Non
                 expires = until if until else now + timedelta(days=days)
                 new_days = max(1, -(-int((expires - now).total_seconds()) // 86400))
                 start = expires - timedelta(days=new_days)
-                user = (PAY_TEST_PREFIX if test else "") + (name or "Cliente")
+                if sub:  # el nombre que el cliente escribió en la ventana manda sobre el de la tarjeta
+                    c.execute("SELECT nombre FROM consents WHERE sub=%s AND nombre IS NOT NULL LIMIT 1", (sub,))
+                    k = c.fetchone()
+                    nm = (k[0] if k else None) or name
+                else:
+                    nm = name
+                user = (PAY_TEST_PREFIX if test else "") + (nm or "Cliente")
                 c.execute("INSERT INTO codes (code, plan, days, created_at, email, username) VALUES (%s,%s,%s,%s,%s,%s)",
                           (code, plan, new_days, _pay_fmt(start), email, user[:60]))
                 p["action"] = "nuevo"
@@ -4747,8 +4755,15 @@ def pago_listo():
     refresh, wa = "", '<p class="m">¿Necesitas ayuda? <a href="https://wa.me/527201520366">WhatsApp 720 152 0366</a></p>'
     if row and row[2] and row[4]:
         body = (f'<h1>¡Tu membresía está lista! 🎉</h1><p>Plan <b>{PAY_NAMES[row[1]]}</b></p><small>TU CORREO</small>'
-                f'<div class="b">{escape(row[0])}</div><small>TU CÓDIGO DE ACCESO</small><div class="b c">{escape(row[2])}</div>'
+                f'<div class="b">{escape(row[0])}</div><small>TU CÓDIGO DE ACCESO</small><div class="b c" id="cod">{escape(row[2])}</div>'
+                '<button type="button" class="cp" id="cp">📋 Copiar código</button>'
                 '<p>Guárdalo o tómale captura. También te lo mandamos por correo.</p>'
+                '<script>(function(){var b=document.getElementById("cp"),t=document.getElementById("cod").textContent.trim();'
+                'function ok(){b.textContent="✅ ¡Código copiado!";setTimeout(function(){b.textContent="📋 Copiar código";},2000);}'
+                'function plan(){var r=document.createRange();r.selectNodeContents(document.getElementById("cod"));'
+                'var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand("copy")&&ok();}catch(e){}}'
+                'b.addEventListener("click",function(){if(navigator.clipboard&&navigator.clipboard.writeText)'
+                'navigator.clipboard.writeText(t).then(ok,plan);else plan();});})();</script>'
                 '<a class="go" href="https://cruzsublim.com">Ir a cruzsublim.com →</a><p class="m">Toca INICIAR SESIÓN y escribe tu correo y tu código.</p>'
                 + _pay_listo_sub(row))
     elif row and row[2]:
@@ -4768,7 +4783,8 @@ def pago_listo():
             'body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FFF8F7;color:#302536;font:17px/1.5 system-ui,Arial,sans-serif}'
             'main{box-sizing:border-box;width:min(92vw,440px);padding:28px;margin:20px 0;background:#fff;border:1px solid #F9E4EC;border-radius:22px;text-align:center;box-shadow:0 12px 40px #C43D7822}'
             'h1{font-size:25px;line-height:1.2;margin:0 0 12px}small{display:block;margin:16px 0 5px;font-weight:700;color:#6b4bb8}'
-            '.b{background:#F1ECFA;border-radius:12px;padding:12px;font-weight:700;overflow-wrap:anywhere}.c{font-size:29px;letter-spacing:2px;color:#a82c62}'
+            '.b{background:#F1ECFA;border-radius:12px;padding:12px;font-weight:700;overflow-wrap:anywhere}.c{font-size:29px;letter-spacing:2px;color:#a82c62;user-select:all}'
+            '.cp{margin-top:10px;padding:11px 18px;border:2px solid #C43D78;border-radius:12px;background:#fff;color:#a82c62;font:700 16px system-ui,Arial,sans-serif;cursor:pointer}'
             '.go{display:block;margin-top:18px;padding:14px;border-radius:14px;background:#C43D78;color:#fff;font-weight:700;text-decoration:none}'
             '.m{font-size:14px;color:#6b5d72}.m a{color:#a82c62}</style></head><body><main>' + body + wa + '</main></body></html>')
     resp = app.make_response(page)
@@ -4844,7 +4860,7 @@ def mp_crear():
         _cloud_db(lambda c: (c.execute("DELETE FROM mp_orders WHERE created_at < NOW() - INTERVAL '60 days' AND preapproval_id IS NULL"),
                              c.execute("INSERT INTO mp_orders (ref, plan, email, name) VALUES (%s,%s,%s,%s)",
                                        (ref, plan, email, name))))
-        _consent_save("mp-" + ref, "Mercado Pago", plan, email, consent, ref=ref)
+        _consent_save("mp-" + ref, "Mercado Pago", plan, email, consent, ref=ref, nombre=name)
     except Exception:
         app.logger.exception("No se pudo guardar la orden de Mercado Pago")
         return jsonify(error="Intenta de nuevo"), 503
@@ -5164,13 +5180,13 @@ def _consent_from_body(body):
         return None
     return {"texto": texto, "vt": str(body.get("version_terminos") or "")[:60], "va": str(body.get("version_aviso") or "")[:60]}
 
-def _consent_save(folio, medio, plan, email, consent, ref=None, sub=None):
+def _consent_save(folio, medio, plan, email, consent, ref=None, sub=None, nombre=None):
     cents = MP_PRICES.get(plan)
     _cloud_db(lambda c: c.execute("""INSERT INTO consents (folio, medio, plan, amount, periodicidad, email, texto,
-            version_terminos, version_aviso, ip, ua, ref, sub) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            version_terminos, version_aviso, ip, ua, ref, sub, nombre) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
             ON CONFLICT (folio) DO NOTHING""",
         (folio, medio, plan, cents, PAY_PERIOD_TXT.get(plan, "cada mes"), email or None, consent["texto"],
-         consent["vt"], consent["va"], _ip(), str(request.headers.get("User-Agent") or "")[:300], ref, sub)))
+         consent["vt"], consent["va"], _ip(), str(request.headers.get("User-Agent") or "")[:300], ref, sub, nombre or None)))
 
 def _consent_link(folio, session_id=None, sub=None, email=None):
     """Liga el consentimiento con el pago cuando llega. Solo completa datos vacíos: lo aceptado no se cambia."""
@@ -5178,9 +5194,21 @@ def _consent_link(folio, session_id=None, sub=None, email=None):
     if not folio:
         return False
     try:
-        return bool(_cloud_db(lambda c: (c.execute("""UPDATE consents SET session_id=COALESCE(session_id, %s), sub=COALESCE(sub, %s),
-                email=COALESCE(email, %s), linked_at=COALESCE(linked_at, NOW()) WHERE folio=%s""",
-            (str(session_id or "")[:200] or None, str(sub or "")[:200] or None, email or None, folio)), c.rowcount)[1]))
+        def work(c):
+            c.execute("""UPDATE consents SET session_id=COALESCE(session_id, %s), sub=COALESCE(sub, %s),
+                email=COALESCE(email, %s), linked_at=COALESCE(linked_at, NOW()) WHERE folio=%s RETURNING nombre, sub""",
+                (str(session_id or "")[:200] or None, str(sub or "")[:200] or None, email or None, folio))
+            r = c.fetchone()
+            if r and r[0] and r[1]:
+                # Si el cobro llegó antes que este aviso, su código nuevo se quedó con el nombre de la tarjeta:
+                # se le pone el nombre que el cliente escribió. Solo a códigos nuevos de esta misma suscripción.
+                c.execute("""SELECT code, test FROM auto_payments WHERE sub=%s AND action='nuevo' AND code IS NOT NULL
+                             ORDER BY created_at LIMIT 1""", (r[1],))
+                k = c.fetchone()
+                if k:
+                    c.execute("UPDATE codes SET username=%s WHERE code=%s", (((PAY_TEST_PREFIX if k[1] else "") + r[0])[:60], k[0]))
+            return r is not None
+        return bool(_cloud_db(work))
     except Exception:
         app.logger.exception("No se pudo ligar el consentimiento %s", folio)
         return False
@@ -5195,7 +5223,7 @@ def api_consentimiento():
     if not re.fullmatch(r"[A-Za-z0-9_-]{16,40}", folio) or plan not in MP_PRICES or not consent:
         return jsonify(error="Datos inválidos"), 400
     try:
-        _consent_save("st-" + folio, "tarjeta", plan, None, consent)
+        _consent_save("st-" + folio, "tarjeta", plan, None, consent, nombre=limpiar_nombre(body.get("name")))
     except Exception:
         app.logger.exception("No se pudo guardar el consentimiento de tarjeta")
         return jsonify(error="Intenta de nuevo"), 503

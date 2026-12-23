@@ -15680,6 +15680,7 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
 <dialog id="cscDlg" aria-labelledby="cscT"><form id="cscForm" method="dialog" novalidate>
 <h3 id="cscT">Pagar con tarjeta</h3>
 <p id="cscSub"><b id="cscPlan"></b><br><span id="cscFecha"></span><br>Visa o Mastercard. Tu código llega a tu correo.</p>
+<label>Tu nombre o el de tu negocio<input id="cscName" type="text" autocomplete="name" maxlength="40" placeholder="Ej. Estampados Luna"><small style="display:block;font-weight:400;opacity:.75">Así te saludamos al entrar.</small></label>
 <label class="csmp-ok"><input type="checkbox" id="cscOk"><span id="cscOkTxt"></span></label>
 <p class="csmp-msg" id="cscMsg" role="status"></p>
 <button type="submit" class="csmp-go" id="cscGo" style="background:#302536">Continuar al pago con tarjeta →</button>
@@ -15730,6 +15731,8 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
  ck.addEventListener("change",function(){go.disabled=!ck.checked||busy;if(ck.checked)msg.textContent="";});
  f.addEventListener("submit",function(e){
   e.preventDefault();if(busy)return;
+  var cn=document.getElementById("cscName"),nom=cn?cn.value.replace(/\s+/g," ").trim():"";
+  if(nom.length<2){msg.textContent="Escribe tu nombre o el de tu negocio.";if(cn)cn.focus();return;}
   if(!ck.checked){msg.textContent="Para continuar, marca la casilla de aceptación.";return;}
   busy=true;go.disabled=true;go.textContent="Preparando el pago seguro…";msg.textContent="";
   var fo=folio(),url=LINKS[plan]+(LINKS[plan].indexOf("?")<0?"?":"&")+"client_reference_id=st-"+fo;
@@ -15737,7 +15740,7 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
   var slow=setTimeout(function(){msg.textContent="Un momento, estamos preparando tu pago…";},6000);
   var ctl=window.AbortController?new AbortController():null,cut=setTimeout(function(){if(ctl)ctl.abort();},70000);
   fetch(API+"/api/consentimiento",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl?ctl.signal:undefined,
-   body:JSON.stringify({folio:fo,plan:plan,acepta:true,texto:ckT.textContent,version_terminos:DOCV,version_aviso:DOCV})})
+   body:JSON.stringify({folio:fo,plan:plan,name:nom,acepta:true,texto:ckT.textContent,version_terminos:DOCV,version_aviso:DOCV})})
   .then(function(r){return r.json().then(function(j){return r.ok&&j&&j.ok;},function(){return false;});})
   .then(function(saved){clearTimeout(slow);clearTimeout(cut);
    if(saved){location.href=url;return;}
@@ -15751,9 +15754,9 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
 </script>
 <dialog id="csmpDlg" aria-labelledby="csmpT"><form id="csmpForm" method="dialog" novalidate>
 <h3 id="csmpT">Pagar con Mercado Pago</h3>
-<p id="csmpSub"><b id="csmpPlan">Básico: $55 MXN al mes, con renovación automática. Cancela cuando quieras.</b><br>Paga con tarjeta, con o sin cuenta de Mercado Pago. Tu código llega por correo; usa el mismo al pagar.</p>
-<label>Correo electrónico<input id="csmpEmail" type="email" autocomplete="email" inputmode="email" required maxlength="160" placeholder="correo@ejemplo.com"></label>
-<label>Tu nombre o el de tu negocio<input id="csmpName" type="text" autocomplete="name" maxlength="40" placeholder="Ej. Estampados Luna"></label>
+<p id="csmpSub"><b id="csmpPlan">Básico: $55 MXN al mes, con renovación automática. Cancela cuando quieras.</b><br>Paga con tarjeta, con o sin cuenta de Mercado Pago. Tu código llega a este correo.</p>
+<label>Correo electrónico<small style="display:block;font-weight:400;opacity:.75">Si entras con tu cuenta de Mercado Pago, escribe aquí el correo de esa cuenta.</small><input id="csmpEmail" type="email" autocomplete="email" inputmode="email" required maxlength="160" placeholder="correo@ejemplo.com"></label>
+<label>Tu nombre o el de tu negocio<input id="csmpName" type="text" autocomplete="name" maxlength="40" placeholder="Ej. Estampados Luna"><small style="display:block;font-weight:400;opacity:.75">Así te saludamos al entrar.</small></label>
 <label class="csmp-ok"><input type="checkbox" id="csmpOk"><span id="csmpOkTxt"></span></label>
 <p class="csmp-msg" id="csmpMsg" role="status"></p>
 <button type="submit" class="csmp-go" id="csmpGo">Continuar a Mercado Pago →</button>
@@ -15827,6 +15830,7 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
   e.preventDefault();if(busy)return;
   var mail=em.value.trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){msg.textContent="Escribe el correo que vas a usar en Mercado Pago.";em.focus();return;}
+  if(nm&&nm.value.replace(/\s+/g," ").trim().length<2){msg.textContent="Escribe tu nombre o el de tu negocio.";nm.focus();return;}
   if(!ck||!ck.checked){msg.textContent="Para continuar, marca la casilla de aceptación.";return;}
   busy=true;go.disabled=true;go.textContent="Preparando tu pago…";msg.textContent="";
   estado().then(function(on){
