@@ -1456,10 +1456,12 @@ def admin():
       {% for s in subs %}<tr><td>{{ s.when }}</td><td>{% if s.test %}🧪 PRUEBA · {% endif %}{{ s.email or "—" }}</td><td>{{ pay_names.get(s.plan, "—") }}</td>
         <td><b>{{ s.code or "—" }}</b></td><td>{{ s.vence }}</td>
         <td>{% if s.status == "activa" %}🟢 Activa{% elif s.status == "cancelará" %}🟡 Cancelada, sin más cobros{% elif s.status == "cancelada" %}⚪ Terminada{% elif s.status == "cobro_fallido" %}🔴 Cobro rechazado{% else %}{{ s.status }}{% endif %}{% if s.note %}: {{ s.note }}{% endif %}
+        <br><small class="muted">{% if s.consent_at %}✔ Aceptó el cobro automático el {{ s.consent_at }}{% else %}Sin registro de aceptación (anterior a la casilla){% endif %}{% if s.folio %} · Folio de cancelación {{ s.folio }}{% endif %}</small>
         {% if s.mp and s.status != "cancelada" and mp_on %}<form action="/admin/mp-cancel" method="post" style="margin-top:6px" onsubmit="return confirm('¿Cancelar la suscripción de Mercado Pago de {{ s.email }}? Ya no se le cobrará; conserva el acceso hasta el fin del periodo que ya pagó.')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sub" value="{{ s.sub_id }}"><button type="submit" class="small">Cancelar suscripción</button></form>{% endif %}</td></tr>
       {% else %}<tr><td colspan="6">Todavía no hay suscripciones.</td></tr>{% endfor %}
     </table></div>
     {% if mp_on %}<p class="muted">Revisión diaria de Mercado Pago: {{ mp_daily or "todavía no corre" }}.</p>{% endif %}
+    <p class="muted">Tareas automáticas (avisos de renovación): {{ tareas or "todavía no corren" }}.</p>
     <h3 id="pruebas">🎁 Pruebas gratuitas de 24 horas</h3>
     <p class="muted">Códigos generados automáticamente. Se muestran las últimas 500 solicitudes.</p>
     <form action="/admin/invite-trials-all" method="post" style="margin:6px 0 12px" onsubmit="return confirm('¿Mandar la invitación por correo a las pruebas vencidas que todavía no la tienen ({{ trials_to_invite }})? Se mandan hasta 40 por vez.')">
@@ -1571,7 +1573,7 @@ def admin():
     except Exception:
         canva = None
     return render_template_string(html, codes=codes, usages=usages, trials=trials, trials_to_invite=trials_to_invite, attempts=attempts, sec_events=sec_events, sec_fails=sec_fails, csrf=session["admin_csrf"], canva=canva,
-                                  pays=(_pay_cleanup_tests(), _pay_recent())[1], subs=_pay_subs(), mp_daily=_mp_daily_last(), pay_on=bool(STRIPE_WEBHOOK_SECRET),
+                                  pays=(_pay_cleanup_tests(), _pay_recent())[1], subs=_pay_subs(), mp_daily=_mp_daily_last(), tareas=_pay_tasks_last(), pay_on=bool(STRIPE_WEBHOOK_SECRET),
                                   test_on=bool(STRIPE_WEBHOOK_SECRET_TEST), mp_on=bool(MP_ACCESS_TOKEN), pay_names=PAY_NAMES)
 
 @app.route("/admin/generate", methods=["POST"])
@@ -1824,6 +1826,9 @@ def _secure_verify():
                 conn.commit()
                 if row and row[0] and row[0].lower() == email:
                     data["token"] = _signer().dumps({"code": code, "email": email})
+                    ren = _pay_renewal_info(code)
+                    if ren:
+                        data["renewal"] = ren
             except Exception:
                 conn.rollback()
             finally:
@@ -4264,6 +4269,20 @@ def _init_pagos():
         c.execute("CREATE INDEX IF NOT EXISTS mp_orders_preapproval ON mp_orders(preapproval_id)")
         # Control de tareas automáticas (la revisión diaria de Mercado Pago corre una sola vez al día).
         c.execute("CREATE TABLE IF NOT EXISTS pay_jobs (name TEXT PRIMARY KEY, last_run TIMESTAMPTZ, last_note TEXT)")
+        # Consentimiento expreso del cobro automático (LFPC art. 76 Bis, fr. VIII). Solo se agregan registros.
+        c.execute("""CREATE TABLE IF NOT EXISTS consents (
+            folio TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), medio TEXT NOT NULL, plan TEXT NOT NULL,
+            amount INTEGER, periodicidad TEXT, email TEXT, texto TEXT NOT NULL, version_terminos TEXT, version_aviso TEXT,
+            ip TEXT, ua TEXT, ref TEXT, sub TEXT, session_id TEXT, linked_at TIMESTAMPTZ)""")
+        c.execute("CREATE INDEX IF NOT EXISTS consents_sub ON consents(sub)")
+        # Cancelaciones con folio (LFPC art. 76 Bis, fr. IX).
+        c.execute("""CREATE TABLE IF NOT EXISTS cancelaciones (
+            folio TEXT PRIMARY KEY, sub_id TEXT NOT NULL, test BOOLEAN NOT NULL DEFAULT FALSE, email TEXT, code TEXT, plan TEXT,
+            medio TEXT, origen TEXT, access_until TEXT, mail_ok BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+        c.execute("CREATE INDEX IF NOT EXISTS cancelaciones_sub ON cancelaciones(sub_id)")
+        for t in ("consents", "cancelaciones"):
+            c.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
     try:
         _cloud_db(work)
     except Exception as e:
@@ -4329,14 +4348,14 @@ def _pay_mail_client(p):
         <li>Toca <b>Entrar</b> ¡y listo!</li>
       </ol>
       {f'<p style="line-height:1.6">🎨 {canva}</p>' if canva else ''}
-      {f'<p style="line-height:1.6;font-size:14px">🔁 {cancel}' + (f' <a href="{escape(portal)}" style="color:#f6dc93">Administrar o cancelar mi suscripción</a>' if portal else (' Para cancelarla, entra a tu cuenta de Mercado Pago, en Suscripciones, o escríbenos por WhatsApp.' if is_mp else ' Para cancelarla, escríbenos por WhatsApp.')) + '</p>' if cancel else ''}
-      <p style="color:#9c8c6a;font-size:12px;text-align:center">Guarda este correo. ¿Dudas con tu membresía? WhatsApp 720 152 0366</p>
+      {f'<p style="line-height:1.6;font-size:14px">🔁 {cancel} <a href="{escape(PAY_CANCEL_URL)}" style="color:#f6dc93">Cancelar mi membresía</a>' + (f' · <a href="{escape(portal)}" style="color:#f6dc93">Administrar mi suscripción</a>' if portal else '') + '</p>' if cancel else ''}
+      <p style="color:#9c8c6a;font-size:12px;text-align:center">Guarda este correo. ¿Dudas con tu membresía? WhatsApp {PAY_WHATSAPP}</p>
     </div>"""
     text = (f"{title}\n\nPlan: {plan}\nCorreo: {p['email']}\nCódigo de acceso: {p['code']}\nVigente hasta el {vence}\n\n"
             "1. Entra a cruzsublim.com y toca INICIAR SESIÓN.\n2. Escribe este mismo correo y tu código.\n3. Toca Entrar.\n\n"
             + (canva + "\n\n" if canva else "")
-            + (cancel + (" Administrar o cancelar: " + portal if portal else (" Para cancelarla, entra a tu cuenta de Mercado Pago, en Suscripciones, o escríbenos por WhatsApp." if is_mp else " Para cancelarla, escríbenos por WhatsApp.")) + "\n\n" if cancel else "")
-            + "¿Dudas con tu membresía? WhatsApp 720 152 0366")
+            + (cancel + " Cancelar mi membresía: " + PAY_CANCEL_URL + ("\nAdministrar mi suscripción: " + portal if portal else "") + "\n\n" if cancel else "")
+            + "¿Dudas con tu membresía? WhatsApp " + PAY_WHATSAPP)
     subject = ("[PRUEBA] " if p.get("test") else "") + ("Membresía renovada" if renewed else "Tu código de acceso") + " - Cruz Sublime"
     return _pay_mail(p["email"], subject, html, text)
 
@@ -4540,6 +4559,11 @@ def _pay_handle(event, test):
                 _cloud_db(lambda c: c.execute("""INSERT INTO stripe_subs (sub_id, test, email, session_id) VALUES (%s,%s,%s,%s)
                     ON CONFLICT (sub_id) DO UPDATE SET session_id=EXCLUDED.session_id, updated_at=NOW()""",
                     (sub, bool(test), email, str(o.get("id") or "")[:200])))
+            if not _consent_link(o.get("client_reference_id"), session_id=o.get("id"), sub=sub, email=email) \
+                    and _pay_first_time("sinconsent:" + str(o.get("id") or sub)):
+                # Los enlaces de Stripe son públicos: alguien pudo pagar sin pasar por la casilla.
+                _pay_owner_note("Pago con tarjeta SIN registro de aceptación", [f"Cliente: {email or '—'}", f"Suscripción: {sub or '—'}",
+                    "Pagó sin pasar por la casilla de la página (o el registro no llegó). Revísalo en el panel."], test)
             return jsonify(ok=True)
         if o.get("payment_status") != "paid":
             return jsonify(ok=True, ignored=True)  # p. ej. OXXO: todavía no paga; Stripe avisa otra vez cuando se cobra
@@ -4603,6 +4627,8 @@ def _pay_handle(event, test):
         if r is not None and status in ("cancelará", "cancelada") and _pay_first_time(eid):
             _pay_owner_note("Suscripción cancelada" if status == "cancelada" else "Un cliente canceló su suscripción",
                             [f"Cliente: {(r and r[0]) or '—'}", f"Código: {(r and r[1]) or '—'}", note], test)
+        if r is not None and status in ("cancelará", "cancelada"):
+            _pay_cancel_confirm(sub, _pay_medio(sub), "Stripe")
         return jsonify(ok=True)
     else:
         return jsonify(ok=True, ignored=True)
@@ -4810,11 +4836,15 @@ def mp_crear():
         return jsonify(error="Plan inválido"), 400
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         return jsonify(error="Escribe un correo válido"), 400
+    consent = _consent_from_body(body)
+    if not consent:
+        return jsonify(error="Para continuar, marca la casilla de aceptación."), 400
     ref = secrets.token_urlsafe(18)
     try:
         _cloud_db(lambda c: (c.execute("DELETE FROM mp_orders WHERE created_at < NOW() - INTERVAL '60 days' AND preapproval_id IS NULL"),
                              c.execute("INSERT INTO mp_orders (ref, plan, email, name) VALUES (%s,%s,%s,%s)",
                                        (ref, plan, email, name))))
+        _consent_save("mp-" + ref, "Mercado Pago", plan, email, consent, ref=ref)
     except Exception:
         app.logger.exception("No se pudo guardar la orden de Mercado Pago")
         return jsonify(error="Intenta de nuevo"), 503
@@ -4833,6 +4863,7 @@ def mp_crear():
         print("Mercado Pago no creó la suscripción:", getattr(r, "status_code", "sin respuesta"), (getattr(r, "text", "") or "")[:200])
         return jsonify(error="Mercado Pago no respondió"), 502
     _cloud_db(lambda c: c.execute("UPDATE mp_orders SET preapproval_id=%s WHERE ref=%s", (pid, ref)))
+    _consent_link("mp-" + ref, sub="mp:" + pid, email=email)
     return jsonify(url=url)
 
 def _mp_order_of(pre):
@@ -4910,6 +4941,8 @@ def _mpsub_preapproval(pre_id):
     else:
         return True  # pending: el cliente todavía no autoriza
     res = _pay_sub_status("mp:" + pre_id, False, status, note, at, email)
+    if res is not None and status == "cancelada":
+        _pay_cancel_confirm("mp:" + pre_id, "Mercado Pago")
     if res is not None and status in PAY_ENDING and _pay_first_time(f"mppre:{pre_id}:{status}"):
         _pay_owner_note("Suscripción de Mercado Pago " + ("cancelada" if status == "cancelada" else "en pausa"),
                         [f"Cliente: {email}", f"Código: {(res and res[1]) or '—'}", note])
@@ -4977,7 +5010,7 @@ def mp_aviso():
     return (jsonify(ok=True), 200) if done else (jsonify(error="Intenta de nuevo"), 503)
 
 # ---------- Cancelar desde el panel y revisión diaria de respaldo (Mercado Pago) ----------
-def _mpsub_cancel(pre_id):
+def _mpsub_cancel(pre_id, note=None, origen="panel"):
     """Cancela en Mercado Pago (no habrá más cobros). El código sigue hasta el fin del periodo ya pagado.
     Devuelve (ok, mensaje)."""
     r = _mp_api("PUT", "/preapproval/" + pre_id, json={"status": "cancelled"})
@@ -4987,11 +5020,21 @@ def _mpsub_cancel(pre_id):
         except Exception:
             why = ""
         return False, ("Mercado Pago no la canceló (%s) %s" % (r.status_code, why)).strip()
+    try:
+        st = (r.json() or {}).get("status")
+    except Exception:
+        st = None
+    if st != "cancelled":
+        st = (_mp_get_preapproval(pre_id) or {}).get("status")  # se confirma con Mercado Pago antes de dar folio
+    if st != "cancelled":
+        return False, "Mercado Pago no confirmó la cancelación (estado: %s)." % (st or "desconocido")
     _pay_first_time(f"mppre:{pre_id}:cancelada")  # para no mandarte otro correo cuando llegue el aviso
-    res = _pay_sub_status("mp:" + pre_id, False, "cancelada",
+    res = _pay_sub_status("mp:" + pre_id, False, "cancelada", note or
                           "Cancelada por ti desde el panel: no habrá más cobros; el acceso sigue hasta lo que ya pagó.",
                           int(time.time()))
-    return True, ("Cancelada. " + (("El código " + res[1] + " sigue activo hasta el fin del periodo pagado.") if res and res[1] else ""))
+    conf = _pay_cancel_confirm("mp:" + pre_id, "Mercado Pago", origen) if res is not None else None
+    return True, ("Cancelada. " + (("El código " + res[1] + " sigue activo hasta el fin del periodo pagado.") if res and res[1] else "")
+                  + (" Folio " + conf["folio"] + "." if conf else ""))
 
 @app.route("/admin/mp-cancel", methods=["POST"])
 def admin_mp_cancel():
@@ -5063,19 +5106,27 @@ def _mpsub_daily_safe():
 _mp_daily_started = False
 
 def _mp_daily_loop():
-    time.sleep(600)  # deja arrancar el servidor
+    time.sleep(120)  # deja arrancar el servidor
     while True:
-        _mpsub_daily_safe()
-        time.sleep(3600)  # cada hora pregunta si ya toca; solo trabaja una vez cada 20 horas
+        _pay_tasks()
+        time.sleep(3600)  # cada hora: recordatorios (sin repetir) y, una vez cada 20 horas, la revisión de Mercado Pago
 
 @app.before_request
 def _mp_daily_start():
     global _mp_daily_started
-    if _mp_daily_started or not MP_ACCESS_TOKEN:
+    if _mp_daily_started or os.environ.get("CS_SIN_TAREAS"):
         return
     _mp_daily_started = True
     import threading
     threading.Thread(target=_mp_daily_loop, daemon=True, name="mp-daily").start()
+
+def _pay_tasks_last():
+    try:
+        r = _cloud_db(lambda c: (c.execute("""SELECT to_char(last_run AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'), last_note
+                                               FROM pay_jobs WHERE name='tareas'"""), c.fetchone())[1])
+        return (r[0] + " · " + (r[1] or "")) if r else None
+    except Exception:
+        return None
 
 def _mp_daily_last():
     try:
@@ -5085,22 +5136,376 @@ def _mp_daily_last():
     except Exception:
         return None
 
+# ===================== Consentimiento, recordatorios y cancelación (22 dic 2026) =====================
+# LFPC art. 76 Bis (reforma DOF 12-12-2025): fr. VIII consentimiento expreso y aviso 5 días antes de renovar;
+# fr. IX cancelación inmediata. Nada de esto cambia cómo se cobra ni cómo se entregan los códigos.
+PAY_CANCEL_URL = os.environ.get("PAY_CANCEL_URL", PUBLIC_API_URL + "/cancelar").strip()
+PAY_WHATSAPP = "56 6971 7042"
+PAY_REMIND_DAYS = 7          # el correo sale 7 días antes del cobro (la ley pide al menos 5)
+PAY_REMIND_LATE_DAYS = 5     # si por algo sale con menos de 5 días, te llega una alerta
+STRIPE_API_KEY = os.environ.get("STRIPE_API_KEY", "").strip()            # clave RESTRINGIDA: solo suscripciones
+STRIPE_API_KEY_TEST = os.environ.get("STRIPE_API_KEY_TEST", "").strip()
+TAREAS_SECRET = os.environ.get("TAREAS_SECRET", "").strip()
+PAY_PERIOD_TXT = {"anual": "cada 12 meses"}
+
+def _pay_price_txt(plan):
+    cents = MP_PRICES.get(plan)
+    return f"${cents // 100} MXN" if cents else "—"
+
+def _pay_medio(sub):
+    return "Mercado Pago" if str(sub or "").startswith("mp:") else "tarjeta"
+
+def _consent_from_body(body):
+    """Datos de la casilla enviados por la página. None si no se marcó."""
+    if body.get("acepta") is not True:
+        return None
+    texto = str(body.get("texto") or "").strip()[:600]
+    if len(texto) < 20 or "Acepto" not in texto:
+        return None
+    return {"texto": texto, "vt": str(body.get("version_terminos") or "")[:60], "va": str(body.get("version_aviso") or "")[:60]}
+
+def _consent_save(folio, medio, plan, email, consent, ref=None, sub=None):
+    cents = MP_PRICES.get(plan)
+    _cloud_db(lambda c: c.execute("""INSERT INTO consents (folio, medio, plan, amount, periodicidad, email, texto,
+            version_terminos, version_aviso, ip, ua, ref, sub) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            ON CONFLICT (folio) DO NOTHING""",
+        (folio, medio, plan, cents, PAY_PERIOD_TXT.get(plan, "cada mes"), email or None, consent["texto"],
+         consent["vt"], consent["va"], _ip(), str(request.headers.get("User-Agent") or "")[:300], ref, sub)))
+
+def _consent_link(folio, session_id=None, sub=None, email=None):
+    """Liga el consentimiento con el pago cuando llega. Solo completa datos vacíos: lo aceptado no se cambia."""
+    folio = str(folio or "")[:60]
+    if not folio:
+        return False
+    try:
+        return bool(_cloud_db(lambda c: (c.execute("""UPDATE consents SET session_id=COALESCE(session_id, %s), sub=COALESCE(sub, %s),
+                email=COALESCE(email, %s), linked_at=COALESCE(linked_at, NOW()) WHERE folio=%s""",
+            (str(session_id or "")[:200] or None, str(sub or "")[:200] or None, email or None, folio)), c.rowcount)[1]))
+    except Exception:
+        app.logger.exception("No se pudo ligar el consentimiento %s", folio)
+        return False
+
+@app.route("/api/consentimiento", methods=["POST"])
+@limiter.limit("20/minute;200/hour")
+def api_consentimiento():
+    """La ventana de tarjeta guarda aquí la casilla antes de ir al enlace de Stripe de siempre."""
+    body = request.get_json(silent=True) or {}
+    folio, plan = str(body.get("folio") or ""), str(body.get("plan") or "")
+    consent = _consent_from_body(body)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,40}", folio) or plan not in MP_PRICES or not consent:
+        return jsonify(error="Datos inválidos"), 400
+    try:
+        _consent_save("st-" + folio, "tarjeta", plan, None, consent)
+    except Exception:
+        app.logger.exception("No se pudo guardar el consentimiento de tarjeta")
+        return jsonify(error="Intenta de nuevo"), 503
+    return jsonify(ok=True)
+
+def _pay_expiry_of(c, code):
+    c.execute("SELECT created_at, days FROM codes WHERE code=%s", (code,))
+    k = c.fetchone()
+    try:
+        return datetime.strptime(str(k[0]), "%Y-%m-%d %H:%M:%S") + timedelta(days=int(k[1])) if k else None
+    except (TypeError, ValueError):
+        return None
+
+def _pay_renewal_info(code):
+    """Para el aviso de "Mi cuenta": si este código tiene renovación automática y cuándo."""
+    try:
+        def work(c):
+            c.execute("""SELECT sub_id, status, plan, period_end FROM stripe_subs WHERE code=%s
+                         ORDER BY updated_at DESC LIMIT 1""", (code,))
+            r = c.fetchone()
+            if not r:
+                return None
+            sub, status, plan, end = r
+            if status == "cancelará" and sub.startswith("mp:"):
+                status = "pausada"
+            exp = _pay_expiry_of(c, code)
+            date = (end or "")[:10] if status in ("activa", "cobro_fallido") else (exp.strftime("%Y-%m-%d") if exp else None)
+            return {"auto": status in ("activa", "cobro_fallido"), "status": status, "date": date,
+                    "amount": (MP_PRICES.get(plan) or 0) // 100, "medio": _pay_medio(sub), "cancel_url": PAY_CANCEL_URL}
+        return _cloud_db(work)
+    except Exception:
+        return None
+
+def _pay_foot_html():
+    return (f'<p style="color:#9c8c6a;font-size:12px;text-align:center;margin-top:18px">Cruz Sublime · Aarón Alcántara Cruz · '
+            f'WhatsApp {PAY_WHATSAPP} · aronalcantaracruz17@outlook.com</p>')
+
+def _pay_box(title, rows, body_html, eyebrow):
+    trs = "".join(f'<tr><td style="padding:8px 0;color:#d9c393">{escape(k)}</td><td style="padding:8px 0;text-align:right;color:#fff;font-weight:bold">{escape(v)}</td></tr>' for k, v in rows)
+    return f"""<div style="font-family:Arial,sans-serif;background:#0b0907;color:#f2e6c8;padding:28px;border-radius:18px;max-width:520px;margin:auto">
+      <p style="text-align:center;color:#e2bd6a;font-weight:bold;letter-spacing:3px;font-size:12px;margin:0">{escape(eyebrow)}</p>
+      <h1 style="text-align:center;color:#f6dc93;font-family:Georgia,serif;margin:6px 0 18px;font-size:24px">{escape(title)}</h1>
+      <table style="width:100%;border-collapse:collapse;border-top:1px solid #3a3020;border-bottom:1px solid #3a3020">{trs}</table>
+      {body_html}{_pay_foot_html()}</div>"""
+
+def _pay_cancel_confirm(sub, medio, origen=None):
+    """Folio y correo de confirmación de una cancelación, venga de donde venga (página, portal de Stripe,
+    cuenta de Mercado Pago o tu panel). Una sola vez por suscripción y periodo pagado."""
+    try:
+        def work(c):
+            c.execute("SELECT test, email, code, plan, status FROM stripe_subs WHERE sub_id=%s", (sub,))
+            r = c.fetchone()
+            if not r:
+                return None
+            test, email, code, plan, st = r
+            # Nunca se confirma una pausa: en Mercado Pago solo cuenta "cancelada"; en Stripe, "cancelará" o "cancelada".
+            if st != "cancelada" and not (st == "cancelará" and not sub.startswith("mp:")):
+                return None
+            exp = _pay_expiry_of(c, code) if code else None
+            until = exp.strftime("%Y-%m-%d %H:%M:%S") if exp else None
+            c.execute("SELECT folio, mail_ok FROM cancelaciones WHERE sub_id=%s AND access_until IS NOT DISTINCT FROM %s", (sub, until))
+            have = c.fetchone()
+            if have:
+                return dict(folio=have[0], mail_ok=have[1], test=test, email=email, code=code, plan=plan, until=exp, new=False)
+            for _ in range(5):
+                folio = "CAN-" + datetime.now().strftime("%Y%m%d") + "-" + "".join(secrets.choice("ABCDEFGHJKMNPQRSTUVWXYZ23456789") for _ in range(4))
+                c.execute("""INSERT INTO cancelaciones (folio, sub_id, test, email, code, plan, medio, origen, access_until)
+                             VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (folio) DO NOTHING""",
+                          (folio, sub, bool(test), email, code, plan, medio, origen, until))
+                if c.rowcount == 1:
+                    return dict(folio=folio, mail_ok=False, test=test, email=email, code=code, plan=plan, until=exp, new=True)
+            return None
+        info = _cloud_db(work)
+        if not info:
+            return None
+        if not info["mail_ok"] and info["email"]:
+            hasta = info["until"].strftime("%d/%m/%Y") if info["until"] else "el fin del periodo que pagaste"
+            rows = [("Folio", info["folio"]), ("Plan", PAY_NAMES.get(info["plan"], "—")), ("Pagabas con", medio),
+                    ("Conservas el acceso hasta", hasta)]
+            body = ('<p style="line-height:1.6">Tu suscripción quedó <b>cancelada</b>. <b>No se harán más cobros.</b> '
+                    'Puedes seguir usando tus herramientas hasta la fecha de arriba con tu mismo correo y código.</p>'
+                    '<p style="line-height:1.6;font-size:14px">Guarda este correo y el folio para cualquier aclaración.</p>')
+            text = (f"Tu suscripción quedó cancelada.\nFolio: {info['folio']}\nPlan: {PAY_NAMES.get(info['plan'], '—')}\n"
+                    f"Pagabas con: {medio}\nConservas el acceso hasta: {hasta}\n\nNo se harán más cobros. Guarda este correo y el folio.\n\n"
+                    f"Cruz Sublime · Aarón Alcántara Cruz · WhatsApp {PAY_WHATSAPP}")
+            subject = ("[PRUEBA] " if info["test"] else "") + f"Cancelación confirmada · Folio {info['folio']} - Cruz Sublime"
+            if _pay_mail(info["email"], subject, _pay_box("Cancelación confirmada", rows, body, "CRUZ SUBLIME"), text):
+                _cloud_db(lambda c: c.execute("UPDATE cancelaciones SET mail_ok=TRUE WHERE folio=%s", (info["folio"],)))
+                info["mail_ok"] = True
+        info["hasta"] = info["until"].strftime("%d/%m/%Y") if info["until"] else None
+        return info
+    except Exception:
+        app.logger.exception("No se pudo confirmar la cancelación de %s", sub)
+        return None
+
+def _pay_reminders(now=None):
+    """Correo 7 días antes de cada cobro automático. Uno por suscripción y por periodo; si falla, se reintenta."""
+    now = now or datetime.now()
+    rows = _cloud_db(lambda c: (c.execute("""SELECT sub_id, test, email, plan, code, period_end FROM stripe_subs
+            WHERE status='activa' AND code IS NOT NULL AND email IS NOT NULL AND period_end IS NOT NULL"""), c.fetchall())[1])
+    sent = late = failed = 0
+    for sub, test, email, plan, code, period_end in rows:
+        try:
+            end = datetime.strptime(period_end, "%Y-%m-%d %H:%M:%S")
+        except (TypeError, ValueError):
+            continue
+        if not (now < end <= now + timedelta(days=PAY_REMIND_DAYS)):
+            continue
+        key = f"rem:{sub}:{period_end}"
+        if not _pay_first_time(key):
+            continue
+        medio, precio = _pay_medio(sub), _pay_price_txt(plan)
+        fecha = end.strftime("%d/%m/%Y")
+        rows_ = [("Plan", PAY_NAMES.get(plan, "—")), ("Fecha del cobro", fecha), ("Monto", precio), ("Se cobra con", medio)]
+        body = (f'<p style="line-height:1.6">Tu membresía se renovará <b>automáticamente</b> el <b>{fecha}</b>. '
+                f'Si quieres seguir, no tienes que hacer nada.</p>'
+                f'<p style="line-height:1.6">Si no quieres renovar, cancela antes de esa fecha y no se te cobrará. '
+                f'Conservas tu acceso hasta el {fecha}.</p>'
+                f'<p style="text-align:center;margin:20px 0 6px"><a href="{escape(PAY_CANCEL_URL)}" style="background:#d9a63f;color:#1b1407;'
+                f'text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:12px;display:inline-block">Cancelar mi membresía</a></p>')
+        text = (f"Tu membresía {PAY_NAMES.get(plan, '')} de Cruz Sublime se renovará automáticamente el {fecha}.\n"
+                f"Monto: {precio} · Se cobra con: {medio}\n\nSi quieres seguir, no tienes que hacer nada.\n"
+                f"Si no quieres renovar, cancela antes de esa fecha y no se te cobrará: {PAY_CANCEL_URL}\n\n"
+                f"Cruz Sublime · Aarón Alcántara Cruz · WhatsApp {PAY_WHATSAPP}")
+        subject = ("[PRUEBA] " if test else "") + f"Tu membresía se renueva el {fecha} - Cruz Sublime"
+        try:
+            mailed = _pay_mail(email, subject, _pay_box("Aviso de renovación", rows_, body, "PLAN " + PAY_NAMES.get(plan, "").upper()), text)
+        except Exception:
+            app.logger.exception("Falló el aviso de renovación de %s", sub)
+            mailed = False
+        if not mailed:
+            failed += 1
+            _cloud_db(lambda c: c.execute("DELETE FROM stripe_events WHERE id=%s", (key,)))  # se reintenta en la siguiente vuelta
+            continue
+        sent += 1
+        if end - now < timedelta(days=PAY_REMIND_LATE_DAYS):
+            late += 1
+            _pay_owner_note("Aviso de renovación enviado tarde",
+                            [f"Cliente: {email}", f"Código: {code}", f"Se cobra el {fecha}; el aviso salió con menos de {PAY_REMIND_LATE_DAYS} días.",
+                             "Revisa que la tarea diaria esté despertando al servidor."], test)
+    return sent, late, failed
+
+def _pay_tasks():
+    """Corre las tareas y dice la verdad: ok=False si algún aviso no salió o algo falló (se reintenta en la siguiente vuelta)."""
+    out = {"ok": True, "recordatorios": 0, "tarde": 0, "fallidos": 0, "errores": []}
+    try:
+        out["recordatorios"], out["tarde"], out["fallidos"] = _pay_reminders()
+        if out["fallidos"]:
+            out["ok"] = False
+            out["errores"].append(f"{out['fallidos']} aviso(s) de renovación no salieron")
+    except Exception:
+        app.logger.exception("Fallaron los recordatorios de renovación")
+        out["ok"] = False
+        out["errores"].append("los recordatorios no pudieron correr")
+    try:
+        r = _mpsub_daily()
+        if r and r[1]:
+            out["ok"] = False
+            out["errores"].append(f"{r[1]} suscripción(es) de Mercado Pago no se pudieron revisar")
+    except Exception:
+        app.logger.exception("Falló la revisión diaria de Mercado Pago")
+        out["ok"] = False
+        out["errores"].append("la revisión de Mercado Pago no pudo correr")
+    note = ("Bien" if out["ok"] else "Con fallas: " + "; ".join(out["errores"])) + f" · avisos enviados: {out['recordatorios']}"
+    try:
+        _cloud_db(lambda c: c.execute("""INSERT INTO pay_jobs (name, last_run, last_note) VALUES ('tareas', NOW(), %s)
+            ON CONFLICT (name) DO UPDATE SET last_run=NOW(), last_note=EXCLUDED.last_note""", (note,)))
+    except Exception:
+        out["ok"] = False
+    return out
+
+@app.route("/api/tareas/diario", methods=["GET", "POST"])
+@limiter.limit("10/hour")
+def api_tareas_diario():
+    """Lo llama una vez o dos al día un programador externo gratuito (GitHub Actions), para despertar al servidor."""
+    key = request.headers.get("X-Tareas-Clave", "")
+    if not TAREAS_SECRET or not _pay_hmac.compare_digest(key.encode(), TAREAS_SECRET.encode()):
+        return jsonify(error="No autorizado"), 403
+    r = _pay_tasks()
+    return jsonify(r), (200 if r["ok"] else 500)  # con 500, GitHub Actions marca la tarea en rojo y te avisa
+
+def _stripe_cancel_at_period_end(sub, test):
+    """Cancela en Stripe al final del periodo pagado. Solo si Render tiene la clave restringida."""
+    key = STRIPE_API_KEY_TEST if test else STRIPE_API_KEY
+    if not key:
+        return None
+    r = requests.post("https://api.stripe.com/v1/subscriptions/" + sub, data={"cancel_at_period_end": "true"},
+                      headers={"Authorization": "Bearer " + key}, timeout=12)
+    if r.status_code != 200:
+        print("Stripe no canceló la suscripción:", r.status_code, r.text[:200])
+        return False
+    return True
+
+_CANCEL_PAGE = """<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Cancelar mi membresía · Cruz Sublime</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#FFF8F7;color:#302536;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;justify-content:center;padding:28px 16px}
+.c{width:min(100%,440px)}.b{font-weight:800;color:#8064C8;font-size:13px;letter-spacing:.04em;text-transform:uppercase}h1{font-size:26px;margin:6px 0 6px}
+p{color:#5c4d63;margin:0 0 14px}form{display:grid;gap:12px;background:#fff;border:1px solid #eedde5;border-radius:18px;padding:20px}
+label{display:grid;gap:5px;font-weight:700;font-size:14px;color:#302536}input{font:inherit;padding:12px 13px;border:1.5px solid #e6d3dc;border-radius:12px}
+input:focus{outline:2px solid #8064C8;border-color:#8064C8}button{border:0;border-radius:14px;padding:14px;background:#302536;color:#fff;font:700 16px system-ui;cursor:pointer}
+button[disabled]{opacity:.6;cursor:wait}.m{min-height:1.2em;color:#a82c62;font-weight:600;font-size:14px;margin:0}.ok{background:#fff;border:1px solid #eedde5;border-radius:18px;padding:20px}
+.ok h2{margin:0 0 8px;font-size:21px}.f{font:700 20px ui-monospace,Consolas,monospace;color:#8064C8;margin:8px 0 14px}.s{font-size:13px;color:#8a7a90;margin-top:16px}
+a{color:#8064C8}.go{display:block;text-align:center;background:#8064C8;color:#fff;text-decoration:none;border-radius:14px;padding:14px;font-weight:700;margin-top:10px}</style></head>
+<body><div class="c"><div class="b">Cruz Sublime</div><h1>Cancelar mi membresía</h1>
+<p>Escribe el correo y el código de tu membresía. La renovación automática se cancela al instante, sin penalización, y conservas tu acceso hasta el final del periodo que ya pagaste.</p>
+<form id="f"><label>Correo electrónico<input id="e" type="email" autocomplete="email" required maxlength="160"></label>
+<label>Código de acceso<input id="k" type="text" autocomplete="off" required maxlength="40" style="text-transform:uppercase"></label>
+<p class="m" id="m" role="status"></p><button id="g" type="submit">Cancelar mi membresía</button></form>
+<div class="ok" id="r" hidden></div>
+<p class="s">¿Dudas? WhatsApp WAPP · <a href="https://cruzsublim.com">Volver a cruzsublim.com</a></p></div>
+<script>
+(function(){var f=document.getElementById("f"),m=document.getElementById("m"),g=document.getElementById("g"),r=document.getElementById("r");
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+try{var u=localStorage.getItem("cruz_sublime_user");if(u)document.getElementById("e").value=u;}catch(x){}
+f.addEventListener("submit",function(ev){ev.preventDefault();m.textContent="";g.disabled=true;g.textContent="Cancelando…";
+fetch("/api/cancelar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:document.getElementById("e").value,code:document.getElementById("k").value})})
+.then(function(x){return x.json().then(function(j){return [x.status,j];});}).then(function(a){var s=a[0],j=a[1]||{};
+ if(j.ok){f.hidden=true;r.hidden=false;r.innerHTML="<h2>"+(j.ya?"Tu membresía ya estaba cancelada":"Cancelación confirmada")+"</h2><p>No se harán más cobros.</p><div>Folio</div><div class='f'>"+esc(j.folio||"—")+"</div><p>Conservas tu acceso hasta el <b>"+esc(j.hasta||"fin del periodo pagado")+"</b>.</p><p>"+(j.correo?"Te enviamos la confirmación a tu correo.":"Guarda este folio.")+"</p>";return;}
+ if(j.portal){f.hidden=true;r.hidden=false;r.innerHTML="<h2>Un paso más</h2><p>Tu membresía se paga con tarjeta. Termina la cancelación en la página segura de Stripe; al hacerlo te llega tu folio por correo.</p><a class='go' href='"+esc(j.portal)+"'>Ir a cancelar con Stripe →</a>";return;}
+ m.textContent=j.error||"No se pudo cancelar. Intenta de nuevo.";g.disabled=false;g.textContent="Cancelar mi membresía";})
+.catch(function(){m.textContent="No hay conexión. Intenta de nuevo en un momento.";g.disabled=false;g.textContent="Cancelar mi membresía";});});})();
+</script></body></html>"""
+
+@app.route("/cancelar", methods=["GET"])
+def cancelar_page():
+    resp = app.response_class(_CANCEL_PAGE.replace("WAPP", PAY_WHATSAPP), mimetype="text/html")
+    resp.headers["Content-Security-Policy"] = _CSP_ADMIN
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+@app.route("/api/cancelar", methods=["POST"])
+@limiter.limit("6/minute;30/hour")
+def api_cancelar():
+    body = request.get_json(silent=True) or {}
+    email = str(body.get("email") or "").strip().lower()[:160]
+    code = normalizar_codigo(body.get("code") or "")
+    nope = (jsonify(error="No encontramos una membresía con ese correo y ese código. Revisa que estén bien escritos."), 404)
+    if not email or not code:
+        return nope
+    def work(c):
+        c.execute("SELECT lower(coalesce(email,'')) FROM codes WHERE code=%s", (code,))
+        k = c.fetchone()
+        if not k or k[0] != email:
+            return None, None
+        c.execute("""SELECT sub_id, test, status FROM stripe_subs WHERE code=%s AND lower(coalesce(email,''))=%s
+                     ORDER BY (status='cancelada'), updated_at DESC""", (code, email))
+        return True, c.fetchall()
+    try:
+        found, subs = _cloud_db(work)
+    except Exception:
+        return jsonify(error="Intenta de nuevo en un momento."), 503
+    if not found:
+        _log_attempt(code, email, "cancelar: no coincide")
+        return nope
+    # Stripe "cancelará" = ya no habrá cobros. Mercado Pago "cancelará" = solo en PAUSA (se puede reactivar): se cancela.
+    live = [s for s in subs if s[2] != "cancelada" and (s[2] != "cancelará" or s[0].startswith("mp:"))]
+    if not subs:
+        exp = _cloud_db(lambda c: _pay_expiry_of(c, code))
+        return jsonify(error="Tu membresía no tiene renovación automática, así que no hay ningún cobro que cancelar."
+                       + (f" Tu acceso sigue hasta el {exp.strftime('%d/%m/%Y')}." if exp else "")), 409
+    if not live:
+        sub = subs[0][0]
+        conf = _pay_cancel_confirm(sub, _pay_medio(sub), "página")
+        return jsonify(ok=True, ya=True, folio=conf and conf["folio"], hasta=conf and conf["hasta"], correo=bool(conf and conf["mail_ok"]))
+    sub, test, _ = live[0]
+    note = "Cancelada por el cliente en la página «Cancelar mi membresía»: no habrá más cobros; conserva el acceso hasta lo que ya pagó."
+    try:
+        if sub.startswith("mp:"):
+            if not MP_ACCESS_TOKEN:
+                return jsonify(error=f"No pudimos cancelar en este momento. Escríbenos por WhatsApp al {PAY_WHATSAPP}."), 503
+            ok, msg = _mpsub_cancel(sub[3:], note, "página")
+            if not ok:
+                return jsonify(error=f"Mercado Pago no respondió. Intenta de nuevo en unos minutos o escríbenos por WhatsApp al {PAY_WHATSAPP}."), 502
+        else:
+            done = _stripe_cancel_at_period_end(sub, test)
+            if done is None:
+                portal = STRIPE_PORTAL_URL_TEST if test else STRIPE_PORTAL_URL
+                if portal:
+                    return jsonify(portal=portal)
+                return jsonify(error=f"Escríbenos por WhatsApp al {PAY_WHATSAPP} y la cancelamos de inmediato."), 503
+            if not done:
+                return jsonify(error=f"Stripe no respondió. Intenta de nuevo en unos minutos o escríbenos por WhatsApp al {PAY_WHATSAPP}."), 502
+            _pay_sub_status(sub, test, "cancelará", note, int(time.time()))
+            if _pay_first_time(f"stcancel:{sub}"):
+                _pay_owner_note("Un cliente canceló su suscripción", [f"Cliente: {email}", f"Código: {code}", note], test)
+    except Exception:
+        app.logger.exception("No se pudo cancelar %s", sub)
+        return jsonify(error=f"No pudimos cancelar en este momento. Intenta de nuevo o escríbenos por WhatsApp al {PAY_WHATSAPP}."), 503
+    conf = _pay_cancel_confirm(sub, _pay_medio(sub), "página")
+    return jsonify(ok=True, folio=conf and conf["folio"], hasta=conf and conf["hasta"], correo=bool(conf and conf["mail_ok"]))
+
 def _pay_subs():
     """Suscripciones de Stripe y su estado, para el panel."""
     def work(c):
         c.execute("""SELECT to_char(s.updated_at AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI'),
                             s.email || CASE WHEN s.sub_id LIKE 'mp:%%' THEN ' (Mercado Pago)' ELSE '' END, s.plan, s.code,
-                            s.status, s.note, s.test, k.created_at, k.days, s.sub_id
+                            s.status, s.note, s.test, k.created_at, k.days, s.sub_id,
+                            (SELECT to_char(min(n.created_at) AT TIME ZONE 'America/Mexico_City','DD/MM/YYYY HH24:MI') FROM consents n WHERE n.sub = s.sub_id),
+                            (SELECT max(x.folio) FROM cancelaciones x WHERE x.sub_id = s.sub_id)
                      FROM stripe_subs s LEFT JOIN codes k ON k.code = s.code ORDER BY s.updated_at DESC LIMIT 40""")
         out = []
-        for when, email, plan, code, status, note, test, created, days, sub_id in c.fetchall():
+        for when, email, plan, code, status, note, test, created, days, sub_id, consent_at, folio in c.fetchall():
             vence = "—"
             try:
                 vence = (datetime.strptime(str(created), "%Y-%m-%d %H:%M:%S") + timedelta(days=int(days))).strftime("%d/%m/%Y")
             except (TypeError, ValueError):
                 pass
             out.append(dict(when=when, email=email, plan=plan, code=code, status=status, note=note, test=test, vence=vence,
-                            sub_id=sub_id, mp=str(sub_id or "").startswith("mp:")))
+                            sub_id=sub_id, mp=str(sub_id or "").startswith("mp:"), consent_at=consent_at, folio=folio))
         return out
     try:
         return _cloud_db(work)
