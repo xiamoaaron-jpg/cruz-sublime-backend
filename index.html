@@ -15586,15 +15586,29 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
 .csmp-go[disabled]{opacity:.65;cursor:wait}
 .csmp-x{background:none;border:0;color:#8064C8;font:600 14px system-ui,Arial,sans-serif;cursor:pointer;padding:6px}
 .csmp-msg{min-height:1.2em;color:#a82c62!important;font-weight:600}
+.csmp-more{border-top:1px solid #eedde5;padding-top:10px}
+.csmp-more summary{cursor:pointer;color:#8064C8;font-weight:700;font-size:14px;list-style:revert}
+.csmp-more p{margin-top:8px!important;font-size:13.5px!important}
+.csmp-priv{border-top:0;padding-top:0}
+.csmp-priv summary{font-weight:600;font-size:13px;color:#8a7a90}
 </style>
 <dialog id="csmpDlg" aria-labelledby="csmpT"><form id="csmpForm" method="dialog" novalidate>
 <h3 id="csmpT">Pagar con Mercado Pago</h3>
-<p id="csmpSub">Puedes pagar con tu tarjeta aunque no tengas cuenta de Mercado Pago. Escribe <b>el mismo correo que vas a usar al pagar</b>: si es otro, Mercado Pago rechaza el pago. Ahí te llega tu código. Es una suscripción: <span id="csmpCada">se cobra sola cada mes</span> y la cancelas cuando quieras desde Mercado Pago o escribiéndonos por WhatsApp.</p>
-<label>Tu correo (el mismo que usarás en Mercado Pago)<input id="csmpEmail" type="email" autocomplete="email" inputmode="email" required maxlength="160" placeholder="correo@ejemplo.com"></label>
+<p id="csmpSub">Paga con tarjeta, con o sin cuenta de Mercado Pago.<br><b id="csmpPlan">Básico: $55 al mes.</b><br>Tu código llega por correo; usa el mismo al pagar. Cancela cuando quieras.</p>
+<label>Correo electrónico<input id="csmpEmail" type="email" autocomplete="email" inputmode="email" required maxlength="160" placeholder="correo@ejemplo.com"></label>
 <label>Tu nombre o el de tu negocio<input id="csmpName" type="text" autocomplete="name" maxlength="40" placeholder="Ej. Estampados Luna"></label>
 <p class="csmp-msg" id="csmpMsg" role="status"></p>
 <button type="submit" class="csmp-go" id="csmpGo">Continuar a Mercado Pago →</button>
 <button type="button" class="csmp-x" id="csmpX">Cancelar</button>
+<details class="csmp-more"><summary>Cómo funciona el cobro</summary>
+<p><b>Renovación:</b> <span id="csmpRen">Mercado Pago te cobra solo cada mes</span> hasta que canceles. Tu código se renueva solo; no tienes que hacer nada. Si un cobro no pasa, Mercado Pago lo vuelve a intentar y tu acceso sigue hasta lo que ya pagaste.</p>
+<p><b>Cancelación:</b> cancela cuando quieras desde Mercado Pago o escribiéndonos por WhatsApp al 720 152 0366. Ya no se te cobra más y conservas tu acceso hasta que termine el periodo que ya pagaste.</p>
+<p><b>Correo:</b> escribe aquí el mismo correo que vas a usar al pagar en Mercado Pago; si es otro, Mercado Pago rechaza el pago. Tu código llega a ese correo en unos minutos (revisa spam).</p>
+</details>
+<!-- PENDIENTE: esta nota breve de privacidad NO reemplaza el aviso de privacidad formal. Cuando exista, enlazarlo aquí. -->
+<details class="csmp-more csmp-priv"><summary>Privacidad</summary>
+<p>Usamos tu correo y tu nombre solo para darte tu código y avisarte de tu membresía. Los datos de tu tarjeta los maneja Mercado Pago: nosotros nunca los vemos ni los guardamos.</p>
+</details>
 </form><div class="csmp-box" id="csmpOld" hidden>
 <h3>Pagar con Mercado Pago</h3>
 <p>Al terminar, manda tu comprobante al WhatsApp <b>720 152 0366</b> y te enviamos tu código.</p>
@@ -15638,8 +15652,10 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
   plan=p;busy=false;f.hidden=false;old.hidden=true;msg.textContent="";go.disabled=false;go.textContent="Continuar a Mercado Pago →";
   var o=old.querySelector("p span");if(o)o.remove();
   document.getElementById("csmpT").textContent="Pagar con Mercado Pago · "+NAME[p];
-  var cada=document.getElementById("csmpCada");
-  if(cada)cada.textContent=p==="anual"?"se cobran solos $499 cada 12 meses":"se cobran solos "+({basico:"$55",medio:"$99",premium_vip:"$280"}[p]||"")+" cada mes";
+  var pl=document.getElementById("csmpPlan"),rn=document.getElementById("csmpRen");
+  if(pl)pl.textContent=({basico:"Básico: $55 al mes.",medio:"Medio: $99 al mes.",premium_vip:"Premium VIP: $280 al mes.",anual:"Anual: $499 cada 12 meses."}[p]||"");
+  if(rn)rn.textContent=p==="anual"?"Mercado Pago te cobra solo cada 12 meses":"Mercado Pago te cobra solo cada mes";
+  var mo=d.querySelectorAll("details.csmp-more");for(var i=0;i<mo.length;i++)mo[i].open=false;
   try{if(!em.value)em.value=localStorage.getItem("cruz_sublime_user")||"";}catch(e){}
   try{d.showModal();}catch(e){d.setAttribute("open","");}
   estado().then(function(on){if(on===false&&!busy)showOld("");});
