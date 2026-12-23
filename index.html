@@ -15337,7 +15337,11 @@ body.csm-on:not(.csm-prices) #csNav .tab[data-tab="plans"]::after{display:none!i
 #panel-plans #csxModal .plan>ul::before,#panel-plans #csxModal .plan>.vp-body::before{content:"Lo que incluye";display:block;margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#a5a3c2}
 #panel-plans #csxModal .plan>.cs-pay{margin-top:0}
 #panel-plans #csxModal .plan>p{text-align:left}
+#panel-plans #csxModal .plan>.csx-mtr{margin:16px 0 0!important}
+#panel-plans #csxModal .plan>.csx-auto{margin:12px 4px 0!important}
 @media(max-width:700px){
+ #panel-plans #csxModal .plan>.csx-mtr{order:6;margin-top:20px!important}
+ #panel-plans #csxModal .plan>.csx-auto{order:7}
  #csxModal{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:22px 22px 0 0;border-bottom:0}
  #csxModal h3{font-size:34px}
  #csxModal .csx-mhead{padding:18px 16px 12px}#csxModal .csx-mbody{padding:0 16px 20px}
@@ -15470,9 +15474,12 @@ details[open]>summary .csx-chv{transform:rotate(180deg)}
   anual:{n:'Plan Anual',p:'$499',u:'MXN/año',d:'$1.37 al día · ahorras $689',c:'#cbb2ff'},vip:{n:'Premium VIP',p:'$280',u:'MXN/30 días',d:'$9.33 al día · 8 estudios exclusivos',c:'#f0d68e'}};
  function card(k){var b=k==='vip'?document.getElementById('planPremiumVIP'):document.getElementById(k==='basico'?'btnBasico':k==='medio'?'btnMedio':'btnAnual');return b?(k==='vip'?b:b.closest('.plan')):null;}
  var moved=null,mark=null;
- function putBack(){if(moved&&mark&&mark.parentNode){mark.parentNode.insertBefore(moved,mark);mark.remove();}moved=null;mark=null;}
+ var TR=dlg.querySelector('.csx-mtr'),AU=dlg.querySelector('.csx-auto');
+ function putBack(){[TR,AU].forEach(function(n){if(n)dlg.appendChild(n);});if(moved&&mark&&mark.parentNode){mark.parentNode.insertBefore(moved,mark);mark.remove();}moved=null;mark=null;}
  function open(k){var c=card(k),i=INFO[k];if(!c||!i)return;putBack();
   mark=document.createComment('csx');c.parentNode.insertBefore(mark,c);body.appendChild(c);moved=c;
+  // La transferencia va junto a los botones de pago (en computadora llena la columna derecha).
+  [TR,AU].forEach(function(n){if(n)c.appendChild(n);});
   dlg.style.setProperty('--mc',i.c);document.getElementById('csxMEb').textContent=i.n;
   document.getElementById('csxMTitle').innerHTML=i.p+'<small>'+i.u+'</small>';document.getElementById('csxMDay').textContent=i.d;
   var wa=document.getElementById('csxWa');if(wa)wa.href='https://wa.me/527201520366?text='+encodeURIComponent('[PAGO MEMBRESÍA] Hola, ya hice mi transferencia del '+i.n+' de Cruz Sublime. Te envío mi comprobante.\nMi nombre: \nMi correo: ');
