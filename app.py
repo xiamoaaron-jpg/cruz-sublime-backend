@@ -5030,14 +5030,18 @@ def _mpsub_cancel(pre_id, note=None, origen="panel"):
     """Cancela en Mercado Pago (no habrá más cobros). El código sigue hasta el fin del periodo ya pagado.
     Devuelve (ok, mensaje)."""
     r = _mp_api("PUT", "/preapproval/" + pre_id, json={"status": "cancelled"})
-    if r.status_code not in (200, 201):
+    if r.status_code not in (200, 201) and (_mp_get_preapproval(pre_id) or {}).get("status") == "cancelled":
+        # Mercado Pago ya la había cancelado por su cuenta (p. ej. tras un primer cobro rechazado):
+        # se confirma con Mercado Pago y se anota igual que una cancelación normal.
+        r = None
+    if r is not None and r.status_code not in (200, 201):
         try:
             why = (r.json() or {}).get("message") or ""
         except Exception:
             why = ""
         return False, ("Mercado Pago no la canceló (%s) %s" % (r.status_code, why)).strip()
     try:
-        st = (r.json() or {}).get("status")
+        st = (r.json() or {}).get("status") if r is not None else "cancelled"
     except Exception:
         st = None
     if st != "cancelled":
