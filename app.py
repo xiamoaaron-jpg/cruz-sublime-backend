@@ -2815,6 +2815,8 @@ def _cat_clean(data):
         "name": _cat_s(biz.get("name"), 60), "slogan": _cat_s(biz.get("slogan"), 100),
         "phone": re.sub(r"\D", "", str(biz.get("phone") or ""))[:15],
         "logo": _cat_img(biz.get("logo")), "accent": accent if re.match(r"^#[0-9a-fA-F]{6}$", accent) else "#8e2a8c",
+        # Estilo de la tienda: 1 a 4; vacío = marfil, como siempre. 27 dic 2026.
+        "estilo": str(biz.get("estilo") or "") if str(biz.get("estilo") or "") in ("1", "2", "3", "4") else "",
         "note": _cat_s(biz.get("note"), 400), "delivery": _cat_s(biz.get("delivery"), 120),
         # Cómo se paga el anticipo (datos de transferencia, etc.), porcentaje y horas que dura un apartado sin confirmar.
         "pay": _cat_s(biz.get("pay"), 400), "deposit": _cat_int(biz.get("deposit"), 50, 0, 100),
