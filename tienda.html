@@ -15,6 +15,7 @@
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Mi Tienda · Cruz Sublime — tienda en un enlace (la usan la página pública /c/<enlace> y la vista previa del panel) */
 :root{--ac:#d6ae62;--act:#1b1407;--bg:#09090b;--c1:#131216;--c2:#1b1a1f;--ln:#ffffff14;--ln2:#ffffff24;--tx:#f5f1e8;--mu:#a8a198;--mu2:#77716a;--ok:#3ddc97;--warn:#ffb547;--bad:#ff7a7a;
@@ -455,6 +456,39 @@ body::before,body::after{display:none}
 @keyframes r3up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
 .r2-ib i{animation:r3pop .3s ease}@keyframes r3pop{from{transform:scale(.4)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Tienda · Marfil con verde y champán (borrador) ===== */
+:root{--bg:#faf7f0!important;--c1:#ffffff!important;--c2:#f2ede2!important;--ln:#0f2a2014!important;--ln2:#0f2a2026!important;--tx:#13261e!important;--mu:#6b7a70!important;--mu2:#7c887f!important;
+--ok:#1f7a4f!important;--csx-lav:#f2ede2!important;
+ --serif:"Cormorant Garamond","Playfair Display",Georgia,serif!important}
+html,body{background:#faf7f0!important;color:#13261e;font-family:"Inter",-apple-system,system-ui,Roboto,Arial,sans-serif!important}
+/* Encabezado */
+.hero h1,.r2-who h1{font:600 clamp(28px,7vw,36px)/1.02 var(--serif)!important;color:#0f2a20!important;letter-spacing:.005em}
+.logo,.r2-logo,.r2-ini{background:var(--ac)!important;color:var(--act)!important;font-family:var(--serif)!important;font-weight:600!important;box-shadow:0 0 0 1px #d8bf8a,0 10px 22px #0f2a2026!important}
+.vrf{background:#f2ede2!important;color:#0f3b2c!important}
+.r2-ok{color:#b8975a!important;fill:#b8975a!important}
+/* Buscador y filtros */
+input,select,textarea{background:#fff!important;border:1px solid #0f2a201f!important;color:#13261e!important}
+.r2-fb{background:var(--ac)!important;color:var(--act)!important}.r2-fb svg{stroke:var(--act)!important}
+/* Categorías */
+.r2-chips button{background:#f2ede2!important;color:#13261e!important}
+.r2-chips button.on,.r2-chips .on{background:var(--ac)!important;color:var(--act)!important;box-shadow:0 0 0 2px #faf7f0,0 0 0 3px #b8975a!important}
+h2,.r2-wrap h2{font:600 26px var(--serif)!important;color:#0f2a20!important}
+/* Tarjetas de producto */
+.card{background:#fff!important;border:1px solid #0f2a2010!important;box-shadow:0 10px 26px #0f2a200f!important;border-radius:16px!important}
+.r2-pr b{font:600 25px var(--serif)!important;color:#0f2a20!important;letter-spacing:0}
+.r2-pr small{color:#8a7a55!important}
+.r2-nm{color:#13261e!important;font-weight:500!important}
+.r2-st,.r2-st.sv,.r2-st.sm,.r2-st.sg{color:#8a6d3b!important;font-weight:600!important}
+.r2-add{background:var(--ac)!important;color:var(--act)!important;box-shadow:0 6px 16px #0f2a2040!important}
+/* Etiquetas que venden: coral */
+.r2-feat,.r2-star,.tag-star,[class*="dest"]{background:#e2574c!important;color:#fff!important}
+/* Botones */
+.btn,.r2-act button,.r2-act a,.cta{background:var(--ac)!important;color:var(--act)!important}
+footer a,.r2-foot a{color:var(--ac)!important}
+.hero h1,.r2-who h1{font-size:24px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r2-bd.co,.r2-tag.tc{background:#e2574c!important;color:#fff!important;font-weight:600!important;letter-spacing:.02em}
+
 </style>
 </head>
 <body>
