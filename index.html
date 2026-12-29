@@ -7157,7 +7157,11 @@ document.addEventListener("DOMContentLoaded", function(){
         for(let i=0;i<N;i++)if(near[i]>=0&&near[i]!==i&&dd(i,near[i])>R2)near[i]=-1;
         return near;
       }
-      function cleanInk(p,s,k,c,o){
+      /* Saturación: solo cambia el color de la tinta, no cuánto se quita. Se detiene antes de quemar el color. */
+      function cleanInk(p,s,k,c,o){tinta(p,s,k,c,o);if(!p.sat)return;
+        const L=.2126*o[0]+.7152*o[1]+.0722*o[2];let f=1+p.sat;for(let j=0;j<3;j++){const d=o[j]-L;if(d>.5)f=Math.min(f,(255-L)/d);else if(d<-.5)f=Math.min(f,L/-d);}
+        if(f<1)f=1;for(let j=0;j<3;j++)o[j]=Math.max(0,Math.min(255,L+(o[j]-L)*f));}
+      function tinta(p,s,k,c,o){
         if(p.fid){const f=Math.max(p.inkF,p.fid[k>>2]),T=p.target;for(let j=0;j<3;j++){const v=T[j]+(s[k+j]-T[j])/f;o[j]=v<0?0:v>255?255:v;}return;}
         const i=k>>2,q=p.near&&c<.98?p.near[i]:-1;
         if(q>=0&&q!==i){const m=q*4;let T=p.target;
@@ -7298,6 +7302,7 @@ document.addEventListener("DOMContentLoaded", function(){
         for(let q=0;q<sum.length;q++){let c=cnt[q]?sum[q]/cnt[q]:0;if(c>=p.solid)c=1;else if(c<=p.min)c=0;
           if(c>0&&c<cmin){small++;c=bnAt(q%nx+ox,((q/nx)|0)+oy)<c/cmin?cmin:0;}
           else if(c<1&&1-c<cgap){c=bnAt(q%nx+ox+64,((q/nx)|0)+oy+37)<(1-c)/cgap?1-cgap:1;}
+          if(p.malla&&c>1-p.malla)c=1-p.malla;
           sum[q]=c;}
         const out=new Uint8ClampedArray(N*4),soft=Math.max(.02,1.2/cell),ink=p.inkColor;
         for(let y=0,i=0;y<h;y++){for(let x=0;x<w;x++,i++){
@@ -7305,7 +7310,7 @@ document.addEventListener("DOMContentLoaded", function(){
           const Y=y+OY,u=x*cs+Y*sn,v=-x*sn+Y*cs,fu=u-Math.floor(u),fv=v-Math.floor(v);
           const C=sum[(Math.floor(v)-oy)*nx+(Math.floor(u)-ox)];
           let m;
-          if(prot&&prot[i])m=cov[i]>=(p.tela==="oscura"&&p.mode==="shirt"?.85:.5)?1:0;else if(C>=1||cov[i]>=p.solid)m=1;else if(C<=0)m=0;
+          if(prot&&prot[i])m=cov[i]>=(p.tela==="oscura"&&p.mode==="shirt"?.85:.5)?1:0;else if(!p.malla&&(C>=1||cov[i]>=p.solid))m=1;else if(C<=0)m=0;
           else{const t=tAt(fu,fv);m=p.hard?(t<C?1:0):Math.min(1,Math.max(0,(C-t)/soft+.5));}
           if(!m)continue;
           if(p.ink==="ink"){out[k]=ink[0];out[k+1]=ink[1];out[k+2]=ink[2];}else{cleanInk(p,s,k,cov[i],ic);out[k]=ic[0];out[k+1]=ic[1];out[k+2]=ic[2];}
@@ -7573,7 +7578,7 @@ document.addEventListener("DOMContentLoaded", function(){
     function params(wo){
       const w=wo||src.width,inches=Math.max(.5,Number($("spWidth").value)||28)/2.54,lpi=Number($("spLpi").value);
       const lg=Number($("spLig").value)/100;
-      return {up:src?src.width/Math.max(1,origPx[0]):1,tela:lumHex($("spTarget").value)<.17?"oscura":"clara",corte:.12+.3*Math.pow(lg,1.5),inkF:lumHex($("spTarget").value)<.17?.5:.9,alc:16+34*lg,dark:Number($("spOsc").value)/100*.6,fmap:st.mode==="shirt"||st.mode==="knock"?fadeMap():null,mode:st.mode,shape:st.shape,fadeDir:st.fadeDir,ink:st.ink,inkColor:hex($("spInk").value),target:hex($("spTarget").value),target2:$("spTarget2On").checked?hex($("spTarget2").value):null,
+      return {malla:st.mode==="shirt"?Number(window.csSemi&&window.csSemi.malla)||0:0,sat:Number(window.csSemi&&window.csSemi.sat)||0,up:src?src.width/Math.max(1,origPx[0]):1,tela:lumHex($("spTarget").value)<.17?"oscura":"clara",corte:.12+.3*Math.pow(lg,1.5),inkF:lumHex($("spTarget").value)<.17?.5:.9,alc:16+34*lg,dark:Number($("spOsc").value)/100*.6,fmap:st.mode==="shirt"||st.mode==="knock"?fadeMap():null,mode:st.mode,shape:st.shape,fadeDir:st.fadeDir,ink:st.ink,inkColor:hex($("spInk").value),target:hex($("spTarget").value),target2:$("spTarget2On").checked?hex($("spTarget2").value):null,
         range:Number($("spRange").value),soft:Number($("spSoft").value),fade:Number($("spFade").value)/100,
         contrast:Number($("spContrast").value)/100,invert:$("spInvert").checked,angle:Number($("spAngle").value),
         cell:Math.max(2,Math.min(300,w/(inches*lpi))),min:Number($("spMin").value)/100,solid:Number($("spSolid").value)/100,hard:$("spHard").checked,
@@ -7641,7 +7646,45 @@ document.addEventListener("DOMContentLoaded", function(){
       }
     }
     $("spGo").addEventListener("click",()=>{const S=window.csSemi;if(S.garment&&S.hecho!==S.garment+$("spBgColor").value+fileName.replace(/_sin_fondo$/,"")){S.hecho=S.garment+$("spBgColor").value+fileName.replace(/_sin_fondo$/,"");autoRun(S.garment);}else run();});
-    window.csSemi={hecho:"",bg:v=>setBg(v),punto:25,garment:"",menos:0,st,auto:g=>autoRun(g),get src(){return src;},get result(){return result;},fondoNegro:false,recarga:()=>{if(spOrigFile){window.csSemi.hecho="";const w=$("spWidth").value;load(spOrigFile);const t=setInterval(()=>{if($("spWidth").value!==w){$("spWidth").value=w;}},30);setTimeout(()=>clearInterval(t),700);}},mini:(c,w)=>resample(c,Math.min(w,c.width),Math.max(1,Math.round(Math.min(w,c.width)*c.height/c.width)))};
+    /* Mejora con IA sin salir de Semitonos: usa el mismo servicio y el mismo saldo mensual del Mejorador. */
+    const MJ="https://cruz-sublime-api.onrender.com";
+    async function mjToken(){let k=null,c="",u="";try{k=sessionStorage.getItem("cruz_member_token");c=localStorage.getItem("cruz_sublime_code")||"";u=localStorage.getItem("cruz_sublime_user")||"";}catch(e){}
+      if(k)return k;if(!c||!u)return null;
+      try{const d=await (await fetch(MJ+"/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:c,user:u})})).json();if(d.valid&&d.token){try{sessionStorage.setItem("cruz_member_token",d.token);}catch(e){}return d.token;}}catch(e){}return null;}
+    async function mejora(say){
+      if(!orig||busy)throw new Error("Primero sube tu diseño.");
+      const base0=orig,file0=spOrigFile,name0=fileName,W=orig.width,H=orig.height;
+      if(Math.max(W,H)>2000)throw new Error("Tu imagen ya es grande; la mejora con IA es para imágenes de hasta 2000 px.");
+      say("Preparando tu imagen…");const tk=await mjToken();if(!tk)throw new Error("Entra con tu código y tu correo para usar la mejora con IA.");
+      const mk=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;},A0=orig.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W,H).data;
+      let alfa=false;if(!alphaFixed)for(let i=3;i<A0.length;i+=4)if(A0[i]<250){alfa=true;break;}
+      /* lo transparente se rellena con el color vecino para que la IA no invente una orilla */
+      const c=mk(W,H),x=c.getContext("2d");x.drawImage(orig,0,0);
+      if(alfa){x.globalCompositeOperation="destination-over";for(const r of [1,2,4,8,16])for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]])x.drawImage(orig,a*r,b*r);}
+      x.globalCompositeOperation="destination-over";x.fillStyle="#808080";x.fillRect(0,0,W,H);
+      let image=c.toDataURL("image/png");if(image.length>10e6)image=c.toDataURL("image/jpeg",.95);
+      say("Enviando a la IA…");
+      const auth={Authorization:"Bearer "+tk},r=await fetch(MJ+"/api/cloud/upscale",{method:"POST",headers:{"Content-Type":"application/json",...auth},body:JSON.stringify({image})}),d=await r.json().catch(()=>({}));
+      if(r.status===401)try{sessionStorage.removeItem("cruz_member_token");}catch(e){}
+      if(!r.ok||!d.job_id)throw new Error(d.error||"No se pudo iniciar la mejora.");
+      let url=null,cr=d.credits;
+      for(let i=0;i<60&&!url;i++){await new Promise(q=>setTimeout(q,3000));say("Mejorando con IA… "+(i+1)*3+" segundos.");
+        let p,j;try{p=await fetch(MJ+"/api/cloud/job/"+encodeURIComponent(d.job_id),{headers:auth});j=await p.json();}catch(e){continue;}
+        if(j.credits)cr=j.credits;if(j.status==="completed"&&j.image)url=j.image;else if(j.status==="failed")throw new Error(j.error||"La mejora no se completó.");else if(!p.ok)throw new Error(j.error||"No se pudo consultar la mejora.");}
+      if(!url)throw new Error("Sigue en proceso. Espera un momento antes de volver a intentar.");
+      say("Preparando el resultado…");
+      const q=await fetch(url,{mode:"cors"});if(!q.ok)throw new Error("No se pudo bajar la imagen mejorada.");
+      const up=await createImageBitmap(await q.blob()),o=mk(up.width,up.height),ox=o.getContext("2d",{willReadFrequently:true});ox.drawImage(up,0,0);
+      if(alfa){const m=mk(o.width,o.height),mx=m.getContext("2d",{willReadFrequently:true});mx.imageSmoothingEnabled=true;mx.imageSmoothingQuality="high";mx.drawImage(base0,0,0,m.width,m.height);
+        const im=ox.getImageData(0,0,o.width,o.height),ad=mx.getImageData(0,0,o.width,o.height).data;for(let i=3;i<im.data.length;i+=4)im.data[i]=ad[i];ox.putImageData(im,0,0);}
+      const blob=await new Promise(k=>o.toBlob(k,"image/png"));
+      if(orig!==base0)throw new Error("Cambiaste de imagen mientras se mejoraba la anterior.");
+      const cm=$("spWidth").value,f=new File([blob],name0+"_mejorada.png",{type:"image/png"});
+      const pone=(g,ab)=>new Promise(k=>{spOrigFile=g;$("spCutUndo").hidden=true;load(g,{after:()=>{$("spWidth").value=cm;if(ab)alphaFixed=false;buildWork();draw();fit();info();window.csSemi.hecho="";k();}});});
+      await pone(f,alfa);
+      return {credits:cr,ancho:up.width,volver:()=>pone(file0,false)};
+    }
+    window.csSemi={malla:0,sat:0,mejora,hecho:"",bg:v=>setBg(v),punto:25,garment:"",menos:0,st,auto:g=>autoRun(g),get src(){return src;},get result(){return result;},fondoNegro:false,recarga:()=>{if(spOrigFile){window.csSemi.hecho="";const w=$("spWidth").value;load(spOrigFile);const t=setInterval(()=>{if($("spWidth").value!==w){$("spWidth").value=w;}},30);setTimeout(()=>clearInterval(t),700);}},mini:(c,w)=>resample(c,Math.min(w,c.width),Math.max(1,Math.round(Math.min(w,c.width)*c.height/c.width)))};
 
     /* ---------- vista: zoom, arrastre y cuentagotas ---------- */
     /* Vista reducida promediada: evita manchas y franjas falsas (moiré) al ver la imagen completa. */
@@ -16706,8 +16749,9 @@ body[data-look=galaxia] #panel-semi .sp-ov{background:radial-gradient(circle at 
 #panel-semi .sp-exp-in .sp-hr{border-color:var(--ln)}
 body:has(#panel-semi.active) #csAcct{position:absolute!important}
 #panel-semi .sp-pto i{background:radial-gradient(circle,currentColor var(--r),transparent calc(var(--r) + .6px)) 0 0/var(--p) var(--p),radial-gradient(circle,currentColor var(--r),transparent calc(var(--r) + .6px)) calc(var(--p)/2) calc(var(--p)/2)/var(--p) var(--p)}
-#panel-semi .sp-pto button:nth-child(1) i{--p:6px;--r:1.300px}#panel-semi .sp-pto button:nth-child(2) i{--p:9px;--r:2px}#panel-semi .sp-pto button:nth-child(3) i{--p:14px;--r:3.200px}
-#panel-semi .sp-mej{margin-top:12px}#panel-semi .sp-mej button{border:0;background:none;padding:0;color:var(--ac);font:600 13px Inter,system-ui;text-decoration:underline;cursor:pointer}
+#panel-semi .sp-pto{grid-template-columns:repeat(4,1fr);gap:6px}#panel-semi .sp-pto button:nth-child(1) i{--p:4.500px;--r:1px}#panel-semi .sp-pto button:nth-child(2) i{--p:6px;--r:1.300px}#panel-semi .sp-pto button:nth-child(3) i{--p:9px;--r:2px}#panel-semi .sp-pto button:nth-child(4) i{--p:14px;--r:3.200px}
+#panel-semi .sp-mej{margin-top:12px;padding:12px;border:1px solid var(--ac);border-radius:6px;background:var(--w2);display:grid;gap:10px}#panel-semi .sp-mej[hidden],#panel-semi .sp-mej [hidden]{display:none!important}#panel-semi .sp-mej p{margin:0}#panel-semi .sp-mej p b{color:var(--tx)}#panel-semi .sp-mej button{border:1px solid var(--ac);border-radius:5px;background:none;color:var(--tx);font:600 13px Inter,system-ui;padding:10px;cursor:pointer}#panel-semi .sp-mej button:hover{background:var(--w3)}#panel-semi .sp-mej button:disabled{opacity:.5;cursor:default}
+#panel-semi .sp-ext{margin:14px 0 4px;border-top:1px solid var(--ln);padding-top:12px}#panel-semi .sp-ext summary{cursor:pointer;color:var(--tx);font:600 13px Inter,system-ui}#panel-semi .sp-ext .sp-lbl{margin:14px 0 8px}#panel-semi .sp-ext .sp-pre button{flex:1}#panel-semi .sp-ext .sp-note{margin:10px 0 16px}
 /* ===== ROSA: rosa nude con detalles en rosa fuerte. Cada herramienta conserva su propio tono ===== */
 body[data-look=rosa]{--w0:#F7E3E7;--w1:#FFFBFB;--w2:#FDF1F3;--w3:#F9DCE4;--ln:#EFCDD6;--ln2:#CF94A5;--tx:#3B1826;--mu:#80515F;--ac:#C22B68;--acT:#FFFFFF;--ok:#1F7A46;--bad:#B3372A;--gold:#95610F;--paper:#FFFFFF}
 body[data-look=rosa] #panel-quote{--ac:#A03562;--desk:#F3D6DD;--dot:rgba(140,40,80,.10)}
@@ -16826,7 +16870,7 @@ body .panel .csg[hidden]{display:none!important}
     function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild;}
     var T=[['Negra','#111111','black'],['Blanca','#ffffff','white'],['Celeste','#7fbce8'],['Azul rey','#1f4fa8'],['Azul marino','#1b2644'],['Gris jaspe','#b3b7bd'],['Gris oxford','#4a4d53'],['Roja','#c4202f'],['Vino','#6b1b2c'],['Rosa','#f2b2c7'],['Verde bandera','#0f6e49'],['Verde militar','#555b3a'],['Menta','#a9dcc8'],['Amarilla','#f6c927'],['Naranja','#ee6c21'],['Morada','#5b2e86'],['Beige','#dcc9a6']];
     var s2=el('<div class="sp-box sp-p2"><p class="sp-step"><b>2</b>¿De qué color es tu playera?</p><div class="sp-tel" id="spTel">'+T.map(function(t){return '<button type="button" data-c="'+t[1]+'" data-g="'+(t[2]||'color')+'" title="'+t[0]+'" aria-label="'+t[0]+'" style="--c:'+t[1]+'"></button>';}).join('')+'<label class="sp-otro" title="Otro color"><input type="color" id="spOtro" value="#7fbce8" aria-label="Otro color"></label></div><p class="sp-note" id="spTelN">Elige el color de la tela donde vas a imprimir.</p></div>');
-    var s3=el('<div class="sp-box sp-p3"><p class="sp-step"><b>3</b>¿Cuánto quieres quitar?</p><div class="sp-niv" id="spNiv"><button type="button" data-n="25"><i></i>Suave</button><button type="button" data-n="50"><i></i>Medio</button><button type="button" data-n="90"><i></i>Muy ligero</button></div><p class="sp-lbl">Tamaño del punto</p><div class="sp-niv sp-pto" id="spPto"><button type="button" data-l="35"><i></i>Fino</button><button type="button" data-l="25"><i></i>Medio</button><button type="button" data-l="18"><i></i>Grande</button></div><div class="sp-fields"></div><p class="sp-note" id="spMenos">Se quita lo que se parece al color de tu playera. Lo demás queda sólido.</p></div>');
+    var s3=el('<div class="sp-box sp-p3"><p class="sp-step"><b>3</b>¿Cuánto quieres quitar?</p><div class="sp-niv" id="spNiv"><button type="button" data-n="25"><i></i>Suave</button><button type="button" data-n="50"><i></i>Medio</button><button type="button" data-n="90"><i></i>Muy ligero</button></div><p class="sp-lbl">Tamaño del punto</p><div class="sp-niv sp-pto" id="spPto"><button type="button" data-l="45"><i></i>Foto</button><button type="button" data-l="35"><i></i>Fino</button><button type="button" data-l="25"><i></i>Medio</button><button type="button" data-l="18"><i></i>Grande</button></div><div class="sp-fields"></div><details class="sp-ext"><summary>Extras: tela que respira y color más vivo</summary><p class="sp-lbl">Agujeritos en lo sólido</p><div class="sp-pre" id="spMalla"><button type="button" data-v="0">No</button><button type="button" data-v="0.1">Pocos</button><button type="button" data-v="0.16">Medio</button><button type="button" data-v="0.22">Muchos</button></div><p class="sp-note">Abre puntitos en los colores sólidos para que la playera respire y se sienta más suave. Las letras delgadas y las orillas no se tocan.</p><label class="sp-sl">Color más vivo<span id="spSatV">No</span><input type="range" id="spSat" min="0" max="40" step="5" value="0"></label></details><p class="sp-note" id="spMenos">Se quita lo que se parece al color de tu playera. Lo demás queda sólido.</p></div>');
     var s4=el('<div class="sp-box sp-p4"><p class="sp-step"><b>4</b>¿De qué ancho lo vas a imprimir?</p><div class="sp-anc"></div></div>');
     side.insertBefore(s2,bx[1]);side.insertBefore(s3,bx[1]);side.insertBefore(s4,bx[1]);
     var lg=$('spLig').closest('label'),or=$('spOri').closest('label'),gl=$('spGlowL'),os=$('spOsc').closest('label'),f3=s3.querySelector('.sp-fields');f3.append(lg,or,os,gl);
@@ -16874,9 +16918,25 @@ body .panel .csg[hidden]{display:none!important}
     P.querySelector('.sp-bg').addEventListener('click',function(){setTimeout(lupa,0);});
     document.addEventListener('cs-semi',function(){$('spMenos').innerHTML=(S.menos>1?'Lleva <b>'+S.menos+'% menos tinta</b>. ':'')+'Lo que no se parece a tu playera queda sólido.';buscaPuntos();if(!ov.hidden)puesto();lupa();nivel();anc();pasos();});
     $('spFile').addEventListener('change',function(){setTimeout(function(){pasos();anc();lupa();if(S.garment)S.bg(S.garment==='black'?'#111111':col);pend();},900);});
-    var mj=el('<p class="sp-note sp-mej" hidden>Tu imagen es chica para ese ancho y las orillas pueden verse cuadradas. <button type="button">Mejórala primero</button></p>');s4.append(mj);
-    mj.querySelector('button').addEventListener('click',function(){var t=document.querySelector('.tabs [data-tab="img"],[data-tab="img"]');if(t)t.click();});
-    new MutationObserver(function(){var m=/Foto original: (\d+) DPI/.exec($('spInfo').textContent);mj.hidden=!m||Number(m[1])>=150;}).observe($('spInfo'),{childList:true,subtree:true});
+    /* extras */
+    function malla(){$('spMalla').querySelectorAll('button').forEach(function(b){var on=Number(b.dataset.v)===S.malla;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});}
+    $('spMalla').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.malla=Number(b.dataset.v);malla();cambio();});
+    $('spSat').addEventListener('input',function(){S.sat=this.value/100;$('spSatV').textContent=this.value>0?'+'+this.value+'%':'No';cambio();});
+    function cambio(){if(S.src&&S.garment){pend();$('spStatus').textContent='Hay cambios sin aplicar. Presiona «Aplicar semitono».';}}malla();
+    /* imagen chica: se mejora con IA aquí mismo */
+    var mj=el('<div class="sp-mej" id="spMej" hidden><p class="sp-note"></p><button type="button" id="spMejGo"></button><button type="button" id="spMejNo" hidden>Volver a la original</button></div>'),mp=mj.querySelector('p'),mg=$('spMejGo')||mj.querySelector('#spMejGo'),mn=mj.querySelector('#spMejNo'),ocup=false,vol=null,arch=null;bx[0].append(mj);
+    function vip(){try{return (localStorage.getItem('cruz_sublime_plan')||'').toLowerCase().trim()==='premium_vip';}catch(e){return false;}}
+    function chica(){if(ocup)return;var m=/Foto original: (\d+) DPI/.exec($('spInfo').textContent);if(vol)return;var c=!!m&&Number(m[1])<150;mj.hidden=!c;if(!c)return;
+      mp.innerHTML='<b>Tu imagen es chica para ese ancho</b> ('+m[1]+' DPI). Las orillas pueden verse suaves.';mg.hidden=false;mg.textContent=vip()?'Abrir el Mejorador Premium':'Mejorar con IA · usa 1 de tus mejoras del mes';}
+    new MutationObserver(chica).observe($('spInfo'),{childList:true,subtree:true,characterData:true});
+    mg.addEventListener('click',function(){if(ocup)return;if(vip()){var t=document.querySelector('.tabs [data-tab="premium"],[data-tab="premium"]');if(t)t.click();return;}
+      ocup=true;mg.disabled=true;$('spGo').disabled=true;S.mejora(function(t){mp.textContent=t;}).then(function(r){ocup=false;vol=r.volver;mg.hidden=true;mn.hidden=false;
+        mp.innerHTML='<b>Imagen mejorada.</b> Ahora mide '+r.ancho+' px de ancho.'+(r.credits?' Te quedan '+r.credits.left+' de '+r.credits.max+' mejoras este mes.':'');listo();},function(e){ocup=false;mp.textContent=e&&e.message||'No se pudo mejorar. Intenta de nuevo.';}).then(function(){mg.disabled=false;$('spGo').disabled=!S.src;});});
+    function listo(){$('spStatus').textContent=S.garment?'Imagen lista. Presiona «Aplicar semitono».':'Imagen lista. Ahora toca el color de tu playera.';pasos();anc();lupa();pend();}
+    mn.addEventListener('click',function(){if(ocup||!vol)return;var v=vol;vol=null;mn.hidden=true;v().then(function(){chica();listo();});});
+    function nueva(){vol=null;mn.hidden=true;}
+    $('spFile').addEventListener('change',nueva);$('spDrop').addEventListener('drop',nueva);
+    $('spLpi').value=25;fire($('spLpi'));
     window.csSemiLupa=function(a,b){if(a==null)buscaPuntos();else pos=[a,b];lupa();return pos;};
     nivel();anc();pasos();
   })(0);
