@@ -2010,6 +2010,9 @@ def _job_update(job_id, status, result=None, prediction_id=None):
 # Los códigos de prueba gratis no reciben token, así que no gastan Replicate.
 BASIC_CLOUD_LIMIT = int(os.environ.get("BASIC_CLOUD_LIMIT", "50"))
 BASIC_CLOUD_PLANS = ("basico", "medio", "anual")
+# Dic 2026: la mejora en la nube quedó solo para Premium VIP (Clarity / Topaz). Los demás planes mejoran en su computadora.
+# No afecta al Removedor de fondo. Para volver a abrirla: BASIC_CLOUD_ENABLED=1 en Render.
+BASIC_CLOUD_ENABLED = os.environ.get("BASIC_CLOUD_ENABLED", "0") == "1"
 _ESRGAN = {"version": os.environ.get("REPLICATE_ESRGAN_VERSION", "").strip()}
 
 def _esrgan_version():
@@ -2091,6 +2094,8 @@ def cloud_upscale():
     member, error = _cloud_member()
     if error:
         return error
+    if not BASIC_CLOUD_ENABLED:
+        return jsonify(error="La mejora ahora se hace en tu computadora, gratis y sin límite. Recarga la página para verla."), 403
     if not REPLICATE_TOKEN:
         return jsonify(error="Mejora en la nube no configurada"), 503
     data = request.get_json(silent=True) or {}

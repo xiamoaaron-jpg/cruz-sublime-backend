@@ -1716,7 +1716,7 @@ header .cs-hero-gift .cs-trial-gift-foot{margin-top:12px;font-size:12px;text-ali
       <div class="cs-trial-gift-foot">✓ Sin tarjeta bancaria · ✉ Verificación por correo</div>
     </div>
   </section>
-  <div class="cs-benefits" aria-label="Beneficios"><div><b>15 herramientas</b><span>incluidas en todos los planes</span></div><div><b>50 mejoras con IA</b><span>en la nube al mes (Básico, Medio y Anual)</span></div><div><b>Prueba de 24 horas</b><span>gratis, con tu correo verificado</span></div><div><b>Soporte por WhatsApp</b><span>para dudas, pagos y acceso</span></div></div>
+  <div class="cs-benefits" aria-label="Beneficios"><div><b>15 herramientas</b><span>incluidas en todos los planes</span></div><div><b>Mejorador IA sin límite</b><span>trabaja en tu computadora (Básico, Medio y Anual)</span></div><div><b>Prueba de 24 horas</b><span>gratis, con tu correo verificado</span></div><div><b>Soporte por WhatsApp</b><span>para dudas, pagos y acceso</span></div></div>
   <!-- 20 dic 2026 · Videos: se cargan solo al tocarlos -->
   <section class="csv-band" id="csVideos" aria-labelledby="csvTitle">
     <p class="csv-eyebrow">✦ Míralo en acción ✦</p>
@@ -5136,18 +5136,6 @@ window.addEventListener('message',function(e){var f=document.getElementById('csP
 
   </div>
   <div class="panel" id="panel-img">
-    <div class="card cs-cloud-card" id="cloudCard">
-      <h2>☁️ Mejora en la nube · <span id="cloudLeft">50 al mes</span></h2>
-      <p style="color:#c9d1e6;margin:6px 0 12px">Calidad profesional procesada en nuestro servidor, sin depender de tu computadora. Conserva el fondo transparente de tus PNG. Hasta 2000 px por lado.</p>
-      <input type="file" id="cloudFile" accept="image/png,image/jpeg,image/webp">
-      <div class="btns" style="margin-top:12px"><button class="btn" id="cloudGo" disabled>☁️ Mejorar en la nube · 1 mejora</button>
-      <a class="btn ghost" id="cloudDownload" style="display:none;text-decoration:none">⬇ Descargar PNG</a></div>
-      <div class="status" id="cloudStatus" aria-live="polite">Selecciona una imagen.</div>
-      <div class="preview" id="cloudPreview" style="display:none">
-        <div class="pv checker"><h4>Original</h4><img id="cloudBefore" alt="Original" style="max-width:100%;background:transparent!important"></div>
-        <div class="pv checker"><h4>Mejorada</h4><img id="cloudAfter" alt="Mejorada" style="max-width:100%;background:transparent!important"></div>
-      </div>
-    </div>
     <div class="card cs-v18-card">
       <h2>✨ Mejorador IA</h2>
       <p style="color:#c9d1e6;margin-bottom:12px">Gratis e ilimitado · se procesa en tu computadora.</p>
@@ -5679,7 +5667,7 @@ function csDlInstall(win, opts){
 csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDing:1},&quot;*&quot;)}catch(e){}}});})();&lt;/script&gt;
 &lt;/body&gt;&lt;/html&gt;"></iframe>
     </div>
-    <details class="cs-legacy-details"><summary>Mostrar mejorador anterior</summary>
+    <details class="cs-legacy-details" hidden style="display:none!important"><summary>Mostrar mejorador anterior</summary>
 
     <div class="card">
       <h2><span class="num">1</span> Sube tu imagen</h2>
@@ -6453,7 +6441,7 @@ csDlInstall(window,{css:CSS,onDownload:function(){try{parent.postMessage({csDlDi
           <tbody>
             <tr class="grp"><th colspan="5">Herramientas para todos</th></tr>
             <tr><th scope="row">15 herramientas esenciales<small>Calculadora, Semitonos, Mejorador, Verificador, QR, Removedor, Cotizador, Separador, Mug Studio, Playera Studio PRO, Guía de Temperaturas, Guía de Medidas, Vectorizador, Piedrería y Presupuesto visual</small></th><td><i class="y"></i></td><td><i class="y"></i></td><td><i class="y"></i></td><td class="vip"><i class="y"></i></td></tr>
-            <tr><th scope="row">Mejora de imágenes con IA</th><td>50 en la nube al mes</td><td>50 en la nube al mes</td><td>50 en la nube al mes</td><td class="vip"><b>Mejorador Premium · 40 créditos</b></td></tr>
+            <tr><th scope="row">Mejora de imágenes con IA</th><td>Sin límite, en tu computadora</td><td>Sin límite, en tu computadora</td><td>Sin límite, en tu computadora</td><td class="vip"><b>Mejorador Premium · 40 créditos</b></td></tr>
             <tr><th scope="row">Canva Pro (1 mes de regalo)</th><td><i class="n"></i></td><td><i class="y"></i></td><td><i class="y"></i></td><td class="vip"><i class="y"></i></td></tr>
             
             <tr><th scope="row">Soporte</th><td>WhatsApp</td><td>Prioritario</td><td>Prioritario</td><td class="vip">Prioritario</td></tr>
@@ -7646,45 +7634,70 @@ document.addEventListener("DOMContentLoaded", function(){
       }
     }
     $("spGo").addEventListener("click",()=>{const S=window.csSemi;if(S.garment&&S.hecho!==S.garment+$("spBgColor").value+fileName.replace(/_sin_fondo$/,"")){S.hecho=S.garment+$("spBgColor").value+fileName.replace(/_sin_fondo$/,"");autoRun(S.garment);}else run();});
-    /* Mejora con IA sin salir de Semitonos: usa el mismo servicio y el mismo saldo mensual del Mejorador. */
-    const MJ="https://cruz-sublime-api.onrender.com";
-    async function mjToken(){let k=null,c="",u="";try{k=sessionStorage.getItem("cruz_member_token");c=localStorage.getItem("cruz_sublime_code")||"";u=localStorage.getItem("cruz_sublime_user")||"";}catch(e){}
-      if(k)return k;if(!c||!u)return null;
-      try{const d=await (await fetch(MJ+"/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:c,user:u})})).json();if(d.valid&&d.token){try{sessionStorage.setItem("cruz_member_token",d.token);}catch(e){}return d.token;}}catch(e){}return null;}
+    /* Mejora con IA en la computadora del cliente: mismo modelo del Mejorador normal (Real-ESRGAN). Gratis, sin saldo y sin subir la imagen. */
+    const MJU="https://huggingface.co/skillsafe-ai/realesr-general-x4v3/resolve/main/model.onnx",MJO="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+    let mjPara=null;
+    async function mjModelo(){let c=null;try{if(window.caches)c=await caches.open("cs-ia-modelos-v1");}catch(e){}
+      if(c){try{const h=await c.match(MJU);if(h)return await h.arrayBuffer();}catch(e){}}
+      const r=await fetch(MJU,{mode:"cors",credentials:"omit"});if(!r.ok)throw new Error("No se pudo descargar la IA. Revisa tu internet.");
+      if(c){try{await c.put(MJU,r.clone());}catch(e){}}return await r.arrayBuffer();}
+    function mjObrero(){let ses=null;
+      self.onmessage=async e=>{const d=e.data;try{
+        if(d.modelo){importScripts(d.ort+"ort.webgpu.min.js");ort.env.wasm.wasmPaths=d.ort;ort.env.wasm.numThreads=1;let gpu=false;
+          if(d.gpu&&self.navigator&&navigator.gpu)try{if(await navigator.gpu.requestAdapter()){const s=await ort.InferenceSession.create(new Uint8Array(d.modelo.slice(0)),{executionProviders:["webgpu"],graphOptimizationLevel:"all"});
+            const r=await s.run({[s.inputNames[0]]:new ort.Tensor("float32",new Float32Array(3*32*32).fill(.5),[1,3,32,32])}),o=r[s.outputNames[0]];if(o&&o.data.length===3*128*128&&Number.isFinite(o.data[0])){ses=s;gpu=true;}}}catch(x){}
+          if(!ses)ses=await ort.InferenceSession.create(new Uint8Array(d.modelo),{executionProviders:["wasm"],graphOptimizationLevel:"all"});
+          self.postMessage({listo:true,gpu});return;}
+        const t=d.t,r=await ses.run({[ses.inputNames[0]]:new ort.Tensor("float32",d.px,[1,3,t,t])}),a=r[ses.outputNames[0]].data,n=t*t*16,q=new Uint8ClampedArray(n*4);
+        if(a.length!==n*3)throw new Error("salida");
+        for(let i=0,k=0;i<n;i++,k+=4){q[k]=a[i]*255+.5;q[k+1]=a[n+i]*255+.5;q[k+2]=a[2*n+i]*255+.5;q[k+3]=255;}
+        self.postMessage({q},[q.buffer]);
+      }catch(x){self.postMessage({mal:String(x&&x.message||x)});}};}
     async function mejora(say){
       if(!orig||busy)throw new Error("Primero sube tu diseño.");
       const base0=orig,file0=spOrigFile,name0=fileName,W=orig.width,H=orig.height;
-      if(Math.max(W,H)>2000)throw new Error("Tu imagen ya es grande; la mejora con IA es para imágenes de hasta 2000 px.");
-      say("Preparando tu imagen…");const tk=await mjToken();if(!tk)throw new Error("Entra con tu código y tu correo para usar la mejora con IA.");
+      if(W*H>4.2e6)throw new Error("Tu imagen ya es grande; la mejora es para imágenes chicas.");
       const mk=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;},A0=orig.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W,H).data;
       let alfa=false;if(!alphaFixed)for(let i=3;i<A0.length;i+=4)if(A0[i]<250){alfa=true;break;}
       /* lo transparente se rellena con el color vecino para que la IA no invente una orilla */
-      const c=mk(W,H),x=c.getContext("2d");x.drawImage(orig,0,0);
+      const c=mk(W,H),x=c.getContext("2d",{willReadFrequently:true});x.drawImage(orig,0,0);
       if(alfa){x.globalCompositeOperation="destination-over";for(const r of [1,2,4,8,16])for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]])x.drawImage(orig,a*r,b*r);}
       x.globalCompositeOperation="destination-over";x.fillStyle="#808080";x.fillRect(0,0,W,H);
-      let image=c.toDataURL("image/png");if(image.length>10e6)image=c.toDataURL("image/jpeg",.95);
-      say("Enviando a la IA…");
-      const auth={Authorization:"Bearer "+tk},r=await fetch(MJ+"/api/cloud/upscale",{method:"POST",headers:{"Content-Type":"application/json",...auth},body:JSON.stringify({image})}),d=await r.json().catch(()=>({}));
-      if(r.status===401)try{sessionStorage.removeItem("cruz_member_token");}catch(e){}
-      if(!r.ok||!d.job_id)throw new Error(d.error||"No se pudo iniciar la mejora.");
-      let url=null,cr=d.credits;
-      for(let i=0;i<60&&!url;i++){await new Promise(q=>setTimeout(q,3000));say("Mejorando con IA… "+(i+1)*3+" segundos.");
-        let p,j;try{p=await fetch(MJ+"/api/cloud/job/"+encodeURIComponent(d.job_id),{headers:auth});j=await p.json();}catch(e){continue;}
-        if(j.credits)cr=j.credits;if(j.status==="completed"&&j.image)url=j.image;else if(j.status==="failed")throw new Error(j.error||"La mejora no se completó.");else if(!p.ok)throw new Error(j.error||"No se pudo consultar la mejora.");}
-      if(!url)throw new Error("Sigue en proceso. Espera un momento antes de volver a intentar.");
-      say("Preparando el resultado…");
-      const q=await fetch(url,{mode:"cors"});if(!q.ok)throw new Error("No se pudo bajar la imagen mejorada.");
-      const up=await createImageBitmap(await q.blob()),o=mk(up.width,up.height),ox=o.getContext("2d",{willReadFrequently:true});ox.drawImage(up,0,0);
-      if(alfa){const m=mk(o.width,o.height),mx=m.getContext("2d",{willReadFrequently:true});mx.imageSmoothingEnabled=true;mx.imageSmoothingQuality="high";mx.drawImage(base0,0,0,m.width,m.height);
-        const im=ox.getImageData(0,0,o.width,o.height),ad=mx.getImageData(0,0,o.width,o.height).data;for(let i=3;i<im.data.length;i+=4)im.data[i]=ad[i];ox.putImageData(im,0,0);}
-      const blob=await new Promise(k=>o.toBlob(k,"image/png"));
+      const px=x.getImageData(0,0,W,H).data,S=W*H*16<=36e6?4:W*H*9<=36e6?3:2,obs=[];let alto=false,corta=null;const parado=new Promise((k,no)=>{corta=no;});parado.catch(()=>{});
+      mjPara=()=>{alto=true;corta(new Error("Mejora cancelada. Tu imagen sigue igual."));};
+      const src=URL.createObjectURL(new Blob(["("+mjObrero.toString()+")()"],{type:"text/javascript"}));
+      const nuevo=(m,gpu)=>new Promise((ok,no)=>{const w=new Worker(src);obs.push(w);w.onerror=()=>no(new Error("No se pudo preparar la IA en esta computadora."));w.onmessage=e=>e.data.listo?ok({w,gpu:e.data.gpu}):no(new Error("No se pudo preparar la IA. Revisa tu internet e intenta de nuevo."));const b=m.slice(0);w.postMessage({modelo:b,ort:MJO,gpu},[b]);});
+      try{
+        say("Preparando la IA… la primera vez tarda un poco más.");
+        const m=await Promise.race([mjModelo(),parado]),uno=await Promise.race([nuevo(m,true),parado]),eq=[uno];
+        /* sin tarjeta de video: se reparte entre varios núcleos, dejando libres los demás para que la computadora no se trabe */
+        if(!uno.gpu){const n=Math.max(1,Math.min(3,Math.floor((navigator.hardwareConcurrency||2)/2)));for(let i=1;i<n;i++)eq.push(await Promise.race([nuevo(m,false),parado]));}
+        const t=uno.gpu?256:160,pad=16,st0=t-pad*2,T=[];for(let y=0;y<H;y+=st0)for(let xx=0;xx<W;xx+=st0)T.push([xx,y]);
+        const o=mk(W*S,H*S),ox=o.getContext("2d",{willReadFrequently:true});ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality="high";let hechos=0,t0=performance.now();
+        const total=T.length,cola=T.slice();
+        const trabaja=async g=>{const tc=mk(t*4,t*4),tx=tc.getContext("2d");
+          while(cola.length&&!alto){const [xx,yy]=cola.shift(),n=t*t,f=new Float32Array(n*3);
+            for(let j=0;j<t;j++){const sy=Math.max(0,Math.min(H-1,yy-pad+j));for(let i=0;i<t;i++){const p=(sy*W+Math.max(0,Math.min(W-1,xx-pad+i)))*4,k=j*t+i;f[k]=px[p]/255;f[n+k]=px[p+1]/255;f[2*n+k]=px[p+2]/255;}}
+            const q=await new Promise((ok,no)=>{g.w.onmessage=e=>e.data.q?ok(e.data.q):no(new Error("La mejora no se completó. Cierra otros programas e intenta de nuevo."));g.w.postMessage({t,px:f},[f.buffer]);});
+            if(alto)return;tx.putImageData(new ImageData(q,t*4,t*4),0,0);const cw=Math.min(st0,W-xx),ch=Math.min(st0,H-yy);
+            ox.drawImage(tc,pad*4,pad*4,cw*4,ch*4,xx*S,yy*S,cw*S,ch*S);hechos++;
+            const seg=Math.ceil((performance.now()-t0)/hechos*(total-hechos)/1000);say("Mejorando en tu computadora… "+Math.round(hechos/total*100)+"%"+(hechos>eq.length?" · faltan como "+(seg>90?Math.ceil(seg/60)+" minutos":seg+" segundos"):""));}};
+        await Promise.race([Promise.all(eq.map(trabaja)),parado]);
+        say("Preparando el resultado…");
+        /* un toque de la original para que no se vea artificial */
+        ox.globalAlpha=.1;ox.drawImage(c,0,0,o.width,o.height);ox.globalAlpha=1;
+        if(alfa){const mm=mk(o.width,o.height),mx=mm.getContext("2d",{willReadFrequently:true});mx.imageSmoothingEnabled=true;mx.imageSmoothingQuality="high";mx.drawImage(base0,0,0,mm.width,mm.height);
+          const im=ox.getImageData(0,0,o.width,o.height),ad=mx.getImageData(0,0,o.width,o.height).data;for(let i=3;i<im.data.length;i+=4)im.data[i]=ad[i];ox.putImageData(im,0,0);}
+        var blob=await new Promise(k=>o.toBlob(k,"image/png")),ancho=o.width;
+      }finally{obs.forEach(w=>w.terminate());URL.revokeObjectURL(src);mjPara=null;}
+      if(!blob)throw new Error("No alcanzó la memoria. Cierra otras pestañas e intenta de nuevo.");
       if(orig!==base0)throw new Error("Cambiaste de imagen mientras se mejoraba la anterior.");
       const cm=$("spWidth").value,f=new File([blob],name0+"_mejorada.png",{type:"image/png"});
       const pone=(g,ab)=>new Promise(k=>{spOrigFile=g;$("spCutUndo").hidden=true;load(g,{after:()=>{$("spWidth").value=cm;if(ab)alphaFixed=false;buildWork();draw();fit();info();window.csSemi.hecho="";k();}});});
       await pone(f,alfa);
-      return {credits:cr,ancho:up.width,volver:()=>pone(file0,false)};
+      return {ancho,volver:()=>pone(file0,false)};
     }
-    window.csSemi={malla:0,sat:0,mejora,hecho:"",bg:v=>setBg(v),punto:25,garment:"",menos:0,st,auto:g=>autoRun(g),get src(){return src;},get result(){return result;},fondoNegro:false,recarga:()=>{if(spOrigFile){window.csSemi.hecho="";const w=$("spWidth").value;load(spOrigFile);const t=setInterval(()=>{if($("spWidth").value!==w){$("spWidth").value=w;}},30);setTimeout(()=>clearInterval(t),700);}},mini:(c,w)=>resample(c,Math.min(w,c.width),Math.max(1,Math.round(Math.min(w,c.width)*c.height/c.width)))};
+    window.csSemi={malla:0,sat:0,mejora,paraMejora:()=>{if(mjPara)mjPara();},hecho:"",bg:v=>setBg(v),punto:25,garment:"",menos:0,st,auto:g=>autoRun(g),get src(){return src;},get result(){return result;},fondoNegro:false,recarga:()=>{if(spOrigFile){window.csSemi.hecho="";const w=$("spWidth").value;load(spOrigFile);const t=setInterval(()=>{if($("spWidth").value!==w){$("spWidth").value=w;}},30);setTimeout(()=>clearInterval(t),700);}},mini:(c,w)=>resample(c,Math.min(w,c.width),Math.max(1,Math.round(Math.min(w,c.width)*c.height/c.width)))};
 
     /* ---------- vista: zoom, arrastre y cuentagotas ---------- */
     /* Vista reducida promediada: evita manchas y franjas falsas (moiré) al ver la imagen completa. */
@@ -16924,17 +16937,18 @@ body .panel .csg[hidden]{display:none!important}
     $('spSat').addEventListener('input',function(){S.sat=this.value/100;$('spSatV').textContent=this.value>0?'+'+this.value+'%':'No';cambio();});
     function cambio(){if(S.src&&S.garment){pend();$('spStatus').textContent='Hay cambios sin aplicar. Presiona «Aplicar semitono».';}}malla();
     /* imagen chica: se mejora con IA aquí mismo */
-    var mj=el('<div class="sp-mej" id="spMej" hidden><p class="sp-note"></p><button type="button" id="spMejGo"></button><button type="button" id="spMejNo" hidden>Volver a la original</button></div>'),mp=mj.querySelector('p'),mg=$('spMejGo')||mj.querySelector('#spMejGo'),mn=mj.querySelector('#spMejNo'),ocup=false,vol=null,arch=null;bx[0].append(mj);
+    var mj=el('<div class="sp-mej" id="spMej" hidden><p class="sp-note"></p><button type="button" id="spMejGo"></button><button type="button" id="spMejNo" hidden>Volver a la original</button><button type="button" id="spMejVip" hidden>Usar Clarity o Topaz (Premium)</button></div>'),mp=mj.querySelector('p'),mg=$('spMejGo')||mj.querySelector('#spMejGo'),mn=mj.querySelector('#spMejNo'),mv=mj.querySelector('#spMejVip'),ocup=false,vol=null,arch=null;bx[0].append(mj);
     function vip(){try{return (localStorage.getItem('cruz_sublime_plan')||'').toLowerCase().trim()==='premium_vip';}catch(e){return false;}}
     function chica(){if(ocup)return;var m=/Foto original: (\d+) DPI/.exec($('spInfo').textContent);if(vol)return;var c=!!m&&Number(m[1])<150;mj.hidden=!c;if(!c)return;
-      mp.innerHTML='<b>Tu imagen es chica para ese ancho</b> ('+m[1]+' DPI). Las orillas pueden verse suaves.';mg.hidden=false;mg.textContent=vip()?'Abrir el Mejorador Premium':'Mejorar con IA · usa 1 de tus mejoras del mes';}
+      mp.innerHTML='<b>Tu imagen es chica para ese ancho</b> ('+m[1]+' DPI). Las orillas pueden verse suaves.';mg.hidden=false;mg.textContent='Mejorar con IA · gratis';mv.hidden=!vip();}
     new MutationObserver(chica).observe($('spInfo'),{childList:true,subtree:true,characterData:true});
-    mg.addEventListener('click',function(){if(ocup)return;if(vip()){var t=document.querySelector('.tabs [data-tab="premium"],[data-tab="premium"]');if(t)t.click();return;}
-      ocup=true;mg.disabled=true;$('spGo').disabled=true;S.mejora(function(t){mp.textContent=t;}).then(function(r){ocup=false;vol=r.volver;mg.hidden=true;mn.hidden=false;
-        mp.innerHTML='<b>Imagen mejorada.</b> Ahora mide '+r.ancho+' px de ancho.'+(r.credits?' Te quedan '+r.credits.left+' de '+r.credits.max+' mejoras este mes.':'');listo();},function(e){ocup=false;mp.textContent=e&&e.message||'No se pudo mejorar. Intenta de nuevo.';}).then(function(){mg.disabled=false;$('spGo').disabled=!S.src;});});
+    mv.addEventListener('click',function(){var t=document.querySelector('.tabs [data-tab="premium"],[data-tab="premium"]');if(t)t.click();});
+    mg.addEventListener('click',function(){if(ocup){S.paraMejora();return;}
+      ocup=true;mg.textContent='Cancelar';mv.hidden=true;$('spGo').disabled=true;S.mejora(function(t){mp.textContent=t;}).then(function(r){ocup=false;vol=r.volver;mg.hidden=true;mn.hidden=false;
+        mp.innerHTML='<b>Imagen mejorada.</b> Ahora mide '+r.ancho+' px de ancho.';listo();},function(e){ocup=false;mg.textContent='Mejorar con IA · gratis';mv.hidden=!vip();mp.textContent=e&&e.message||'No se pudo mejorar. Intenta de nuevo.';}).then(function(){$('spGo').disabled=!S.src;});});
     function listo(){$('spStatus').textContent=S.garment?'Imagen lista. Presiona «Aplicar semitono».':'Imagen lista. Ahora toca el color de tu playera.';pasos();anc();lupa();pend();}
     mn.addEventListener('click',function(){if(ocup||!vol)return;var v=vol;vol=null;mn.hidden=true;v().then(function(){chica();listo();});});
-    function nueva(){vol=null;mn.hidden=true;}
+    function nueva(){S.paraMejora();vol=null;mn.hidden=true;}
     $('spFile').addEventListener('change',nueva);$('spDrop').addEventListener('drop',nueva);
     $('spLpi').value=25;fire($('spLpi'));
     window.csSemiLupa=function(a,b){if(a==null)buscaPuntos();else pos=[a,b];lupa();return pos;};
